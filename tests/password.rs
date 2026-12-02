@@ -15,6 +15,18 @@ async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) {
 }
 
 #[laravel::test]
+async fn hu_03_1_a_guest_cannot_change_a_password(app: Application) {
+    app.put("/password")
+        .form([
+            ("current_password", PASSWORD),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", NEW_PASSWORD),
+        ])
+        .await
+        .assert_redirect_to("/login");
+}
+
+#[laravel::test]
 async fn hu_05_2_a_user_sees_the_change_password_page(app: Application) -> laravel::Result<()> {
     let user = user().await?;
 
