@@ -1,0 +1,67 @@
+use laravel::auth::Auth;
+use laravel::db;
+use laravel::hash::Password;
+use laravel::inertia::{self, Page};
+use laravel::model::create;
+use laravel::prelude::*;
+
+use crate::http::handlers::{home, session};
+use crate::models::{Role, User};
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct Register {
+    #[validate(required.message("Introduce tu nombre."), label = "nombre")]
+    name: String,
+    #[transform(lowercase)]
+    #[validate(
+        required.message("Introduce tu email."),
+        email.message("Introduce un email válido."),
+        label = "email"
+    )]
+    email: String,
+    #[validate(
+        required.message("Introduce una contraseña."),
+        password.message(
+            "La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos."
+        ),
+        confirmed.message("La confirmación de la contraseña no coincide."),
+        label = "contraseña"
+    )]
+    password: Password,
+}
+
+pub async fn create() -> Page {
+    inertia::render("Auth/Register", ())
+}
+
+pub async fn store(auth: Auth<User>, Valid(register): Valid<Register>) -> laravel::Result<Redirect> {
+    let Some(admin) = create_first_admin(&register).await? else {
+        return Ok(redirect!(session::create));
+    };
+
+    auth.login(&admin).await?;
+
+    Ok(redirect!(home::show))
+}
+
+async fn create_first_admin(register: &Register) -> laravel::Result<Option<User>> {
+    db::transaction(async |tx| {
+        db::query!(tx, "LOCK TABLE users IN EXCLUSIVE MODE").statement().await?;
+
+        if User::query().exists().await? {
+            return Ok(None);
+        }
+
+        let admin = create!(User {
+            name: &register.name,
+            email: &register.email,
+            password: &register.password,
+            role: Role::Admin,
+        })
+        .await?;
+
+        Ok(Some(admin))
+    })
+    .await
+}
