@@ -133,3 +133,75 @@ async fn hu_03_5_remember_me_is_accepted_as_the_login_form_sends_it(app: Applica
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_04_1_signing_out_leads_to_the_login_as_a_guest(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let login = app
+        .post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await;
+
+    let logout = app.delete("/logout").with_cookies_from(&login).await;
+    logout.assert_redirect_to("/login");
+
+    app.get("/")
+        .with_cookies_from(&logout)
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_04_2_after_signing_out_the_previous_remember_cookie_no_longer_signs_in(
+    app: Application,
+) -> laravel::Result<()> {
+    user().await?;
+
+    let login = app
+        .post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD), ("remember", "on")])
+        .await;
+    let remember = login.cookie("remember_web").expect("the remember cookie is issued");
+
+    app.delete("/logout")
+        .with_cookies_from(&login)
+        .await
+        .assert_redirect_to("/login");
+
+    app.get("/")
+        .cookie("remember_web", remember)
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_04_4_signing_out_keeps_the_other_open_sessions(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    let credentials = [("email", "ana@hedwig.test"), ("password", PASSWORD)];
+    let this_browser = app.post("/login").form(credentials).await;
+    let other_browser = app.post("/login").form(credentials).await;
+
+    app.delete("/logout")
+        .with_cookies_from(&this_browser)
+        .await
+        .assert_redirect_to("/login");
+
+    app.get("/")
+        .with_cookies_from(&other_browser)
+        .await
+        .assert_ok()
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_signing_out_is_sent_to_the_login(app: Application) {
+    app.delete("/logout").await.assert_redirect_to("/login");
+}
