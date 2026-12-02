@@ -1,12 +1,18 @@
 import { Form } from '@inertiajs/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
+import { useTypingIndicator } from '@/components/useTypingIndicator';
 import AppLayout from '@/layouts/AppLayout';
 
 type Participant = { id: number; name: string; email: string };
 type Message = { id: number; body: string; sender: Participant; sent_at: string };
 
-type Props = { conversation: { id: number }; participant: Participant; messages: Message[]; has_older: boolean };
+type Props = {
+    conversation: { id: number; viewer_id: number };
+    participant: Participant;
+    messages: Message[];
+    has_older: boolean;
+};
 
 type History = { messages: Message[]; has_older: boolean };
 
@@ -46,6 +52,8 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     const requestingOlder = useRef(false);
     const lastMessageId = messages.at(-1)?.id;
     const firstMessageId = messages.at(0)?.id;
+    const lastIncomingMessageId = messages.findLast((message) => message.sender.id === participant.id)?.id;
+    const typing = useTypingIndicator(conversation.id, conversation.viewer_id, participant.id, lastIncomingMessageId);
 
     useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
 
@@ -124,10 +132,14 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                     method="post"
                     resetOnSuccess
                     options={{ preserveScroll: true }}
+                    onStart={typing.onSend}
                     className="flex flex-col gap-1"
                 >
                     {({ errors }) => (
                         <>
+                            <p aria-live="polite" className="h-4 text-xs text-zinc-500">
+                                {typing.otherIsTyping && `${participant.name} está escribiendo…`}
+                            </p>
                             <label htmlFor="body" className="sr-only">
                                 Mensaje para {participant.name}
                             </label>
@@ -138,6 +150,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                                 required
                                 autoFocus
                                 onKeyDown={sendOnEnter}
+                                onChange={(event) => typing.onDraftChange(event.currentTarget.value)}
                                 placeholder={`Enviar un mensaje a ${participant.name}`}
                                 className="w-full resize-none rounded-md border border-zinc-300 px-3 py-2 text-sm"
                             />

@@ -176,3 +176,36 @@ async fn hu_04_4_the_open_conversation_and_list_listen_for_new_messages(app: App
 
     Ok(())
 }
+
+#[laravel::test(app = app_signing_channels)]
+async fn hu_03_3_only_participants_can_join_the_conversation_channel(app: Application) -> laravel::Result<()> {
+    let (ana, luis, conversation) = pair().await?;
+    let carmen = create!(User::factory() { name: "Carmen Ruiz", email: "carmen@hedwig.test" }).await?;
+    let channel = format!("private-conversations.{}", conversation.id);
+
+    authorize_channel(&app, &ana, channel.clone()).await.assert_ok();
+    authorize_channel(&app, &luis, channel.clone()).await.assert_ok();
+    authorize_channel(&app, &carmen, channel.clone())
+        .await
+        .assert_status(403);
+    authorize_channel(&app, &carmen, "private-conversations.999999".into())
+        .await
+        .assert_status(403);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_4_the_page_can_tell_a_conversation_with_oneself(app: Application) -> laravel::Result<()> {
+    let ana = create!(User::factory() { name: "Ana Pérez", email: "ana@hedwig.test" }).await?;
+    let own = Conversation::between(&ana, &ana).await?;
+
+    app.get(format!("/conversations/{}", own.id))
+        .acting_as(&ana)
+        .await
+        .assert_inertia()
+        .equals("conversation.viewer_id", ana.id)
+        .equals("participant.id", ana.id);
+
+    Ok(())
+}

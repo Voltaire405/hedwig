@@ -90,7 +90,7 @@ pub async fn show(user: Authenticated<User>, mut conversation: Conversation) -> 
     Ok(inertia::render(
         "Conversations/Show",
         props! {
-            conversation => json!({ "id": conversation.id }),
+            conversation => json!({ "id": conversation.id, "viewer_id": user.id }),
             participant => Participant::from(&participant),
             messages => inertia::live(history.messages, listeners.clone()),
             has_older => history.has_older,
