@@ -1,4 +1,5 @@
-use app::models::User;
+use app::models::{Conversation, Message, User};
+use laravel::model::create;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -43,6 +44,29 @@ async fn a_user_opening_a_missing_address_gets_not_found(app: Application) -> la
     let user = User::factory().create().await?;
 
     app.get("/no-existe").acting_as(&user).await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_8_home_shows_the_list_of_conversaciones(app: Application) -> laravel::Result<()> {
+    let ana = create!(User::factory() { name: "Ana Pérez", email: "ana@hedwig.test" }).await?;
+    let luis = create!(User::factory() { name: "Luis Gómez", email: "luis@hedwig.test" }).await?;
+    let conversation = Conversation::between(&ana, &luis).await?;
+    create!(Message {
+        conversation_id: conversation.id,
+        user_id: luis.id,
+        body: "Hola, Ana"
+    })
+    .await?;
+
+    let page = app.get("/").acting_as(&ana).await.assert_inertia();
+    page.component("Home")
+        .has_count("conversations", 1)
+        .equals("conversations.0.participant.name", "Luis Gómez")
+        .equals("conversations.0.last_message.body", "Hola, Ana")
+        .equals("conversations.0.unread", 1);
+    assert!(page.page().metadata.live_props.contains_key("conversations"));
 
     Ok(())
 }

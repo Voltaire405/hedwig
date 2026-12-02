@@ -51,7 +51,7 @@ export default function AppLayout({ title, children }: Props) {
                                 // On mobile, Inicio is the conversation list itself, as in Slack's app.
                                 <Sidebar className="flex flex-1 md:flex-none">
                                     <SidebarSection heading="Canales" empty="Aún no hay canales" />
-                                    <SidebarSection heading="Mensajes directos" empty="Aún no hay mensajes" />
+                                    <ConversationList conversations={conversations ?? []} />
                                 </Sidebar>
                             )}
                             {listsConversations && conversations && (

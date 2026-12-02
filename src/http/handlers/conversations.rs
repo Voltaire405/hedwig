@@ -1,5 +1,5 @@
 use laravel::broadcast::Channel;
-use laravel::inertia::{self, LiveListener, Page, props};
+use laravel::inertia::{self, LiveListener, Page, Prop, props};
 use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::json;
@@ -64,11 +64,18 @@ fn new_message_listeners(user: &User) -> laravel::Result<Vec<LiveListener>> {
     )?))
 }
 
+pub async fn live_list(user: &User) -> laravel::Result<Prop> {
+    Ok(inertia::live(
+        conversation_list(user).await?,
+        new_message_listeners(user)?,
+    ))
+}
+
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render(
         "Conversations/Index",
         props! {
-            conversations => inertia::live(conversation_list(&user).await?, new_message_listeners(&user)?),
+            conversations => live_list(&user).await?,
         },
     ))
 }
@@ -85,16 +92,15 @@ pub async fn show(user: Authenticated<User>, mut conversation: Conversation) -> 
     conversation.mark_read_by(&user).await?;
     let participant = User::find_or_fail(conversation.other_participant_id(&user)).await?;
     let history = messages::History::ending_before(&conversation, None).await?;
-    let listeners = new_message_listeners(&user)?;
 
     Ok(inertia::render(
         "Conversations/Show",
         props! {
             conversation => json!({ "id": conversation.id, "viewer_id": user.id }),
             participant => Participant::from(&participant),
-            messages => inertia::live(history.messages, listeners.clone()),
+            messages => inertia::live(history.messages, new_message_listeners(&user)?),
             has_older => history.has_older,
-            conversations => inertia::live(conversation_list(&user).await?, listeners),
+            conversations => live_list(&user).await?,
         },
     ))
 }
