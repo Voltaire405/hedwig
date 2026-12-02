@@ -8,8 +8,17 @@ export interface User {
     role: Role;
 }
 
+export interface Account {
+    name: string;
+    email: string;
+    role: Role;
+    password: string;
+    login_url: string;
+}
+
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
+        flashDataType: { account?: Account; status?: string };
         sharedPageProps: {
             name: string;
             auth: { user: User | null };

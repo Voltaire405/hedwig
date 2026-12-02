@@ -18,7 +18,7 @@ export default function Edit() {
             <div className="flex max-w-md flex-col gap-6">
                 <h1 className="text-2xl font-semibold">Cambiar contraseña</h1>
 
-                {typeof status === 'string' && (
+                {status && (
                     <p role="status" className="rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">
                         {status}
                     </p>

@@ -2,15 +2,7 @@ import { Form, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
-import type { Role } from '@/types';
-
-interface Account {
-    name: string;
-    email: string;
-    role: Role;
-    password: string;
-    login_url: string;
-}
+import type { Account, Role } from '@/types';
 
 const roleNames: Record<Role, string> = {
     employee: 'Empleado',
@@ -22,10 +14,6 @@ const button = 'rounded-md bg-zinc-900 px-4 py-2 font-medium text-white hover:bg
 const secondaryButton = 'rounded-md border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100';
 
 const leaveWarning = 'Si sales, la contraseña se perderá y no podrá volver a verse. ¿Salir de todos modos?';
-
-function isAccount(value: unknown): value is Account {
-    return typeof value === 'object' && value !== null && 'password' in value;
-}
 
 function discardAccount() {
     router.flash(({ account: _discarded, ...rest }) => rest);
@@ -77,7 +65,7 @@ export default function Create() {
                 </Form>
             </div>
 
-            {isAccount(account) && <AccountSummary account={account} onConfirm={discardAccount} />}
+            {account && <AccountSummary account={account} onConfirm={discardAccount} />}
         </AppLayout>
     );
 }
