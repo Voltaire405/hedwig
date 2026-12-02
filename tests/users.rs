@@ -2,6 +2,9 @@ use app::models::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::Value;
+use support::admin;
+
+mod support;
 
 #[laravel::test]
 async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) {
@@ -10,7 +13,7 @@ async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) {
 
 #[laravel::test]
 async fn hu_02_1_an_administrador_sees_the_account_form(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
+    let admin = admin().await?;
 
     app.get("/users/create")
         .acting_as(&admin)
@@ -45,7 +48,7 @@ async fn hu_02_1_an_empleado_cannot_create_accounts(app: Application) -> laravel
 
 #[laravel::test]
 async fn hu_02_2_name_email_and_role_are_required(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
+    let admin = admin().await?;
 
     app.post("/users")
         .acting_as(&admin)
@@ -64,7 +67,7 @@ async fn hu_02_2_name_email_and_role_are_required(app: Application) -> laravel::
 
 #[laravel::test]
 async fn hu_02_2_the_role_is_empleado_or_administrador(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
+    let admin = admin().await?;
 
     app.post("/users")
         .acting_as(&admin)
@@ -79,7 +82,7 @@ async fn hu_02_2_the_role_is_empleado_or_administrador(app: Application) -> lara
 
 #[laravel::test]
 async fn hu_02_3_the_email_must_be_valid(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
+    let admin = admin().await?;
 
     app.post("/users")
         .acting_as(&admin)
@@ -94,7 +97,7 @@ async fn hu_02_3_the_email_must_be_valid(app: Application) -> laravel::Result<()
 
 #[laravel::test]
 async fn hu_02_4_the_email_cannot_belong_to_another_user_whatever_its_case(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
+    let admin = admin().await?;
     create!(User::factory() { email: "luis@hedwig.test" }).await?;
 
     app.post("/users")
@@ -113,7 +116,7 @@ async fn hu_02_4_the_email_cannot_belong_to_another_user_whatever_its_case(app: 
 }
 
 async fn create_account(app: &Application, role: &str) -> laravel::Result<Value> {
-    let admin = User::factory().admin().create().await?;
+    let admin = admin().await?;
 
     let response = app
         .post("/users")
@@ -189,7 +192,7 @@ async fn hu_02_5_the_new_user_signs_in_with_the_generated_password_and_their_rol
 
 #[laravel::test]
 async fn hu_02_8_the_password_is_not_shown_again(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
+    let admin = admin().await?;
 
     let created = app
         .post("/users")
@@ -215,7 +218,7 @@ async fn hu_02_8_the_password_is_not_shown_again(app: Application) -> laravel::R
 
 #[laravel::test]
 async fn hu_02_2_the_name_and_email_fit_in_255_characters(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().admin().create().await?;
+    let admin = admin().await?;
     let name = "a".repeat(256);
     let email = format!("{}@hedwig.test", "a".repeat(250));
 

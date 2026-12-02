@@ -1,12 +1,9 @@
 use app::models::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use support::{PASSWORD, log_in, user};
 
-const PASSWORD: &str = "Secreta#2026";
-
-async fn user() -> laravel::Result<User> {
-    create!(User::factory() { email: "ana@hedwig.test", password: PASSWORD }).await
-}
+mod support;
 
 #[laravel::test]
 async fn a_guest_sees_the_login_page(app: Application) {
@@ -17,8 +14,7 @@ async fn a_guest_sees_the_login_page(app: Application) {
 async fn hu_03_2_valid_credentials_lead_to_the_home(app: Application) -> laravel::Result<()> {
     let user = user().await?;
 
-    app.post("/login")
-        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+    log_in(&app, PASSWORD)
         .await
         .assert_redirect_to("/")
         .assert_authenticated_as(&user);
@@ -105,10 +101,7 @@ async fn hu_03_5_remember_me_keeps_the_user_signed_in_across_browser_restarts(ap
 async fn hu_03_5_without_remember_me_no_remember_cookie_is_issued(app: Application) -> laravel::Result<()> {
     user().await?;
 
-    app.post("/login")
-        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
-        .await
-        .assert_cookie_missing("remember_web");
+    log_in(&app, PASSWORD).await.assert_cookie_missing("remember_web");
 
     Ok(())
 }
@@ -137,10 +130,7 @@ async fn hu_03_5_remember_me_is_accepted_as_the_login_form_sends_it(app: Applica
 #[laravel::test]
 async fn hu_04_1_signing_out_leads_to_the_login_as_a_guest(app: Application) -> laravel::Result<()> {
     user().await?;
-    let login = app
-        .post("/login")
-        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
-        .await;
+    let login = log_in(&app, PASSWORD).await;
 
     let logout = app.delete("/logout").with_cookies_from(&login).await;
     logout.assert_redirect_to("/login");
@@ -250,8 +240,7 @@ async fn hu_03_4_after_five_failures_the_email_is_locked_for_a_minute_even_with_
 
     app.travel(1.seconds());
 
-    app.post("/login")
-        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+    log_in(&app, PASSWORD)
         .await
         .assert_redirect_to("/")
         .assert_authenticated();
@@ -264,8 +253,7 @@ async fn hu_03_4_four_failures_do_not_lock_the_email(app: Application) -> larave
     let user = user().await?;
     fail_to_log_in(&app, "ana@hedwig.test", 4).await;
 
-    app.post("/login")
-        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+    log_in(&app, PASSWORD)
         .await
         .assert_redirect_to("/")
         .assert_authenticated_as(&user);
@@ -312,8 +300,7 @@ async fn hu_03_4_a_successful_login_clears_the_failures(app: Application) -> lar
         .await;
     fail_to_log_in(&app, "ana@hedwig.test", 4).await;
 
-    app.post("/login")
-        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+    log_in(&app, PASSWORD)
         .await
         .assert_redirect_to("/")
         .assert_authenticated_as(&user);
@@ -401,8 +388,7 @@ async fn hu_03_4_after_the_lockout_the_email_gets_five_attempts_again(app: Appli
     app.travel(1.minutes());
     fail_to_log_in(&app, "ana@hedwig.test", 4).await;
 
-    app.post("/login")
-        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+    log_in(&app, PASSWORD)
         .await
         .assert_redirect_to("/")
         .assert_authenticated_as(&user);

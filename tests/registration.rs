@@ -1,25 +1,16 @@
-use app::models::User;
 use laravel::testing::prelude::*;
+use support::{PASSWORD, admin, registration_form};
+
+mod support;
 
 #[laravel::test]
 async fn hu_01_1_without_users_the_registration_form_is_shown(app: Application) {
     app.get("/register").await.assert_inertia().component("Auth/Register");
 }
 
-const PASSWORD: &str = "Secreta#2026";
-
-fn valid_form() -> [(&'static str, &'static str); 4] {
-    [
-        ("name", "Ana Pérez"),
-        ("email", "ana@hedwig.test"),
-        ("password", PASSWORD),
-        ("password_confirmation", PASSWORD),
-    ]
-}
-
 #[laravel::test]
 async fn hu_01_5_a_valid_form_creates_an_administrator_and_signs_them_in(app: Application) {
-    let registered = app.post("/register").form(valid_form()).await;
+    let registered = app.post("/register").form(registration_form()).await;
 
     registered.assert_redirect_to("/").assert_authenticated();
 
@@ -37,7 +28,7 @@ async fn hu_01_5_a_valid_form_creates_an_administrator_and_signs_them_in(app: Ap
 
 #[laravel::test]
 async fn hu_01_6_with_a_user_the_registration_page_leads_to_the_login(app: Application) -> laravel::Result<()> {
-    User::factory().admin().create().await?;
+    admin().await?;
 
     app.get("/register").await.assert_redirect_to("/login");
 
@@ -48,10 +39,10 @@ async fn hu_01_6_with_a_user_the_registration_page_leads_to_the_login(app: Appli
 async fn hu_01_6_with_a_user_a_valid_form_creates_no_account_and_leads_to_the_login(
     app: Application,
 ) -> laravel::Result<()> {
-    User::factory().admin().create().await?;
+    admin().await?;
 
     app.post("/register")
-        .form(valid_form())
+        .form(registration_form())
         .await
         .assert_redirect_to("/login")
         .assert_guest();
@@ -68,7 +59,7 @@ async fn hu_01_6_with_a_user_a_valid_form_creates_no_account_and_leads_to_the_lo
 
 #[laravel::test]
 async fn hu_01_6_with_a_user_an_invalid_form_also_leads_to_the_login(app: Application) -> laravel::Result<()> {
-    User::factory().admin().create().await?;
+    admin().await?;
 
     app.post("/register")
         .from("/register")

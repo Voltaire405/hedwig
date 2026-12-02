@@ -1,13 +1,8 @@
-use app::models::User;
-use laravel::model::create;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
+use support::{PASSWORD, log_in, user};
 
-const PASSWORD: &str = "Secreta#2026";
-
-async fn user() -> laravel::Result<User> {
-    create!(User::factory() { email: "ana@hedwig.test", password: PASSWORD }).await
-}
+mod support;
 
 #[laravel::test]
 async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) {
@@ -40,12 +35,6 @@ async fn hu_05_2_a_user_sees_the_change_password_page(app: Application) -> larav
 }
 
 const NEW_PASSWORD: &str = "Nueva#Clave2027";
-
-async fn log_in(app: &Application, password: &str) -> TestResponse {
-    app.post("/login")
-        .form([("email", "ana@hedwig.test"), ("password", password)])
-        .await
-}
 
 #[laravel::test]
 async fn hu_05_3_a_wrong_current_password_changes_nothing(app: Application) -> laravel::Result<()> {
