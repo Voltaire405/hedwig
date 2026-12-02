@@ -203,3 +203,27 @@ async fn hu_01_2_the_name_and_email_fit_in_255_characters(app: Application) {
         ])
         .assert_guest();
 }
+
+#[laravel::test]
+async fn hu_01_4_a_password_over_72_bytes_gets_a_spanish_message(app: Application) {
+    let too_long = format!("Aa1#{}", "x".repeat(69));
+
+    let response = app
+        .post("/register")
+        .from("/register")
+        .form([
+            ("name", "Ana Pérez"),
+            ("email", "ana@hedwig.test"),
+            ("password", too_long.as_str()),
+            ("password_confirmation", too_long.as_str()),
+        ])
+        .await;
+
+    response.assert_redirect_back_with_errors(&["password"]).assert_guest();
+    assert_eq!(
+        response.session("errors").map(|errors| &errors["default"]["password"]),
+        Some(&json!([
+            "La contraseña es demasiado larga: admite como máximo 72 bytes."
+        ]))
+    );
+}

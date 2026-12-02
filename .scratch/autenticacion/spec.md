@@ -31,7 +31,7 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
 - Una sola regla de contraseña para toda la aplicación, registrada en `with_services`: `PasswordRule::min(8).mixed_case().numbers().symbols()`. La usan el registro (HU-01 (4)) y el cambio de contraseña (HU-05 (4)) a través de la regla `password` + `confirmed`.
 - Generación de la contraseña de HU-02: `laravel::str::password(16)` repetido hasta que cumpla esa misma regla, con un máximo de 100 intentos tras los que falla con un error 500 en vez de seguir indefinidamente. `str::password` garantiza letras, dígitos y símbolos, pero no mayúsculas y minúsculas a la vez. No hay una segunda definición de la regla.
 - Los emails se normalizan a minúsculas con `#[transform(lowercase)]` en registro, creación de cuentas e inicio de sesión. La unicidad usa `unique(User::email)`.
-- No hay locale global de validación: cada campo de cada input struct lleva `label` y `.message("…")` en español.
+- No hay locale global de validación: cada campo de cada input struct lleva `label` y `.message("…")` en español. Los campos `Password` llevan además `invalid = "…"`, que sustituye el mensaje inglés del límite de 72 bytes de bcrypt; en la contraseña actual es el mismo «La contraseña actual no es correcta».
 
 ### Rutas y handlers (resource-oriented)
 

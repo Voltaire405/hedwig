@@ -11,6 +11,7 @@ pub struct UpdatePassword {
     #[validate(
         required.message("Introduce tu contraseña actual."),
         current_password.message("La contraseña actual no es correcta"),
+        invalid = "La contraseña actual no es correcta",
         label = "contraseña actual"
     )]
     current_password: Password,
@@ -20,6 +21,7 @@ pub struct UpdatePassword {
             "La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos."
         ),
         confirmed.message("La confirmación no coincide con la nueva contraseña."),
+        invalid = "La contraseña es demasiado larga: admite como máximo 72 bytes.",
         label = "nueva contraseña"
     )]
     password: Password,

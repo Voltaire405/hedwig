@@ -31,6 +31,7 @@ pub struct Register {
             "La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos."
         ),
         confirmed.message("La confirmación de la contraseña no coincide."),
+        invalid = "La contraseña es demasiado larga: admite como máximo 72 bytes.",
         label = "contraseña"
     )]
     password: Password,

@@ -205,3 +205,59 @@ async fn hu_05_7_other_devices_are_logged_out_and_the_current_one_stays(app: App
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_05_3_a_current_password_over_72_bytes_is_not_correct(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let session = log_in(&app, PASSWORD).await;
+    let too_long = format!("{PASSWORD}{}", "x".repeat(61));
+
+    let response = app
+        .put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", too_long.as_str()),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", NEW_PASSWORD),
+        ])
+        .await;
+
+    response.assert_redirect_back_with_errors(&["current_password"]);
+    assert_eq!(
+        response
+            .session("errors")
+            .map(|errors| &errors["default"]["current_password"]),
+        Some(&json!(["La contraseña actual no es correcta"]))
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_4_a_new_password_over_72_bytes_gets_a_spanish_message(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let session = log_in(&app, PASSWORD).await;
+    let too_long = format!("Aa1#{}", "x".repeat(69));
+
+    let response = app
+        .put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", PASSWORD),
+            ("password", too_long.as_str()),
+            ("password_confirmation", too_long.as_str()),
+        ])
+        .await;
+
+    response.assert_redirect_back_with_errors(&["password"]);
+    assert_eq!(
+        response.session("errors").map(|errors| &errors["default"]["password"]),
+        Some(&json!([
+            "La contraseña es demasiado larga: admite como máximo 72 bytes."
+        ]))
+    );
+
+    Ok(())
+}
