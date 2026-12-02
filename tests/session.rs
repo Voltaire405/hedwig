@@ -364,3 +364,39 @@ async fn hu_03_4_passwords_over_72_bytes_count_as_failed_attempts(app: Applicati
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_03_4_failures_spread_over_less_than_a_minute_also_lock_the_email(app: Application) -> laravel::Result<()> {
+    user().await?;
+    app.freeze_time();
+    for _ in 0..5 {
+        fail_to_log_in(&app, "ana@hedwig.test", 1).await;
+        app.travel(10.seconds());
+    }
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_invalid_messages(&[("email", "Demasiados intentos. Vuelve a intentarlo en 50 segundos.")])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_4_after_the_lockout_the_email_gets_five_attempts_again(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    app.freeze_time();
+    fail_to_log_in(&app, "ana@hedwig.test", 5).await;
+    app.travel(1.minutes());
+    fail_to_log_in(&app, "ana@hedwig.test", 4).await;
+
+    app.post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}

@@ -2,13 +2,12 @@ use laravel::auth::Auth;
 use laravel::hash::{MAX_PASSWORD_BYTES, Password};
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
-use laravel::rate_limit::{self, Limit};
+use laravel::rate_limit::{self, Limit, TooManyAttempts};
 use laravel::validation::invalid;
 
 use crate::http::handlers::home;
 use crate::models::User;
 
-const FAILED_ATTEMPTS: Limit = Limit::per_minute(5);
 const LOCKOUT: Limit = Limit::per_minute(1);
 
 #[laravel::input]
@@ -35,15 +34,11 @@ pub async fn store(auth: Auth<User>, Valid(login): Valid<Login>) -> laravel::Res
     let lockout = format!("login-lockout:{}", login.email);
 
     if let Err(locked) = rate_limit::check(&lockout, LOCKOUT).await? {
-        let seconds = locked.retry_after().as_millis().div_ceil(1_000);
-        invalid!(email => format!("Demasiados intentos. Vuelve a intentarlo en {seconds} segundos."));
+        invalid!(email => format!("Demasiados intentos. Vuelve a intentarlo en {}.", seconds(&locked)));
     }
 
     let Some(user) = authenticate(&auth, &login).await? else {
-        rate_limit::hit(&failed_attempts, FAILED_ATTEMPTS).await?;
-        if rate_limit::check(&failed_attempts, FAILED_ATTEMPTS).await?.is_err() {
-            rate_limit::hit(&lockout, LOCKOUT).await?;
-        }
+        record_failed_attempt(&failed_attempts, &lockout).await?;
         invalid!(email => "Las credenciales no son válidas");
     };
 
@@ -67,4 +62,28 @@ async fn authenticate(auth: &Auth<User>, login: &Login) -> laravel::Result<Optio
 
     auth.validate(&login.email, &Password::from(login.password.clone()))
         .await
+}
+
+// Each failure is forgiven a minute after it. `per_minute(5)` would forgive one every 12 seconds,
+// so failures at a typing pace would never lock the email.
+fn failed_attempts_limit() -> Limit {
+    Limit::per(5, 5.minutes())
+}
+
+async fn record_failed_attempt(failed_attempts: &str, lockout: &str) -> laravel::Result<()> {
+    rate_limit::hit(failed_attempts, failed_attempts_limit()).await?;
+
+    if rate_limit::check(failed_attempts, failed_attempts_limit())
+        .await?
+        .is_err()
+    {
+        rate_limit::hit(lockout, LOCKOUT).await?;
+        rate_limit::clear(failed_attempts).await?;
+    }
+
+    Ok(())
+}
+
+fn seconds(locked: &TooManyAttempts) -> String {
+    format!("{} segundos", locked.retry_after().as_millis().div_ceil(1_000))
 }
