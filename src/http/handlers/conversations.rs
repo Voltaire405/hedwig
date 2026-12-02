@@ -1,13 +1,11 @@
-use laravel::db::col;
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
-use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::models::{Conversation, ConversationPolicy, ConversationSummary, Message, User};
+use crate::http::handlers::messages;
+use crate::models::{Conversation, ConversationPolicy, ConversationSummary, User};
 
-const RECENT_MESSAGES: u64 = 50;
 const EXCERPT_LENGTH: usize = 100;
 
 #[laravel::input]
@@ -22,14 +20,6 @@ pub struct Participant {
     id: i64,
     name: String,
     email: String,
-}
-
-#[derive(Serialize)]
-struct MessageView {
-    id: i64,
-    body: String,
-    sender: Participant,
-    sent_at: Timestamp,
 }
 
 impl From<&User> for Participant {
@@ -84,30 +74,15 @@ pub async fn show(user: Authenticated<User>, mut conversation: Conversation) -> 
     user.authorize(ConversationPolicy::view, &conversation).await?;
     conversation.mark_read_by(&user).await?;
     let participant = User::find_or_fail(conversation.other_participant_id(&user)).await?;
-    let mut messages = Message::query()
-        .filter(Message::conversation_id.eq(conversation.id))
-        .with(Message::user)
-        .order_by(col("id").desc())
-        .limit(RECENT_MESSAGES)
-        .get()
-        .await?;
-    messages.reverse();
-    let messages: Vec<MessageView> = messages
-        .into_iter()
-        .map(|message| MessageView {
-            id: message.id,
-            sent_at: message.created_at,
-            sender: Participant::from(&*message.user),
-            body: message.body,
-        })
-        .collect();
+    let history = messages::History::ending_before(&conversation, None).await?;
 
     Ok(inertia::render(
         "Conversations/Show",
         json!({
             "conversation": { "id": conversation.id },
             "participant": Participant::from(&participant),
-            "messages": messages,
+            "messages": history.messages,
+            "has_older": history.has_older,
             "conversations": conversation_list(&user).await?,
         }),
     ))

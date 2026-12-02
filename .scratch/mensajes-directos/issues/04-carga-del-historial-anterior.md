@@ -6,7 +6,7 @@
 
 **Blocked by:** 02 (Envío y consulta de Mensajes)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Paginación por cursor (no por desplazamiento), estable aunque lleguen Mensajes nuevos mientras se pagina
 - [ ] Al llegar arriba se piden los anteriores sin perder la posición de lectura; al alcanzar el primer Mensaje no se piden más

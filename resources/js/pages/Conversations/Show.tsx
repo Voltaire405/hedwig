@@ -1,14 +1,27 @@
 import { Form } from '@inertiajs/react';
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
 
 type Participant = { id: number; name: string; email: string };
 type Message = { id: number; body: string; sender: Participant; sent_at: string };
 
-type Props = { conversation: { id: number }; participant: Participant; messages: Message[] };
+type Props = { conversation: { id: number }; participant: Participant; messages: Message[]; has_older: boolean };
+
+type History = { messages: Message[]; has_older: boolean };
+
+const LOAD_OLDER_THRESHOLD = 100;
 
 const sentAt = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
+
+function mergeById(current: Message[], incoming: Message[]) {
+    const byId = new Map(current.map((message) => [message.id, message]));
+    for (const message of incoming) {
+        byId.set(message.id, message);
+    }
+
+    return [...byId.values()].sort((a, b) => a.id - b.id);
+}
 
 function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -17,18 +30,79 @@ function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
     }
 }
 
-export default function Show({ conversation, participant, messages }: Props) {
+export default function Show(props: Props) {
+    return <ConversationView key={props.conversation.id} {...props} />;
+}
+
+function ConversationView({ conversation, participant, messages: recent, has_older }: Props) {
     const list = useRef<HTMLOListElement>(null);
+    // Each visit only brings the latest batch, so once a Mensaje is sent the oldest one in it falls
+    // out; keeping every batch received avoids a gap between the loaded history and the latest batch.
+    const [messages, setMessages] = useState(recent);
+    const [hasOlder, setHasOlder] = useState(has_older);
+    const [loadingOlder, setLoadingOlder] = useState(false);
+    const heightBeforeOlder = useRef<number | null>(null);
+    // Scroll events outrun re-renders, so the state alone would let the same batch be requested twice.
+    const requestingOlder = useRef(false);
     const lastMessageId = messages.at(-1)?.id;
+    const firstMessageId = messages.at(0)?.id;
+
+    useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
 
     useEffect(() => {
         list.current?.scrollTo({ top: list.current.scrollHeight });
     }, [lastMessageId]);
 
+    useLayoutEffect(() => {
+        if (list.current && heightBeforeOlder.current !== null) {
+            list.current.scrollTop += list.current.scrollHeight - heightBeforeOlder.current;
+            heightBeforeOlder.current = null;
+        }
+    }, [firstMessageId]);
+
+    const loadOlder = useCallback(async () => {
+        if (!hasOlder || requestingOlder.current || firstMessageId === undefined || !list.current) {
+            return;
+        }
+        requestingOlder.current = true;
+        setLoadingOlder(true);
+        try {
+            const response = await fetch(`/conversations/${conversation.id}/messages?before=${firstMessageId}`, {
+                headers: { Accept: 'application/json' },
+            });
+            if (!response.ok) {
+                return;
+            }
+            const history: History = await response.json();
+            heightBeforeOlder.current = list.current.scrollHeight;
+            setMessages((current) => mergeById(current, history.messages));
+            setHasOlder(history.has_older);
+        } finally {
+            requestingOlder.current = false;
+            setLoadingOlder(false);
+        }
+    }, [conversation.id, firstMessageId, hasOlder]);
+
+    useEffect(() => {
+        const element = list.current;
+        if (element && element.scrollHeight <= element.clientHeight) {
+            void loadOlder();
+        }
+    }, [loadOlder]);
+
     return (
         <AppLayout title={participant.name}>
             <div className="flex h-full flex-col gap-4">
-                <ol ref={list} className="flex flex-1 flex-col gap-3 overflow-y-auto">
+                {loadingOlder && <p className="text-center text-xs text-zinc-500">Cargando Mensajes anteriores…</p>}
+                <ol
+                    ref={list}
+                    onScroll={(event) => {
+                        if (event.currentTarget.scrollTop < LOAD_OLDER_THRESHOLD) {
+                            void loadOlder();
+                        }
+                    }}
+                    className="flex flex-1 flex-col gap-3 overflow-y-auto"
+                >
                     {messages.length === 0 && (
                         <li className="text-sm text-zinc-600">Aún no hay Mensajes. Escribe el primero.</li>
                     )}

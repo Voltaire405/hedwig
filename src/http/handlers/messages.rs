@@ -1,7 +1,10 @@
+use laravel::db::col;
 use laravel::model::create;
 use laravel::prelude::*;
+use laravel::time::Timestamp;
+use serde::Serialize;
 
-use crate::http::handlers::conversations;
+use crate::http::handlers::conversations::{self, Participant};
 use crate::models::{Conversation, ConversationPolicy, Message, User};
 
 #[laravel::input]
@@ -13,6 +16,69 @@ pub struct StoreMessage {
         label = "mensaje",
     )]
     body: String,
+}
+
+const MESSAGES_PER_BATCH: u64 = 50;
+
+#[laravel::query]
+pub struct HistoryCursor {
+    before: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub struct MessageView {
+    id: i64,
+    body: String,
+    sender: Participant,
+    sent_at: Timestamp,
+}
+
+#[derive(Serialize)]
+pub struct History {
+    pub messages: Vec<MessageView>,
+    pub has_older: bool,
+}
+
+impl History {
+    // Paging by id rather than offset keeps batches from shifting while new Mensajes arrive.
+    pub async fn ending_before(conversation: &Conversation, before: Option<i64>) -> laravel::Result<Self> {
+        let mut query = Message::query().filter(Message::conversation_id.eq(conversation.id));
+        if let Some(before) = before {
+            query = query.filter(Message::id.lt(before));
+        }
+        let mut messages = query
+            .with(Message::user)
+            .order_by(col("id").desc())
+            .limit(MESSAGES_PER_BATCH + 1)
+            .get()
+            .await?;
+        let has_older = messages.len() as u64 > MESSAGES_PER_BATCH;
+        messages.truncate(MESSAGES_PER_BATCH as usize);
+        messages.reverse();
+
+        Ok(Self {
+            has_older,
+            messages: messages
+                .into_iter()
+                .map(|message| MessageView {
+                    id: message.id,
+                    sent_at: message.created_at,
+                    sender: Participant::from(&*message.user),
+                    body: message.body,
+                })
+                .collect(),
+        })
+    }
+}
+
+pub async fn index(
+    user: Authenticated<User>,
+    conversation: Conversation,
+    Query(cursor): Query<HistoryCursor>,
+) -> laravel::Result<Json<History>> {
+    user.authorize(ConversationPolicy::view, &conversation).await?;
+
+    Ok(Json(History::ending_before(&conversation, cursor.before).await?))
 }
 
 pub async fn store(

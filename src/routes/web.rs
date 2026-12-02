@@ -25,6 +25,7 @@ pub fn routes(route: &mut Router) {
             route.get("/conversations", conversations::index);
             route.post("/conversations", conversations::store);
             route.get("/conversations/{conversation}", conversations::show);
+            route.get("/conversations/{conversation}/messages", messages::index);
             route.post("/conversations/{conversation}/messages", messages::store);
             route.get("/users", users::index);
             route.get("/users/create", users::create);
