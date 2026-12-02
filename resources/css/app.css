@@ -12,6 +12,7 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 
+    --color-brand-25: oklch(0.988 0.006 15.4);
     --color-brand-50: oklch(0.97 0.014 15.4);
     --color-brand-100: oklch(0.93 0.032 15.4);
     --color-brand-200: oklch(0.86 0.065 15.4);

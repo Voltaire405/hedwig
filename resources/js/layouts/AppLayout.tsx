@@ -14,7 +14,7 @@ export default function AppLayout({ title, children }: Props) {
     return (
         <>
             <Head title={title} />
-            <div className="min-h-screen bg-brand-50 text-zinc-900">
+            <div className="min-h-screen bg-brand-25 text-zinc-900">
                 <header className="border-b border-zinc-200 bg-white">
                     <div className="mx-auto flex max-w-5xl items-center justify-between gap-6 px-6 py-4">
                         <Link href="/">

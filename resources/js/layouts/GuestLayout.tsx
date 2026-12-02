@@ -14,7 +14,7 @@ export default function GuestLayout({ title, children }: Props) {
     return (
         <>
             <Head title={title} />
-            <div className="flex min-h-screen items-center justify-center bg-brand-50 px-6 text-zinc-900">
+            <div className="flex min-h-screen items-center justify-center bg-brand-25 px-6 text-zinc-900">
                 <main className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-8 shadow-sm">
                     <h1 className="mb-6 flex justify-center">
                         <Logo alt={name} height={32} />
