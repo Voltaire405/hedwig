@@ -11,12 +11,17 @@ use crate::models::{Role, User, UserPolicy};
 #[laravel::input]
 #[validate(authorize(UserPolicy::create))]
 pub struct StoreUser {
-    #[validate(required.message("Introduce el nombre."), max_length(255), label = "nombre")]
+    #[validate(
+        required.message("Introduce el nombre."),
+        max_length(255).message("El nombre no puede superar los 255 caracteres."),
+        label = "nombre",
+    )]
     name: String,
     #[transform(lowercase)]
     #[validate(
         required.message("Introduce el email."),
         email.message("Introduce un email válido."),
+        max_length(255).message("El email no puede superar los 255 caracteres."),
         unique(User::email).message("Ya existe un Usuario con ese email."),
         label = "email",
     )]

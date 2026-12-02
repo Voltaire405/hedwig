@@ -207,3 +207,23 @@ async fn hu_02_8_the_password_is_not_shown_again(app: Application) -> laravel::R
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_02_2_the_name_and_email_fit_in_255_characters(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+    let name = "a".repeat(256);
+    let email = format!("{}@hedwig.test", "a".repeat(250));
+
+    app.post("/users")
+        .acting_as(&admin)
+        .from("/users/create")
+        .form([("name", name.as_str()), ("email", email.as_str()), ("role", "employee")])
+        .await
+        .assert_redirect_back_with_errors(&["name", "email"])
+        .assert_invalid_messages(&[
+            ("name", "El nombre no puede superar los 255 caracteres."),
+            ("email", "El email no puede superar los 255 caracteres."),
+        ]);
+
+    Ok(())
+}
