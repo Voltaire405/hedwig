@@ -1,6 +1,8 @@
 import { Form, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import Button from '@/components/Button';
+import Field from '@/components/Field';
 import AppLayout from '@/layouts/AppLayout';
 import type { Account, Role } from '@/types';
 
@@ -9,8 +11,6 @@ const roleNames: Record<Role, string> = {
     admin: 'Administrador',
 };
 
-const input = 'w-full rounded-md border border-zinc-300 px-3 py-2 focus:border-zinc-500 focus:outline-none';
-const button = 'rounded-md bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700 disabled:opacity-50';
 const secondaryButton = 'rounded-md border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100';
 
 const leaveWarning = 'Si sales, la contraseña se perderá y no podrá volver a verse. ¿Salir de todos modos?';
@@ -30,21 +30,9 @@ export default function Create() {
                 <Form action="/users" method="post" resetOnSuccess className="flex flex-col gap-4">
                     {({ errors, processing }) => (
                         <>
-                            <div className="flex flex-col gap-1">
-                                <label htmlFor="name" className="text-sm font-medium">
-                                    Nombre
-                                </label>
-                                <input id="name" name="name" type="text" required autoFocus className={input} />
-                                {errors.name && <p className="text-sm text-red-600">{errors.name}</p>}
-                            </div>
+                            <Field name="name" label="Nombre" type="text" required autoFocus error={errors.name} />
 
-                            <div className="flex flex-col gap-1">
-                                <label htmlFor="email" className="text-sm font-medium">
-                                    Email
-                                </label>
-                                <input id="email" name="email" type="email" required className={input} />
-                                {errors.email && <p className="text-sm text-red-600">{errors.email}</p>}
-                            </div>
+                            <Field name="email" label="Email" type="email" required error={errors.email} />
 
                             <fieldset className="flex flex-col gap-1">
                                 <legend className="text-sm font-medium">Rol</legend>
@@ -57,9 +45,9 @@ export default function Create() {
                                 {errors.role && <p className="text-sm text-red-600">{errors.role}</p>}
                             </fieldset>
 
-                            <button type="submit" disabled={processing} className={button}>
+                            <Button type="submit" disabled={processing}>
                                 Crear cuenta
-                            </button>
+                            </Button>
                         </>
                     )}
                 </Form>
@@ -132,9 +120,9 @@ function AccountSummary({ account, onConfirm }: { account: Account; onConfirm: (
                     <button type="button" onClick={() => void copy()} className={secondaryButton}>
                         {copied ? 'Copiado' : 'Copiar'}
                     </button>
-                    <button type="button" onClick={onConfirm} className={button}>
+                    <Button type="button" onClick={onConfirm}>
                         Confirmar y cerrar
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

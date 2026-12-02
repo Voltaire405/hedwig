@@ -1,8 +1,8 @@
 import { Form, usePage } from '@inertiajs/react';
 
+import Button from '@/components/Button';
+import Field from '@/components/Field';
 import AppLayout from '@/layouts/AppLayout';
-
-const input = 'w-full rounded-md border border-zinc-300 px-3 py-2 focus:border-zinc-500 focus:outline-none';
 
 const fields = [
     { name: 'current_password', label: 'Contraseña actual', autoComplete: 'current-password' },
@@ -28,29 +28,20 @@ export default function Edit() {
                     {({ errors, processing }) => (
                         <>
                             {fields.map(({ name, label, autoComplete }) => (
-                                <div key={name} className="flex flex-col gap-1">
-                                    <label htmlFor={name} className="text-sm font-medium">
-                                        {label}
-                                    </label>
-                                    <input
-                                        id={name}
-                                        name={name}
-                                        type="password"
-                                        autoComplete={autoComplete}
-                                        required
-                                        className={input}
-                                    />
-                                    {errors[name] && <p className="text-sm text-red-600">{errors[name]}</p>}
-                                </div>
+                                <Field
+                                    key={name}
+                                    name={name}
+                                    label={label}
+                                    type="password"
+                                    autoComplete={autoComplete}
+                                    required
+                                    error={errors[name]}
+                                />
                             ))}
 
-                            <button
-                                type="submit"
-                                disabled={processing}
-                                className="rounded-md bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
-                            >
+                            <Button type="submit" disabled={processing}>
                                 Cambiar contraseña
-                            </button>
+                            </Button>
                         </>
                     )}
                 </Form>
