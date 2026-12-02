@@ -6,7 +6,7 @@
 
 **Blocked by:** 01 (Búsqueda de Usuarios y apertura de Conversaciones)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Migración y modelo de Mensaje ligado a la Conversación y a su remitente, sin borrado ni caducidad
 - [ ] Validación de 1 a 4000 caracteres que rechaza texto vacío o solo con espacios y saltos de línea; el texto se guarda y se muestra sin interpretar formato, conservando los saltos de línea

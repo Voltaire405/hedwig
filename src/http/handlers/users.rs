@@ -55,7 +55,7 @@ pub async fn index(
         .get()
         .await?;
 
-    Ok(Json(users.into_iter().map(Participant::from).collect()))
+    Ok(Json(users.iter().map(Participant::from).collect()))
 }
 
 pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
