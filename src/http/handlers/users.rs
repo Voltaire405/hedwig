@@ -7,6 +7,7 @@ use laravel::str;
 use laravel::validation::{Validate, ValidationError, invalid};
 use serde_json::json;
 
+use crate::http::handlers::conversations::Participant;
 use crate::http::handlers::session;
 use crate::models::{Role, User, UserPolicy};
 
@@ -30,6 +31,31 @@ pub struct StoreUser {
     email: String,
     #[validate(required.message("Elige el rol."), invalid = "Elige Empleado o Administrador.", label = "rol")]
     role: Role,
+}
+
+#[laravel::query]
+pub struct UserSearch {
+    #[default]
+    q: String,
+}
+
+pub async fn index(
+    _user: Authenticated<User>,
+    Query(search): Query<UserSearch>,
+) -> laravel::Result<Json<Vec<Participant>>> {
+    let term = search.q.trim();
+    if term.is_empty() {
+        return Ok(Json(Vec::new()));
+    }
+
+    let users = User::query()
+        .filter(db::any([User::name.contains(term), User::email.contains(term)]))
+        .order_by(User::name)
+        .limit(20)
+        .get()
+        .await?;
+
+    Ok(Json(users.into_iter().map(Participant::from).collect()))
 }
 
 pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {

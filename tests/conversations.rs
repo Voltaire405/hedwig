@@ -13,7 +13,7 @@ async fn user_named(name: &str, email: &str) -> laravel::Result<User> {
 async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) -> laravel::Result<()> {
     support::admin().await?;
 
-    app.get("/conversations/create").await.assert_redirect_to("/login");
+    app.get("/users?q=ana").await.assert_redirect_to("/login");
 
     Ok(())
 }
@@ -23,16 +23,11 @@ async fn hu_01_1_finds_users_by_part_of_their_name(app: Application) -> laravel:
     let ana = user_named("Ana Pérez", "ana@hedwig.test").await?;
     let luis = user_named("Luis Gómez", "luis@hedwig.test").await?;
 
-    app.get("/conversations/create?q=gómez")
+    app.get("/users?q=gómez")
         .acting_as(&ana)
         .await
-        .assert_inertia()
-        .component("Conversations/Create")
-        .has_count("users", 1)
-        .contains(
-            "users",
-            json!({ "id": luis.id, "name": "Luis Gómez", "email": "luis@hedwig.test" }),
-        );
+        .assert_json_count(1)
+        .assert_json(json!([{ "id": luis.id, "name": "Luis Gómez", "email": "luis@hedwig.test" }]));
 
     Ok(())
 }
@@ -42,12 +37,11 @@ async fn hu_01_1_finds_users_by_part_of_their_email(app: Application) -> laravel
     let ana = user_named("Ana Pérez", "ana@hedwig.test").await?;
     let luis = user_named("Luis Gómez", "luis.gomez@hedwig.test").await?;
 
-    app.get("/conversations/create?q=LUIS.G")
+    app.get("/users?q=LUIS.G")
         .acting_as(&ana)
         .await
-        .assert_inertia()
-        .has_count("users", 1)
-        .equals("users.0.id", luis.id);
+        .assert_json_count(1)
+        .assert_json_path("0.id", luis.id);
 
     Ok(())
 }
@@ -57,11 +51,7 @@ async fn hu_01_2_the_search_includes_administradores_and_the_user_themselves(app
     let ana = user_named("Ana Pérez", "ana@hedwig.test").await?;
     create!(User::factory().admin() { name: "Andrés Ruiz", email: "andres@hedwig.test" }).await?;
 
-    app.get("/conversations/create?q=an")
-        .acting_as(&ana)
-        .await
-        .assert_inertia()
-        .has_count("users", 2);
+    app.get("/users?q=an").acting_as(&ana).await.assert_json_count(2);
 
     Ok(())
 }
@@ -70,11 +60,7 @@ async fn hu_01_2_the_search_includes_administradores_and_the_user_themselves(app
 async fn hu_01_6_a_search_without_matches_returns_no_users(app: Application) -> laravel::Result<()> {
     let ana = user_named("Ana Pérez", "ana@hedwig.test").await?;
 
-    app.get("/conversations/create?q=zzz")
-        .acting_as(&ana)
-        .await
-        .assert_inertia()
-        .has_count("users", 0);
+    app.get("/users?q=zzz").acting_as(&ana).await.assert_json_count(0);
 
     Ok(())
 }

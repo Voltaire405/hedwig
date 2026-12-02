@@ -1,16 +1,9 @@
-use laravel::db;
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::json;
 
 use crate::models::{Conversation, ConversationPolicy, User};
-
-#[laravel::query]
-pub struct UserSearch {
-    #[default]
-    q: String,
-}
 
 #[laravel::input]
 #[validate(anyone)]
@@ -20,7 +13,7 @@ pub struct StoreConversation {
 }
 
 #[derive(Serialize)]
-struct Participant {
+pub struct Participant {
     id: i64,
     name: String,
     email: String,
@@ -34,28 +27,6 @@ impl From<User> for Participant {
             email: user.email,
         }
     }
-}
-
-pub async fn create(_user: Authenticated<User>, Query(search): Query<UserSearch>) -> laravel::Result<Page> {
-    let term = search.q.trim();
-    let users: Vec<Participant> = if term.is_empty() {
-        Vec::new()
-    } else {
-        User::query()
-            .filter(db::any([User::name.contains(term), User::email.contains(term)]))
-            .order_by(User::name)
-            .limit(20)
-            .get()
-            .await?
-            .into_iter()
-            .map(Participant::from)
-            .collect()
-    };
-
-    Ok(inertia::render(
-        "Conversations/Create",
-        json!({ "query": term, "users": users }),
-    ))
 }
 
 pub async fn store(user: Authenticated<User>, Valid(input): Valid<StoreConversation>) -> laravel::Result<Redirect> {

@@ -2,15 +2,8 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useRef, type ReactNode } from 'react';
 
 import Logo from '@/components/Logo';
-import {
-    HomeIcon,
-    KeyIcon,
-    LogoutIcon,
-    MessagesIcon,
-    SearchIcon,
-    SettingsIcon,
-    UserPlusIcon,
-} from '@/components/icons';
+import UserSearch from '@/components/UserSearch';
+import { HomeIcon, KeyIcon, LogoutIcon, MessagesIcon, SettingsIcon, UserPlusIcon } from '@/components/icons';
 
 interface Props {
     title: string;
@@ -37,7 +30,6 @@ export default function AppLayout({ title, children }: Props) {
     const { can } = usePage().props;
     const path = useCurrentPath();
     const onHome = path === '/';
-    const inMessages = path.startsWith('/conversations');
     const inAdmin = can.createUser && adminLinks.some((link) => link.href === path);
 
     return (
@@ -45,10 +37,10 @@ export default function AppLayout({ title, children }: Props) {
             <Head title={title} />
             <div className="flex h-dvh flex-col bg-brand-950 text-zinc-900">
                 <div className="flex shrink-0 items-center justify-center px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:px-4 md:pt-1.5 md:pb-0">
-                    <MessageSearch />
+                    <UserSearch />
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-                    <SectionNav onHome={onHome} inMessages={inMessages} inAdmin={inAdmin} />
+                    <SectionNav onHome={onHome} inAdmin={inAdmin} />
 
                     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden md:py-1.5 md:pr-1.5">
                         <div className="flex min-w-0 flex-1 overflow-hidden md:rounded-lg">
@@ -84,7 +76,7 @@ export default function AppLayout({ title, children }: Props) {
     );
 }
 
-function SectionNav({ onHome, inMessages, inAdmin }: { onHome: boolean; inMessages: boolean; inAdmin: boolean }) {
+function SectionNav({ onHome, inAdmin }: { onHome: boolean; inAdmin: boolean }) {
     const { name, can } = usePage().props;
 
     return (
@@ -96,12 +88,12 @@ function SectionNav({ onHome, inMessages, inAdmin }: { onHome: boolean; inMessag
                 <AppIcon alt={name} className="size-10" />
             </Link>
             <SectionLink href="/" icon={<HomeIcon />} label="Inicio" selected={onHome} />
-            <SectionLink
-                href="/conversations/create"
-                icon={<MessagesIcon />}
-                label="Mensajes directos"
-                selected={inMessages}
-            />
+            <button type="button" disabled title="Próximamente" className={`${sectionItem} disabled:opacity-50`}>
+                <SectionIcon selected={false}>
+                    <MessagesIcon />
+                </SectionIcon>
+                Mensajes directos
+            </button>
             {can.createUser && (
                 <SectionLink
                     href={adminLinks[0].href}
@@ -112,24 +104,6 @@ function SectionNav({ onHome, inMessages, inAdmin }: { onHome: boolean; inMessag
             )}
             <UserMenu />
         </nav>
-    );
-}
-
-function MessageSearch() {
-    const { name } = usePage().props;
-
-    return (
-        <label className="flex w-full max-w-2xl items-center gap-2 rounded-md bg-white/15 px-3 py-2 text-sm text-brand-100 md:py-1.5">
-            <SearchIcon />
-            <span className="sr-only">Buscar mensajes</span>
-            <input
-                type="search"
-                disabled
-                title="Próximamente"
-                placeholder={`Buscar en ${name}`}
-                className="w-full bg-transparent placeholder:text-brand-200 focus:outline-none disabled:cursor-not-allowed"
-            />
-        </label>
     );
 }
 

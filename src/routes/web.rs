@@ -22,9 +22,9 @@ pub fn routes(route: &mut Router) {
             route.get("/password/edit", password::edit);
             route.put("/password", password::update);
             route.delete("/logout", session::destroy);
-            route.get("/conversations/create", conversations::create);
             route.post("/conversations", conversations::store);
             route.get("/conversations/{conversation}", conversations::show);
+            route.get("/users", users::index);
             route.get("/users/create", users::create);
             route.post("/users", users::store);
         });
