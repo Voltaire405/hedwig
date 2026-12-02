@@ -181,3 +181,25 @@ async fn hu_01_4_the_confirmation_must_match(app: Application) {
         .assert_invalid_messages(&[("password", "La confirmación de la contraseña no coincide.")])
         .assert_guest();
 }
+
+#[laravel::test]
+async fn hu_01_2_the_name_and_email_fit_in_255_characters(app: Application) {
+    let name = "a".repeat(256);
+    let email = format!("{}@hedwig.test", "a".repeat(250));
+
+    app.post("/register")
+        .from("/register")
+        .form([
+            ("name", name.as_str()),
+            ("email", email.as_str()),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["name", "email"])
+        .assert_invalid_messages(&[
+            ("name", "El nombre no puede superar los 255 caracteres."),
+            ("email", "El email no puede superar los 255 caracteres."),
+        ])
+        .assert_guest();
+}

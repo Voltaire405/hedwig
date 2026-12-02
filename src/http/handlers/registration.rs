@@ -11,12 +11,17 @@ use crate::models::{Role, User};
 #[laravel::input]
 #[validate(anyone)]
 pub struct Register {
-    #[validate(required.message("Introduce tu nombre."), label = "nombre")]
+    #[validate(
+        required.message("Introduce tu nombre."),
+        max_length(255).message("El nombre no puede superar los 255 caracteres."),
+        label = "nombre"
+    )]
     name: String,
     #[transform(lowercase)]
     #[validate(
         required.message("Introduce tu email."),
         email.message("Introduce un email válido."),
+        max_length(255).message("El email no puede superar los 255 caracteres."),
         label = "email"
     )]
     email: String,
