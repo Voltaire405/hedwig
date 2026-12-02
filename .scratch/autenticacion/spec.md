@@ -9,7 +9,7 @@ Ver la **Intención** de `docs/historias/autenticacion.md`.
 
 ## Solution
 
-Autenticación por sesión con el guard que ya configura la aplicación (`Users<User>`), sin registro público: un registro de un solo uso para el primer Administrador, creación de cuentas por un Administrador con contraseña generada que se entrega una sola vez, inicio de sesión con bloqueo por email, cierre de sesión y cambio de contraseña. Todo el sitio, salvo el inicio de sesión y el registro del primer Administrador, queda detrás del middleware `Authenticate`. La interfaz son páginas Inertia + React en español con un layout común.
+Autenticación por sesión con el guard que ya configura la aplicación (`Users<User>`), sin registro público: un registro de un solo uso para el primer Administrador, creación de cuentas por un Administrador con contraseña generada que se entrega una sola vez, inicio de sesión con bloqueo por email, cierre de sesión y cambio de contraseña. Todo el sitio, salvo el inicio de sesión y el registro del primer Administrador, queda detrás del middleware `Authenticate`; mientras no exista ningún Usuario, todo lleva al registro. La interfaz son páginas Inertia + React en español con un layout común.
 
 ## User Stories
 
@@ -28,10 +28,10 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
 
 ### Reglas compartidas
 
-- Una sola regla de contraseña para toda la aplicación, registrada en `with_services`: `PasswordRule::min(8).mixed_case().numbers().symbols()`. La usan el registro (HU-01 (4)) y el cambio de contraseña (HU-05 (4)) a través de la regla `password` + `confirmed`.
+- Una sola regla de contraseña para toda la aplicación, registrada en `with_services`: `PasswordRule::min(8).max(64).mixed_case().numbers().symbols()`, que cuenta caracteres, no bytes. La usan el registro (HU-01 (4)) y el cambio de contraseña (HU-05 (4)) a través de la regla `password` + `confirmed`.
 - Generación de la contraseña de HU-02: `laravel::str::password(16)` repetido hasta que cumpla esa misma regla, con un máximo de 100 intentos tras los que falla con un error 500 en vez de seguir indefinidamente. `str::password` garantiza letras, dígitos y símbolos, pero no mayúsculas y minúsculas a la vez. No hay una segunda definición de la regla.
 - Los emails se normalizan a minúsculas con `#[transform(lowercase)]` en registro, creación de cuentas e inicio de sesión. La unicidad usa `unique(User::email)`.
-- No hay locale global de validación: cada campo de cada input struct lleva `label` y `.message("…")` en español. Los campos `Password` llevan además `invalid = "…"`, que sustituye el mensaje inglés del límite de 72 bytes de bcrypt; en la contraseña actual es el mismo «La contraseña actual no es correcta».
+- No hay locale global de validación: cada campo de cada input struct lleva `label` y `.message("…")` en español. Los campos `Password` de contraseña nueva llevan además `invalid = "…"`, que sustituye el mensaje inglés del límite de 72 bytes de bcrypt: una contraseña de hasta 64 caracteres con letras acentuadas, eñes o emojis puede superar esos bytes, y el mensaje explica que entonces admite menos de 64 caracteres. La contraseña actual y la del inicio de sesión no son `Password`, sino texto: una de más de 72 bytes no puede ser correcta y cuenta como intento fallido.
 
 ### Rutas y handlers (resource-oriented)
 
@@ -46,7 +46,8 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
 
 - `session::create` lleva `#[laravel::auth::page(login)]` y `home::show` lleva `#[laravel::auth::page(home)]`, para que `Authenticate`, `RedirectIfAuthenticated` y `Redirect::intended` sepan adónde ir.
 - `home::show` sustituye a `welcome::show`. Se eliminan la página `Welcome` y sus recursos (`resources/js/welcome/`).
-- El fallback 404 se mantiene.
+- El registro del primer Administrador lleva el middleware `redirect_if_users_exist`; el resto de rutas web, incluido el fallback, va dentro de `redirect_to_registration_without_users`, por fuera de `Authenticate` y `RedirectIfAuthenticated`, para que sin Usuarios todo lleve al registro en un solo salto (HU-01 (7)). El health check `/up` y los archivos estáticos no pasan por esas rutas y se sirven siempre.
+- El fallback lleva al invitado al inicio de sesión y da 404 al Usuario autenticado (HU-03 (1)). No va detrás de `Authenticate` porque este recordaría la dirección inexistente como página a la que volver tras iniciar sesión, y una petición suelta del navegador, como la de un icono, sustituiría la página que el invitado había pedido.
 
 ### Registro del primer Administrador (HU-01)
 
@@ -56,12 +57,14 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
 ### Inicio de sesión (HU-03)
 
 - Usa `auth.validate(email, password)` + `auth.login(&user).remember(remember)`, no `auth.attempt`, cuyo mensaje fijo está en inglés. Las credenciales erróneas producen `invalid!(email => "Las credenciales no son válidas")`.
-- Bloqueo: la clave `login:{email en minúsculas}` (solo el email, como fija la HU, sin IP) con `Limit::per_minute(5)`. `rate_limit::check` va antes de validar, `hit` al fallar y `clear` al acertar. `TooManyAttempts` se convierte en un error del campo email con los segundos de `retry_after()`, no en la página 429. Los intentos de un mismo email se serializan con un `cache::lock` por email (espera hasta 5 s; si no lo obtiene, error del campo email en español), para que intentos simultáneos no pasen todos la comprobación antes de que se cuente ningún fallo. Se asume que cualquiera puede bloquear durante 1 minuto el email de un compañero; así lo fija la HU.
+- Bloqueo por intentos fallidos, compartido con el cambio de contraseña (módulo `failed_attempts`): recibe una clave, el campo que recibe los errores, el mensaje de fallo y la comprobación. Por cada clave lleva dos contadores de `rate_limit`: los fallos, perdonados cada uno un minuto después, y el bloqueo de un minuto que abre el quinto fallo. El bloqueo se comprueba antes de la comprobación, el fallo se cuenta al fallar y los fallos se borran al acertar. `TooManyAttempts` se convierte en un error del campo con los segundos de `retry_after()`, no en la página 429. Los intentos de una misma clave se serializan con un `cache::lock` (espera hasta 5 s; si no lo obtiene, error del campo en español), para que intentos simultáneos no pasen todos la comprobación antes de que se cuente ningún fallo. La clave se guarda como hash, porque la caché en base de datos limita claves y nombres de lock a 255 caracteres.
+- En el inicio de sesión la clave es `login:{email en minúsculas}` (solo el email, como fija la HU, sin IP) y el campo, email. Se asume que cualquiera puede bloquear durante 1 minuto el email de un compañero; así lo fija la HU.
 - Tras el login: `Redirect::intended(home::show, ())`.
 
 ### Cierre de sesión (HU-04)
 
 - `auth.logout()` renueva el token de «Recordarme», lo que invalida esas cookies en todos los navegadores del Usuario. Solo invalida la sesión actual. Esto cumple HU-04 (2, 4) tal cual. Después redirige a `session::create`.
+- HU-04 (5): el historial de Inertia se cifra en todas las páginas (`encrypt_history(true)` en `HandleInertiaRequests::configure`) y el cierre de sesión llama a `inertia::clear_history()`. Al volver atrás, Inertia no puede descifrar la página guardada, la pide al servidor y este lleva al inicio de sesión. El cifrado usa Web Crypto, que solo existe en HTTPS y en `localhost`.
 
 ### Creación de cuentas (HU-02)
 
@@ -78,7 +81,8 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
 
 ### Cambio de contraseña (HU-05)
 
-- Input con `current_password`, `password` (regla global + `confirmed`) y `password_confirmation`. La contraseña actual se comprueba con la regla `current_password`, con su mensaje en español en `.message("…")`.
+- Input con `current_password`, `password` (regla global + `confirmed` + `different(current_password)`, HU-05 (8)) y `password_confirmation`. La nueva se compara con el campo de la contraseña actual, no con el hash guardado: comparar con el hash revelaría la contraseña actual sin contar el intento.
+- La contraseña actual no se comprueba con la regla `current_password`, que fallaría en la validación antes de poder contar el intento, sino en el handler con `auth.check_password`, dentro del bloqueo compartido con el inicio de sesión, con la clave `password-change:{id del Usuario}` y el campo `current_password` (HU-05 (9)). Por eso, con datos inválidos en los demás campos, el error de la contraseña actual no aparece hasta corregirlos.
 - `auth.update_password(&new)` cierra las demás sesiones, que con el driver `database` se borran, e invalida los «Recordarme» de otros dispositivos. La sesión actual sigue con un ID nuevo. Esto cumple HU-05 (5, 7). Después redirige con un mensaje de estado.
 
 ### Props compartidas y layout
@@ -92,7 +96,7 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
 - **Seam única:** feature tests HTTP con `#[laravel::test]`: `app.get/post/put/delete`, `acting_as`, `assert_redirect_to_route`, `assert_authenticated(_as)`, `assert_guest`, `assert_forbidden`, `assert_redirect_back_with_errors`, `assert_inertia().flash(..)`. Precedente: el test existente de la página de bienvenida, que se sustituye por los de `home`.
 - Se prueba solo el comportamiento externo: códigos, redirecciones, estado de autenticación, errores por campo y el flash. Nunca la estructura interna.
 - Un archivo de tests por recurso (registro, sesión, Usuarios, contraseña, home). Cada test cita en su nombre o agrupación el criterio que prueba. Casos clave:
-  - HU-01: formulario visible sin Usuarios; Administrador creado y autenticado; GET y POST redirigen al login si ya hay Usuarios; reglas de contraseña y confirmación.
+  - HU-01: formulario visible sin Usuarios; Administrador creado y autenticado; GET y POST redirigen al login si ya hay Usuarios; reglas de contraseña (de 8 a 64 caracteres, y en español si supera los 72 bytes) y confirmación.
   - HU-02: un Empleado recibe 403 en GET y POST; email duplicado rechazado, también con distinta capitalización; el flash `account` lleva una contraseña de 16 caracteres que cumple la regla y que permite iniciar sesión; el rol se guarda; el `login_url` es absoluto.
   - HU-03:
     - un invitado es redirigido al login desde `/`, `/users/create` y `/password/edit`;
@@ -101,8 +105,10 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
     - el 6.º intento con el mismo email se rechaza con el tiempo restante, incluso con la contraseña correcta, y el bloqueo es independiente para otro email;
     - «Recordarme» emite la cookie;
     - un Usuario autenticado que abre el login va a `/`.
-  - HU-04: tras el logout el Usuario es invitado; la cookie de «Recordarme» anterior ya no autentica (con `with_cookies_from`).
-  - HU-05: con la contraseña actual errónea no cambia nada; con la nueva solo inicia sesión la contraseña nueva; la regla se aplica.
+  - HU-01 (7): sin Usuarios, `/`, `/login`, las páginas protegidas y una dirección inexistente llevan al registro; `/up` y los archivos estáticos se sirven.
+  - HU-03 (1): un invitado en una dirección inexistente va al login; un Usuario autenticado recibe 404.
+  - HU-04: tras el logout el Usuario es invitado; la cookie de «Recordarme» anterior ya no autentica (con `with_cookies_from`); las páginas llevan el historial cifrado y la primera página tras el logout lo vacía.
+  - HU-05: con la contraseña actual errónea no cambia nada; con la nueva solo inicia sesión la contraseña nueva; la regla se aplica, también el máximo de 64 caracteres; la nueva debe ser distinta de la actual; tras 5 contraseñas actuales incorrectas el cambio se bloquea un minuto con el tiempo restante, solo para ese Usuario.
 - La carrera de HU-01 (6) no se prueba automáticamente; el bloqueo de tabla es la garantía.
 - **Verificación manual en el navegador** (sin runner JS en el repo), antes de cerrar el trabajo:
   - [ ] HU-02 (6): la contraseña aparece oculta y se puede mostrar y ocultar.
@@ -110,6 +116,8 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
   - [ ] HU-02 (8, 10): solo el botón de confirmación cierra el resumen; Escape y el clic fuera no lo cierran; los enlaces de la cabecera no navegan mientras está abierto; tras confirmar, la contraseña ya no se ve.
   - [ ] HU-02 (11): recargar, cerrar la pestaña y el botón «atrás» avisan antes de perder la contraseña; tras aceptar, ya no se ve.
   - [ ] HU-02 (9), HU-04 (3), HU-05 (6): la cabecera muestra las opciones correctas a un Administrador y a un Empleado.
+  - [x] HU-04 (5): tras cerrar sesión, volver atrás no muestra el contenido visto con la sesión abierta, sino el inicio de sesión.
+  - [x] HU-03 (2): un invitado que abre una página protegida y luego inicia sesión vuelve a ella aunque el navegador pida entretanto archivos inexistentes.
 - Comprobaciones locales al terminar: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run types:check`, `npm run check`, `npm run build` y que la app arranque.
 
 ## Out of Scope
