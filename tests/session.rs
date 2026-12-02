@@ -133,3 +133,109 @@ async fn hu_03_5_remember_me_is_accepted_as_the_login_form_sends_it(app: Applica
 
     Ok(())
 }
+
+async fn fail_to_log_in(app: &Application, email: &str, times: usize) {
+    for _ in 0..times {
+        app.post("/login")
+            .form([("email", email), ("password", "Incorrecta#1")])
+            .await;
+    }
+}
+
+#[laravel::test]
+async fn hu_03_4_after_five_failures_the_email_is_locked_for_a_minute_even_with_the_right_password(
+    app: Application,
+) -> laravel::Result<()> {
+    user().await?;
+    app.freeze_time();
+    fail_to_log_in(&app, "ana@hedwig.test", 5).await;
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_invalid_messages(&[("email", "Demasiados intentos. Vuelve a intentarlo en 60 segundos.")])
+        .assert_guest();
+
+    app.travel(30.seconds());
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_invalid_messages(&[("email", "Demasiados intentos. Vuelve a intentarlo en 30 segundos.")])
+        .assert_guest();
+
+    app.travel(30.seconds());
+
+    app.post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_4_four_failures_do_not_lock_the_email(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    fail_to_log_in(&app, "ana@hedwig.test", 4).await;
+
+    app.post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_4_the_lockout_does_not_affect_another_email(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let other = create!(User::factory() { email: "luis@hedwig.test", password: PASSWORD }).await?;
+    fail_to_log_in(&app, "ana@hedwig.test", 5).await;
+
+    app.post("/login")
+        .form([("email", "luis@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&other);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_4_failures_in_another_capitalisation_count_for_the_same_email(app: Application) -> laravel::Result<()> {
+    user().await?;
+    fail_to_log_in(&app, "Ana@Hedwig.TEST", 5).await;
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_4_a_successful_login_clears_the_failures(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    fail_to_log_in(&app, "ana@hedwig.test", 4).await;
+    app.post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await;
+    fail_to_log_in(&app, "ana@hedwig.test", 4).await;
+
+    app.post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
