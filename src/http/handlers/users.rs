@@ -70,7 +70,7 @@ struct GeneratedPassword {
 // `str::password` guarantees letters, digits and symbols but not both cases, which the
 // application's password rule also demands.
 async fn generate_password() -> laravel::Result<String> {
-    loop {
+    for _ in 0..100 {
         let candidate = GeneratedPassword {
             password: str::password(16),
         };
@@ -80,4 +80,8 @@ async fn generate_password() -> laravel::Result<String> {
             Err(ValidationError::Failed(error)) => return Err(error),
         }
     }
+
+    Err(laravel::Error::msg(
+        "no generated password met the password rule in 100 tries",
+    ))
 }
