@@ -464,3 +464,29 @@ async fn hu_03_2_a_missing_address_requested_meanwhile_does_not_replace_the_requ
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_04_5_pages_seen_with_the_session_open_are_encrypted_in_the_history(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = user().await?;
+
+    let page = app.get("/").acting_as(&user).await.assert_inertia();
+
+    assert!(page.page().encrypt_history);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_04_5_signing_out_clears_the_history(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let login = log_in(&app, PASSWORD).await;
+    let logout = app.delete("/logout").with_cookies_from(&login).await;
+
+    let page = app.get("/login").with_cookies_from(&logout).await.assert_inertia();
+
+    assert!(page.page().clear_history);
+
+    Ok(())
+}
