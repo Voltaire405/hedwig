@@ -31,7 +31,7 @@
 1. Dado que no existe ningún Usuario, cuando alguien abre la página de registro, entonces ve el formulario para crear la primera cuenta.
 2. El registro pide nombre, email, contraseña y confirmación de contraseña; todos son obligatorios.
 3. El email debe tener un formato válido.
-4. La contraseña debe tener entre 8 y 64 caracteres e incluir mayúsculas, minúsculas, números y símbolos; la confirmación debe coincidir.
+4. La contraseña debe tener entre 8 y 64 caracteres (menos si incluye letras acentuadas, eñes o emojis) e incluir mayúsculas, minúsculas, números y símbolos; la confirmación debe coincidir.
 5. Dado que el formulario es válido, cuando se envía, entonces se crea el Usuario con rol Administrador y queda con la sesión iniciada.
 6. Dado que ya existe al menos un Usuario, cuando alguien abre la página de registro o envía el formulario, entonces no se crea ninguna cuenta y se le lleva al inicio de sesión.
 7. Mientras no exista ningún Usuario, abrir cualquier página de Hedwig, incluido el inicio de sesión, lleva al registro.
@@ -131,6 +131,8 @@
 - El texto exacto del mensaje de credenciales no válidas (HU-03).
 - Quien ya tiene sesión y abre el inicio de sesión va a la página principal (HU-03).
 - Cambiar la contraseña exige indicar la actual, para que nadie con acceso momentáneo a una sesión abierta pueda cambiarla (HU-05).
+- Tras cerrar sesión, al volver atrás la barra de direcciones puede seguir mostrando la dirección anterior mientras se ve el inicio de sesión (HU-04).
+- Una contraseña actual incorrecta solo cuenta como intento fallido cuando el resto del formulario es válido (HU-05).
 
 ## Términos nuevos
 
