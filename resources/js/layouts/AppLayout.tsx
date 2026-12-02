@@ -18,6 +18,11 @@ export default function AppLayout({ title, children }: Props) {
                         <span className="font-semibold">{name}</span>
                         <nav className="flex items-center gap-4 text-sm">
                             <span className="font-medium">{auth.user?.name}</span>
+                            {auth.user?.role === 'admin' && (
+                                <Link href="/users/create" className="text-zinc-600 hover:text-zinc-900">
+                                    Crear cuenta
+                                </Link>
+                            )}
                             <Link href="/password/edit" className="text-zinc-600 hover:text-zinc-900">
                                 Cambiar contraseña
                             </Link>

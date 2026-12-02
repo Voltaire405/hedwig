@@ -1,0 +1,83 @@
+use laravel::inertia::{self, Page};
+use laravel::model::create;
+use laravel::prelude::*;
+use laravel::str;
+use laravel::validation::{Validate, ValidationError};
+use serde_json::json;
+
+use crate::http::handlers::session;
+use crate::models::{Role, User, UserPolicy};
+
+#[laravel::input]
+#[validate(authorize(UserPolicy::create))]
+pub struct StoreUser {
+    #[validate(
+        required.message("Introduce el nombre."),
+        max_length(255).message("El nombre no puede superar los 255 caracteres."),
+        label = "nombre",
+    )]
+    name: String,
+    #[transform(lowercase)]
+    #[validate(
+        required.message("Introduce el email."),
+        email.message("Introduce un email válido."),
+        max_length(255).message("El email no puede superar los 255 caracteres."),
+        unique(User::email).message("Ya existe un Usuario con ese email."),
+        label = "email",
+    )]
+    email: String,
+    #[validate(required.message("Elige el rol."), invalid = "Elige Empleado o Administrador.", label = "rol")]
+    role: Role,
+}
+
+pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
+    user.authorize(UserPolicy::create, ()).await?;
+
+    Ok(inertia::render("Users/Create", ()))
+}
+
+pub async fn store(Valid(input): Valid<StoreUser>) -> laravel::Result<Redirect> {
+    let password = generate_password().await?;
+
+    let user = create!(User {
+        name: input.name,
+        email: input.email,
+        password: password.as_str(),
+        role: input.role,
+    })
+    .await?;
+
+    inertia::flash(
+        "account",
+        json!({
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "password": password,
+            "login_url": route!(session::create)?,
+        }),
+    )?;
+
+    Ok(redirect!(create))
+}
+
+#[derive(Validate)]
+struct GeneratedPassword {
+    #[validate(password)]
+    password: String,
+}
+
+// `str::password` guarantees letters, digits and symbols but not both cases, which the
+// application's password rule also demands.
+async fn generate_password() -> laravel::Result<String> {
+    loop {
+        let candidate = GeneratedPassword {
+            password: str::password(16),
+        };
+        match candidate.validate().await {
+            Ok(()) => return Ok(candidate.password),
+            Err(ValidationError::Invalid(_)) => continue,
+            Err(ValidationError::Failed(error)) => return Err(error),
+        }
+    }
+}
