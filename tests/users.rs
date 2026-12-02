@@ -4,6 +4,11 @@ use laravel::testing::prelude::*;
 use serde_json::Value;
 
 #[laravel::test]
+async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) {
+    app.get("/users/create").await.assert_redirect_to("/login");
+}
+
+#[laravel::test]
 async fn hu_02_1_an_administrador_sees_the_account_form(app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
 
