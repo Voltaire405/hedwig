@@ -1,4 +1,4 @@
-import { Form, usePage } from '@inertiajs/react';
+import { Form, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
@@ -25,15 +25,12 @@ function isAccount(value: unknown): value is Account {
     return typeof value === 'object' && value !== null && 'password' in value;
 }
 
+function discardAccount() {
+    router.flash(({ account: _discarded, ...rest }) => rest);
+}
+
 export default function Create() {
     const { account } = usePage().flash;
-    const [flashedAccount, setFlashedAccount] = useState(account);
-    const [summary, setSummary] = useState(isAccount(account) ? account : null);
-
-    if (account !== flashedAccount) {
-        setFlashedAccount(account);
-        setSummary(isAccount(account) ? account : null);
-    }
 
     return (
         <AppLayout title="Crear cuenta">
@@ -78,7 +75,7 @@ export default function Create() {
                 </Form>
             </div>
 
-            {summary && <AccountSummary account={summary} onConfirm={() => setSummary(null)} />}
+            {isAccount(account) && <AccountSummary account={account} onConfirm={discardAccount} />}
         </AppLayout>
     );
 }
