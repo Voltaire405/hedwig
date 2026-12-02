@@ -1,8 +1,10 @@
-use laravel::inertia::{self, Page};
+use laravel::broadcast::Channel;
+use laravel::inertia::{self, LiveListener, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 use serde_json::json;
 
+use crate::events::MessageSent;
 use crate::http::handlers::messages;
 use crate::models::{Conversation, ConversationPolicy, ConversationSummary, User};
 
@@ -56,10 +58,18 @@ async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
         .collect())
 }
 
+fn new_message_listeners(user: &User) -> laravel::Result<Vec<LiveListener>> {
+    Ok(inertia::on_channel::<MessageSent>(Channel::private(
+        User::channel_name(user.id),
+    )?))
+}
+
 pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
     Ok(inertia::render(
         "Conversations/Index",
-        json!({ "conversations": conversation_list(&user).await? }),
+        props! {
+            conversations => inertia::live(conversation_list(&user).await?, new_message_listeners(&user)?),
+        },
     ))
 }
 
@@ -75,15 +85,16 @@ pub async fn show(user: Authenticated<User>, mut conversation: Conversation) -> 
     conversation.mark_read_by(&user).await?;
     let participant = User::find_or_fail(conversation.other_participant_id(&user)).await?;
     let history = messages::History::ending_before(&conversation, None).await?;
+    let listeners = new_message_listeners(&user)?;
 
     Ok(inertia::render(
         "Conversations/Show",
-        json!({
-            "conversation": { "id": conversation.id },
-            "participant": Participant::from(&participant),
-            "messages": history.messages,
-            "has_older": history.has_older,
-            "conversations": conversation_list(&user).await?,
-        }),
+        props! {
+            conversation => json!({ "id": conversation.id }),
+            participant => Participant::from(&participant),
+            messages => inertia::live(history.messages, listeners.clone()),
+            has_older => history.has_older,
+            conversations => inertia::live(conversation_list(&user).await?, listeners),
+        },
     ))
 }

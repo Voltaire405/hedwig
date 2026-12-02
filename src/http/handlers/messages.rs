@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
+use crate::events::MessageSent;
 use crate::http::handlers::conversations::{self, Participant};
 use crate::models::{Conversation, ConversationPolicy, Message, User};
 
@@ -92,6 +93,7 @@ pub async fn store(
         body: input.body,
     })
     .await?;
+    MessageSent::new(&conversation).dispatch().await?;
 
     Ok(redirect!(conversations::show, &conversation))
 }

@@ -29,6 +29,12 @@ pub struct User {
 
 pub struct UserPolicy;
 
+impl User {
+    pub fn channel_name(user_id: i64) -> String {
+        format!("users.{user_id}")
+    }
+}
+
 #[policy]
 impl UserPolicy {
     pub fn create(user: &User) -> bool {

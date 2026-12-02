@@ -1,5 +1,7 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
+import { echo } from '@inertiajs/react/echo';
+import { configureEcho } from '@laravel/echo-react';
 
 // Registered before createInertiaApp so it runs ahead of Inertia's own popstate listener, which
 // would otherwise swap the page before a guard could keep it. A page vetoes the swap by
@@ -12,7 +14,13 @@ if (typeof window !== 'undefined') {
     });
 }
 
+configureEcho({
+    broadcaster: 'reverb',
+    namespace: false,
+});
+
 void createInertiaApp({
+    live: echo(),
     serverHead: true,
     progress: {
         color: '#F53003',

@@ -6,13 +6,18 @@
 
 **Blocked by:** 03 (Lista de Conversaciones con no leídos)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Reverb configurado para desarrollo y Echo instalado y configurado en el frontend, siguiendo la documentación de broadcasting y websockets del framework instalado
-- [ ] Evento de Mensaje enviado difundido por canales privados autorizados solo para los participantes; ningún otro Usuario puede suscribirse
-- [ ] La Conversación abierta añade el Mensaje recibido y lo marca como leído; la lista lo sube al primer lugar y actualiza extracto y contador
-- [ ] Tras una reconexión del websocket la página recupera lo que llegó mientras estaba desconectada
-- [ ] Tests: el envío difunde el evento (fake de broadcasting) y la autorización del canal acepta participantes y rechaza a terceros
-- [ ] Verificación manual con dos navegadores y dos Usuarios
-- [ ] Comprobaciones locales en verde y la app arranca
-- [ ] Los criterios HU citados pasan
+- [x] Reverb configurado para desarrollo y Echo instalado y configurado en el frontend, siguiendo la documentación de broadcasting y websockets del framework instalado
+- [x] Evento de Mensaje enviado difundido por canales privados autorizados solo para los participantes; ningún otro Usuario puede suscribirse
+- [x] La Conversación abierta añade el Mensaje recibido y lo marca como leído; la lista lo sube al primer lugar y actualiza extracto y contador
+- [x] Tras una reconexión del websocket la página recupera lo que llegó mientras estaba desconectada
+- [x] Tests: el envío difunde el evento (fake de broadcasting) y la autorización del canal acepta participantes y rechaza a terceros
+- [x] Verificación manual con dos navegadores y dos Usuarios
+- [x] Comprobaciones locales en verde y la app arranca
+- [x] Los criterios HU citados pasan
+
+## Comments
+
+- Verificado en Chrome con dos Usuarios (sesiones en `localhost` y `127.0.0.1`): la lista se actualizó en ~1,2 s con el contador en 1; con la Conversación abierta el Mensaje apareció en ~0,5 s sin quedar como no leído; un Mensaje enviado con Reverb caído llegó ~4,5 s después de reiniciarlo.
+- La reconexión no tiene test automático: depende del refresco de las props live que hace Inertia al reconectar el websocket.
