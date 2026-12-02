@@ -280,3 +280,30 @@ async fn hu_02_4_two_simultaneous_accounts_with_the_same_email_create_only_one(
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_02_5_the_login_link_uses_the_application_url_whatever_the_request_host(
+    app: Application,
+) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    let response = app
+        .post("/users")
+        .acting_as(&admin)
+        .header("host", "otro-host.test")
+        .form([
+            ("name", "Luis Pérez"),
+            ("email", "luis@hedwig.test"),
+            ("role", "employee"),
+        ])
+        .follow_redirects()
+        .await;
+
+    let page = response.assert_inertia();
+    assert_eq!(
+        page.page().flash["account"]["login_url"],
+        format!("{}/login", app.config().app.url)
+    );
+
+    Ok(())
+}

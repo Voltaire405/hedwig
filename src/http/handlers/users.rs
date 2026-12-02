@@ -1,3 +1,4 @@
+use laravel::axum::http::Uri;
 use laravel::db;
 use laravel::inertia::{self, Page};
 use laravel::model::create;
@@ -61,11 +62,19 @@ pub async fn store(Valid(input): Valid<StoreUser>) -> laravel::Result<Redirect> 
             "email": user.email,
             "role": user.role,
             "password": password,
-            "login_url": route!(session::create)?,
+            "login_url": login_url()?,
         }),
     )?;
 
     Ok(redirect!(create))
+}
+
+// The account summary is shared outside the request, so the link must not depend on the host the
+// Administrador happened to use.
+fn login_url() -> laravel::Result<String> {
+    let login: Uri = route!(session::create)?.parse()?;
+
+    Ok(format!("{}{}", laravel::config().app.url, login.path()))
 }
 
 #[derive(Validate)]
