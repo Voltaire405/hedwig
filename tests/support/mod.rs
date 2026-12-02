@@ -30,3 +30,7 @@ pub fn registration_form() -> [(&'static str, &'static str); 4] {
         ("password_confirmation", PASSWORD),
     ]
 }
+
+pub fn message(body: impl Into<String>) -> [(&'static str, String); 2] {
+    [("body", body.into()), ("client_id", laravel::str::uuid().to_string())]
+}

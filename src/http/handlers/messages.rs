@@ -1,6 +1,7 @@
-use laravel::db::col;
+use laravel::db::{self, col};
 use laravel::model::create;
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
@@ -17,6 +18,8 @@ pub struct StoreMessage {
         label = "mensaje",
     )]
     body: String,
+    #[validate(required.message("Falta el identificador del Mensaje."))]
+    client_id: Uuid,
 }
 
 const MESSAGES_PER_BATCH: u64 = 50;
@@ -87,12 +90,20 @@ pub async fn store(
     conversation: Conversation,
     Valid(input): Valid<StoreMessage>,
 ) -> laravel::Result<Redirect> {
-    create!(Message {
+    let created = create!(Message {
         conversation_id: conversation.id,
         user_id: user.id,
         body: input.body,
+        client_id: Some(input.client_id),
     })
-    .await?;
+    .await;
+    // A retry of a Mensaje already stored notifies again: the first notice may be what failed, and
+    // a notice only makes the participants reload, so it can never show the Mensaje twice.
+    match created {
+        Ok(_) => {}
+        Err(error) if db::is_unique_violation(&error) => {}
+        Err(error) => return Err(error),
+    }
     MessageSent::new(&conversation).dispatch().await?;
 
     Ok(redirect!(conversations::show, &conversation))

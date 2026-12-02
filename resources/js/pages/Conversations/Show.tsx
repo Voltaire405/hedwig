@@ -1,6 +1,7 @@
-import { Form } from '@inertiajs/react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { usePage } from '@inertiajs/react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 
+import { useOutbox } from '@/components/useOutbox';
 import { useTypingIndicator } from '@/components/useTypingIndicator';
 import AppLayout from '@/layouts/AppLayout';
 
@@ -54,12 +55,39 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     const firstMessageId = messages.at(0)?.id;
     const lastIncomingMessageId = messages.findLast((message) => message.sender.id === participant.id)?.id;
     const typing = useTypingIndicator(conversation.id, conversation.viewer_id, participant.id, lastIncomingMessageId);
+    const myName = usePage().props.auth.user?.name;
+    const bodyField = useRef<HTMLTextAreaElement>(null);
+    const [rejection, setRejection] = useState<string>();
+    const outbox = useOutbox(conversation.id, {
+        // A rejected Mensaje would fail again unchanged, so its text goes back to be corrected.
+        onRejected: useCallback((body: string, error: string) => {
+            if (bodyField.current) {
+                const draft = bodyField.current.value;
+                bodyField.current.value = draft.trim() === '' ? body : `${body}\n${draft}`;
+            }
+            setRejection(error);
+        }, []),
+    });
+
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const body = bodyField.current?.value ?? '';
+        if (body.trim() === '') {
+            return;
+        }
+        setRejection(undefined);
+        typing.onSend();
+        outbox.send(body);
+        if (bodyField.current) {
+            bodyField.current.value = '';
+        }
+    };
 
     useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
 
     useEffect(() => {
         list.current?.scrollTo({ top: list.current.scrollHeight });
-    }, [lastMessageId]);
+    }, [lastMessageId, outbox.outgoing.length]);
 
     useLayoutEffect(() => {
         if (list.current && heightBeforeOlder.current !== null) {
@@ -111,7 +139,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                     }}
                     className="flex flex-1 flex-col gap-3 overflow-y-auto"
                 >
-                    {messages.length === 0 && (
+                    {messages.length === 0 && outbox.outgoing.length === 0 && (
                         <li className="text-sm text-zinc-600">Aún no hay Mensajes. Escribe el primero.</li>
                     )}
                     {messages.map((message) => (
@@ -125,39 +153,55 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                             <p className="text-sm break-words whitespace-pre-wrap">{message.body}</p>
                         </li>
                     ))}
+                    {outbox.outgoing.map((message) => (
+                        <li key={message.client_id} className="flex flex-col">
+                            <p className="text-sm">
+                                <span className="font-semibold">{myName}</span>{' '}
+                                {message.failed ? (
+                                    <span className="text-xs text-red-600">
+                                        No enviado.{' '}
+                                        <button
+                                            type="button"
+                                            onClick={() => outbox.retry(message)}
+                                            className="font-medium underline"
+                                        >
+                                            Reintentar
+                                        </button>
+                                    </span>
+                                ) : (
+                                    <span className="text-xs text-zinc-500">Enviando…</span>
+                                )}
+                            </p>
+                            <p
+                                className={`text-sm break-words whitespace-pre-wrap ${message.failed ? 'text-zinc-500' : ''}`}
+                            >
+                                {message.body}
+                            </p>
+                        </li>
+                    ))}
                 </ol>
 
-                <Form
-                    action={`/conversations/${conversation.id}/messages`}
-                    method="post"
-                    resetOnSuccess
-                    options={{ preserveScroll: true }}
-                    onStart={typing.onSend}
-                    className="flex flex-col gap-1"
-                >
-                    {({ errors }) => (
-                        <>
-                            <p aria-live="polite" className="h-4 text-xs text-zinc-500">
-                                {typing.otherIsTyping && `${participant.name} está escribiendo…`}
-                            </p>
-                            <label htmlFor="body" className="sr-only">
-                                Mensaje para {participant.name}
-                            </label>
-                            <textarea
-                                id="body"
-                                name="body"
-                                rows={2}
-                                required
-                                autoFocus
-                                onKeyDown={sendOnEnter}
-                                onChange={(event) => typing.onDraftChange(event.currentTarget.value)}
-                                placeholder={`Enviar un mensaje a ${participant.name}`}
-                                className="w-full resize-none rounded-md border border-zinc-300 px-3 py-2 text-sm"
-                            />
-                            {errors.body && <p className="text-sm text-red-600">{errors.body}</p>}
-                        </>
-                    )}
-                </Form>
+                <form onSubmit={submit} className="flex flex-col gap-1">
+                    <p aria-live="polite" className="h-4 text-xs text-zinc-500">
+                        {typing.otherIsTyping && `${participant.name} está escribiendo…`}
+                    </p>
+                    <label htmlFor="body" className="sr-only">
+                        Mensaje para {participant.name}
+                    </label>
+                    <textarea
+                        ref={bodyField}
+                        id="body"
+                        name="body"
+                        rows={2}
+                        required
+                        autoFocus
+                        onKeyDown={sendOnEnter}
+                        onChange={(event) => typing.onDraftChange(event.currentTarget.value)}
+                        placeholder={`Enviar un mensaje a ${participant.name}`}
+                        className="w-full resize-none rounded-md border border-zinc-300 px-3 py-2 text-sm"
+                    />
+                    {rejection && <p className="text-sm text-red-600">{rejection}</p>}
+                </form>
             </div>
         </AppLayout>
     );

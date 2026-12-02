@@ -1,10 +1,12 @@
 use app::events::MessageSent;
-use app::models::{Conversation, User};
+use app::models::{Conversation, Message, User};
 use laravel::broadcast;
 use laravel::model::create;
 use laravel::testing::TestRequest;
 use laravel::testing::prelude::*;
 use serde_json::json;
+
+mod support;
 
 fn app_signing_channels() -> Application {
     app::testing::configure()
@@ -38,7 +40,7 @@ async fn hu_04_4_sending_a_message_notifies_both_participants(app: Application) 
 
     app.post(format!("/conversations/{}/messages", conversation.id))
         .acting_as(&ana)
-        .form([("body", "Hola, Luis")])
+        .form(support::message("Hola, Luis"))
         .await;
 
     broadcasts.assert_broadcasted_where::<MessageSent>(|event| {
@@ -63,7 +65,7 @@ async fn hu_04_4_a_message_to_oneself_notifies_once(app: Application) -> laravel
 
     app.post(format!("/conversations/{}/messages", conversation.id))
         .acting_as(&ana)
-        .form([("body", "Nota")])
+        .form(support::message("Nota"))
         .await;
 
     broadcasts.assert_broadcasted_where::<MessageSent>(|event| event.channels == [format!("private-users.{}", ana.id)]);
@@ -78,7 +80,7 @@ async fn a_rejected_message_is_not_broadcast(app: Application) -> laravel::Resul
 
     app.post(format!("/conversations/{}/messages", conversation.id))
         .acting_as(&ana)
-        .form([("body", "   ")])
+        .form(support::message("   "))
         .await;
 
     broadcasts.assert_nothing_broadcasted();
@@ -115,7 +117,7 @@ async fn hu_05_4_a_message_arriving_with_the_conversation_open_is_read(app: Appl
 
     app.post(format!("/conversations/{}/messages", conversation.id))
         .acting_as(&luis)
-        .form([("body", "¿Sigues ahí?")])
+        .form(support::message("¿Sigues ahí?"))
         .await;
 
     page.reload_only(&["messages", "conversations"])
@@ -134,13 +136,13 @@ async fn hu_05_6_the_list_refreshes_with_the_new_message_first(app: Application)
     let other = Conversation::between(&ana, &carmen).await?;
     app.post(format!("/conversations/{}/messages", other.id))
         .acting_as(&carmen)
-        .form([("body", "Primero")])
+        .form(support::message("Primero"))
         .await;
     let page = app.get("/conversations").acting_as(&ana).await.assert_inertia();
 
     app.post(format!("/conversations/{}/messages", conversation.id))
         .acting_as(&luis)
-        .form([("body", "Después")])
+        .form(support::message("Después"))
         .await;
 
     page.reload_only(&["conversations"])
@@ -206,6 +208,25 @@ async fn hu_03_4_the_page_can_tell_a_conversation_with_oneself(app: Application)
         .assert_inertia()
         .equals("conversation.viewer_id", ana.id)
         .equals("participant.id", ana.id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_02_7_retrying_a_stored_message_notifies_again(app: Application) -> laravel::Result<()> {
+    let broadcasts = broadcast::fake();
+    let (ana, _, conversation) = pair().await?;
+    let form = support::message("Una sola vez");
+
+    for _ in 0..2 {
+        app.post(format!("/conversations/{}/messages", conversation.id))
+            .acting_as(&ana)
+            .form(form.clone())
+            .await;
+    }
+
+    broadcasts.assert_broadcasted_times::<MessageSent>(2);
+    assert_eq!(Message::query().count().await?, 1);
 
     Ok(())
 }

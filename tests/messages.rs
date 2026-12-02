@@ -22,7 +22,7 @@ async fn hu_02_1_a_sent_message_appears_in_the_conversation(app: Application) ->
 
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .form([("body", "Hola, Luis")])
+        .form(support::message("Hola, Luis"))
         .follow_redirects()
         .await
         .assert_inertia()
@@ -45,13 +45,13 @@ async fn hu_02_2_a_message_has_at_most_4000_characters(app: Application) -> lara
 
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .form([("body", "ñ".repeat(4000))])
+        .form(support::message("ñ".repeat(4000)))
         .await
         .assert_redirect();
     app.post(messages_url(&conversation))
         .acting_as(&ana)
         .from(&format!("/conversations/{}", conversation.id))
-        .form([("body", "ñ".repeat(4001))])
+        .form(support::message("ñ".repeat(4001)))
         .await
         .assert_redirect_back_with_errors(&["body"]);
 
@@ -67,7 +67,7 @@ async fn hu_02_2_a_blank_message_is_not_sent(app: Application) -> laravel::Resul
         app.post(messages_url(&conversation))
             .acting_as(&ana)
             .from(&format!("/conversations/{}", conversation.id))
-            .form([("body", body)])
+            .form(support::message(body))
             .await
             .assert_redirect_back_with_errors(&["body"]);
     }
@@ -82,7 +82,7 @@ async fn hu_02_3_line_breaks_are_kept(app: Application) -> laravel::Result<()> {
 
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .form([("body", "Primera línea\n\nTercera <b>línea</b>")])
+        .form(support::message("Primera línea\n\nTercera <b>línea</b>"))
         .await;
 
     app.get(format!("/conversations/{}", conversation.id))
@@ -101,7 +101,7 @@ async fn hu_02_4_only_participants_can_send(app: Application) -> laravel::Result
 
     app.post(messages_url(&conversation))
         .acting_as(&admin)
-        .form([("body", "Hola")])
+        .form(support::message("Hola"))
         .await
         .assert_not_found();
 
@@ -116,7 +116,7 @@ async fn hu_04_1_messages_are_shown_from_oldest_to_newest(app: Application) -> l
     for (sender, body) in [(&ana, "Uno"), (&luis, "Dos"), (&ana, "Tres")] {
         app.post(messages_url(&conversation))
             .acting_as(sender)
-            .form([("body", body)])
+            .form(support::message(body))
             .await;
     }
 
@@ -151,6 +151,38 @@ async fn hu_04_1_only_the_most_recent_messages_are_shown_first(app: Application)
         .has_count("messages", 50)
         .equals("messages.0.body", "Mensaje 11")
         .equals("messages.49.body", "Mensaje 60");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_02_6_retrying_a_message_that_did_arrive_does_not_duplicate_it(app: Application) -> laravel::Result<()> {
+    let (ana, _, conversation) = pair().await?;
+    let form = support::message("Hola, Luis");
+
+    for _ in 0..2 {
+        app.post(messages_url(&conversation))
+            .acting_as(&ana)
+            .form(form.clone())
+            .await
+            .assert_redirect_to(format!("/conversations/{}", conversation.id));
+    }
+
+    assert_eq!(Message::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_02_6_a_message_needs_its_client_identifier(app: Application) -> laravel::Result<()> {
+    let (ana, _, conversation) = pair().await?;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .from(&format!("/conversations/{}", conversation.id))
+        .form([("body", "Hola")])
+        .await
+        .assert_redirect_back_with_errors(&["client_id"]);
 
     Ok(())
 }
