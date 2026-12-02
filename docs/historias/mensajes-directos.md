@@ -108,6 +108,7 @@
 5. Los Mensajes del propio Usuario nunca cuentan como no leídos, tampoco en la Conversación consigo mismo.
 6. Dado que llega un Mensaje nuevo, cuando el Usuario tiene la lista a la vista, entonces la lista se actualiza sin recargar: esa Conversación pasa al primer lugar y su contador aumenta.
 7. Si el Usuario no tiene ninguna Conversación, se muestra «Aún no tienes Conversaciones».
+8. La lista se ve tanto en la sección Mensajes directos como en Inicio, con el mismo contenido en ambas.
 
 ## Fuera de alcance
 
