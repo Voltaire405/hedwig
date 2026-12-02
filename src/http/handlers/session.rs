@@ -53,6 +53,12 @@ pub async fn store(auth: Auth<User>, Valid(login): Valid<Login>) -> laravel::Res
     Ok(Redirect::intended(home::show, ()))
 }
 
+pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {
+    auth.logout().await?;
+
+    Ok(redirect!(create))
+}
+
 async fn authenticate(auth: &Auth<User>, login: &Login) -> laravel::Result<Option<User>> {
     // bcrypt only compares the first 72 bytes, so a longer password would match one that shares them.
     if login.password.len() > MAX_PASSWORD_BYTES {
