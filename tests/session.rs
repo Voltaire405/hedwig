@@ -239,7 +239,16 @@ async fn hu_03_4_after_five_failures_the_email_is_locked_for_a_minute_even_with_
         .assert_invalid_messages(&[("email", "Demasiados intentos. Vuelve a intentarlo en 30 segundos.")])
         .assert_guest();
 
-    app.travel(30.seconds());
+    app.travel(29.seconds());
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_invalid_messages(&[("email", "Demasiados intentos. Vuelve a intentarlo en 1 segundo.")])
+        .assert_guest();
+
+    app.travel(1.seconds());
 
     app.post("/login")
         .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])

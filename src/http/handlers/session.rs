@@ -85,5 +85,8 @@ async fn record_failed_attempt(failed_attempts: &str, lockout: &str) -> laravel:
 }
 
 fn seconds(locked: &TooManyAttempts) -> String {
-    format!("{} segundos", locked.retry_after().as_millis().div_ceil(1_000))
+    match locked.retry_after().as_millis().div_ceil(1_000) {
+        1 => "1 segundo".to_owned(),
+        seconds => format!("{seconds} segundos"),
+    }
 }
