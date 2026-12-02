@@ -1,3 +1,4 @@
+pub mod conversations;
 pub mod home;
 pub mod password;
 pub mod registration;

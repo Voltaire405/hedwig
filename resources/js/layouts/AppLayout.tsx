@@ -37,6 +37,7 @@ export default function AppLayout({ title, children }: Props) {
     const { can } = usePage().props;
     const path = useCurrentPath();
     const onHome = path === '/';
+    const inMessages = path.startsWith('/conversations');
     const inAdmin = can.createUser && adminLinks.some((link) => link.href === path);
 
     return (
@@ -47,7 +48,7 @@ export default function AppLayout({ title, children }: Props) {
                     <MessageSearch />
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-                    <SectionNav onHome={onHome} inAdmin={inAdmin} />
+                    <SectionNav onHome={onHome} inMessages={inMessages} inAdmin={inAdmin} />
 
                     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden md:py-1.5 md:pr-1.5">
                         <div className="flex min-w-0 flex-1 overflow-hidden md:rounded-lg">
@@ -83,7 +84,7 @@ export default function AppLayout({ title, children }: Props) {
     );
 }
 
-function SectionNav({ onHome, inAdmin }: { onHome: boolean; inAdmin: boolean }) {
+function SectionNav({ onHome, inMessages, inAdmin }: { onHome: boolean; inMessages: boolean; inAdmin: boolean }) {
     const { name, can } = usePage().props;
 
     return (
@@ -95,12 +96,12 @@ function SectionNav({ onHome, inAdmin }: { onHome: boolean; inAdmin: boolean }) 
                 <AppIcon alt={name} className="size-10" />
             </Link>
             <SectionLink href="/" icon={<HomeIcon />} label="Inicio" selected={onHome} />
-            <button type="button" disabled title="Próximamente" className={`${sectionItem} disabled:opacity-50`}>
-                <SectionIcon selected={false}>
-                    <MessagesIcon />
-                </SectionIcon>
-                Mensajes directos
-            </button>
+            <SectionLink
+                href="/conversations/create"
+                icon={<MessagesIcon />}
+                label="Mensajes directos"
+                selected={inMessages}
+            />
             {can.createUser && (
                 <SectionLink
                     href={adminLinks[0].href}
