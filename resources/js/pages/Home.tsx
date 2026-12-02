@@ -1,12 +1,13 @@
-import { Head } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
+
+import AppLayout from '@/layouts/AppLayout';
 
 export default function Home() {
+    const { auth } = usePage().props;
+
     return (
-        <>
-            <Head title="Inicio" />
-            <main className="mx-auto max-w-5xl px-6 py-10">
-                <h1 className="text-2xl font-semibold">Inicio</h1>
-            </main>
-        </>
+        <AppLayout title="Inicio">
+            <h1 className="text-2xl font-semibold">Hola, {auth.user?.name}</h1>
+        </AppLayout>
     );
 }
