@@ -64,19 +64,14 @@ async fn authenticate(auth: &Auth<User>, login: &Login) -> laravel::Result<Optio
         .await
 }
 
-// Each failure is forgiven a minute after it. `per_minute(5)` would forgive one every 12 seconds,
-// so failures at a typing pace would never lock the email.
-fn failed_attempts_limit() -> Limit {
-    Limit::per(5, 5.minutes())
-}
-
 async fn record_failed_attempt(failed_attempts: &str, lockout: &str) -> laravel::Result<()> {
-    rate_limit::hit(failed_attempts, failed_attempts_limit()).await?;
+    // Each failure is forgiven a minute after it. `per_minute(5)` would forgive one every 12
+    // seconds, so failures at a typing pace would never lock the email.
+    let limit = Limit::per(5, 5.minutes());
 
-    if rate_limit::check(failed_attempts, failed_attempts_limit())
-        .await?
-        .is_err()
-    {
+    rate_limit::hit(failed_attempts, limit).await?;
+
+    if rate_limit::check(failed_attempts, limit).await?.is_err() {
         rate_limit::hit(lockout, LOCKOUT).await?;
         rate_limit::clear(failed_attempts).await?;
     }
