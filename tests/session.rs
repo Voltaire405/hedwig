@@ -6,8 +6,12 @@ use support::{PASSWORD, log_in, user};
 mod support;
 
 #[laravel::test]
-async fn a_guest_sees_the_login_page(app: Application) {
+async fn a_guest_sees_the_login_page(app: Application) -> laravel::Result<()> {
+    user().await?;
+
     app.get("/login").await.assert_inertia().component("Auth/Login");
+
+    Ok(())
 }
 
 #[laravel::test]
@@ -192,8 +196,12 @@ async fn hu_04_4_signing_out_keeps_the_other_open_sessions(app: Application) -> 
 }
 
 #[laravel::test]
-async fn a_guest_signing_out_is_sent_to_the_login(app: Application) {
+async fn a_guest_signing_out_is_sent_to_the_login(app: Application) -> laravel::Result<()> {
+    user().await?;
+
     app.delete("/logout").await.assert_redirect_to("/login");
+
+    Ok(())
 }
 
 async fn fail_to_log_in(app: &Application, email: &str, times: usize) {

@@ -7,12 +7,18 @@ use support::{PASSWORD, log_in, user};
 mod support;
 
 #[laravel::test]
-async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) {
+async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) -> laravel::Result<()> {
+    user().await?;
+
     app.get("/password/edit").await.assert_redirect_to("/login");
+
+    Ok(())
 }
 
 #[laravel::test]
-async fn hu_03_1_a_guest_cannot_change_a_password(app: Application) {
+async fn hu_03_1_a_guest_cannot_change_a_password(app: Application) -> laravel::Result<()> {
+    user().await?;
+
     app.put("/password")
         .form([
             ("current_password", PASSWORD),
@@ -21,6 +27,8 @@ async fn hu_03_1_a_guest_cannot_change_a_password(app: Application) {
         ])
         .await
         .assert_redirect_to("/login");
+
+    Ok(())
 }
 
 #[laravel::test]

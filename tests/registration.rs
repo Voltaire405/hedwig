@@ -259,3 +259,16 @@ async fn hu_01_4_a_password_of_64_characters_over_72_bytes_gets_a_spanish_messag
 
     assert_password_rejected(&app, &multibyte, TOO_LONG).await;
 }
+
+#[laravel::test]
+async fn hu_01_7_without_users_every_page_leads_to_the_registration(app: Application) {
+    for page in ["/", "/login", "/password/edit", "/users/create", "/no-existe"] {
+        app.get(page).await.assert_redirect_to("/register");
+    }
+}
+
+#[laravel::test]
+async fn hu_01_7_without_users_the_health_check_and_static_files_are_served(app: Application) {
+    app.get("/up").await.assert_ok();
+    app.get("/favicon.ico").await.assert_ok();
+}

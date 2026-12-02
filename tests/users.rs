@@ -7,8 +7,12 @@ use support::admin;
 mod support;
 
 #[laravel::test]
-async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) {
+async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) -> laravel::Result<()> {
+    admin().await?;
+
     app.get("/users/create").await.assert_redirect_to("/login");
+
+    Ok(())
 }
 
 #[laravel::test]
