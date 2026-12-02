@@ -453,7 +453,10 @@ async fn hu_03_2_a_missing_address_requested_meanwhile_does_not_replace_the_requ
 ) -> laravel::Result<()> {
     let user = user().await?;
     let requested = app.get("/password/edit").await;
-    let missing = app.get("/apple-touch-icon.png").with_cookies_from(&requested).await;
+    let missing = app
+        .get("/apple-touch-icon-precomposed.png")
+        .with_cookies_from(&requested)
+        .await;
 
     app.post("/login")
         .with_cookies_from(&missing)
