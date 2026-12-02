@@ -66,7 +66,7 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
 ### Creación de cuentas (HU-02)
 
 - El input `StoreUser` lleva `#[validate(authorize(UserPolicy::create))]` y `users::create` autoriza con la misma policy: un Empleado recibe 403.
-- `store` genera la contraseña, crea el Usuario (`create!` hashea el `PasswordHash`) y redirige a `users::create` con un único `inertia::flash("account", {name, email, role, password, login_url})`. `login_url` es la URL absoluta de `/login` construida con la URL de la aplicación. La contraseña en claro no se guarda en ningún sitio: solo viaja en ese flash, que no reaparece al recargar ni con el botón «atrás».
+- `store` genera la contraseña, crea el Usuario (`create!` hashea el `PasswordHash`) y redirige a `users::create` con un único `inertia::flash("account", {name, email, role, password, login_url})`. `login_url` es la URL absoluta de `/login` construida con la URL de la aplicación. La contraseña en claro solo viaja en ese flash: queda en la sesión, cifrada (`SESSION_ENCRYPT=true`), hasta que la siguiente petición lo lee, y no reaparece al recargar ni con el botón «atrás».
 - Página `Users/Create`: cuando hay flash `account`, muestra un resumen modal en primer plano:
   - Contraseña oculta por defecto, con un control para mostrarla u ocultarla (HU-02 (6)).
   - «Copiar», que pone en el portapapeles el resumen completo con la contraseña en claro, mediante `navigator.clipboard.writeText` (HU-02 (7)).
