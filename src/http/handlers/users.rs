@@ -1,8 +1,9 @@
+use laravel::db;
 use laravel::inertia::{self, Page};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str;
-use laravel::validation::{Validate, ValidationError};
+use laravel::validation::{Validate, ValidationError, invalid};
 use serde_json::json;
 
 use crate::http::handlers::session;
@@ -39,13 +40,19 @@ pub async fn create(user: Authenticated<User>) -> laravel::Result<Page> {
 pub async fn store(Valid(input): Valid<StoreUser>) -> laravel::Result<Redirect> {
     let password = generate_password().await?;
 
-    let user = create!(User {
+    // `unique` can't stop two simultaneous requests for the same email; the index does.
+    let user = match create!(User {
         name: input.name,
         email: input.email,
         password: password.as_str(),
         role: input.role,
     })
-    .await?;
+    .await
+    {
+        Ok(user) => user,
+        Err(error) if db::is_unique_violation(&error) => invalid!(email => "Ya existe un Usuario con ese email."),
+        Err(error) => return Err(error),
+    };
 
     inertia::flash(
         "account",

@@ -254,3 +254,29 @@ async fn hu_02_2_the_name_and_email_fit_in_255_characters(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_02_4_two_simultaneous_accounts_with_the_same_email_create_only_one(
+    app: Application,
+) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let create_luis = || {
+        app.post("/users").acting_as(&admin).from("/users/create").form([
+            ("name", "Luis Pérez"),
+            ("email", "luis@hedwig.test"),
+            ("role", "employee"),
+        ])
+    };
+
+    let (first, second) = tokio::join!(create_luis(), create_luis());
+
+    let responses = [first, second];
+    for response in &responses {
+        response.assert_redirect_to("/users/create");
+    }
+    let rejected: Vec<_> = responses.iter().filter(|response| response.error().is_some()).collect();
+    assert_eq!(rejected.len(), 1, "exactly one account is rejected");
+    rejected[0].assert_invalid_messages(&[("email", "Ya existe un Usuario con ese email.")]);
+
+    Ok(())
+}
