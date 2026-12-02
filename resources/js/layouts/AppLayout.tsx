@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -18,6 +18,9 @@ export default function AppLayout({ title, children }: Props) {
                         <span className="font-semibold">{name}</span>
                         <nav className="flex items-center gap-4 text-sm">
                             <span className="font-medium">{auth.user?.name}</span>
+                            <Link href="/password/edit" className="hover:underline">
+                                Cambiar contraseña
+                            </Link>
                         </nav>
                     </div>
                 </header>
