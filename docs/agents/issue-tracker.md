@@ -9,6 +9,7 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
+- Before setting `Status: resolved`, go through the ticket's checklist: tick (`- [x]`) only the items verified in this session (a passing test, a check that was run, a manual check in the browser) and leave the rest unticked with a line under `## Comments` saying what is pending and why. A `resolved` status never hides an unchecked item.
 
 ## When a skill says "publish to the issue tracker"
 
