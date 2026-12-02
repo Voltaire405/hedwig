@@ -7,7 +7,7 @@ export default function Home() {
 
     return (
         <AppLayout title="Inicio">
-            <h1 className="text-2xl font-semibold">Hola, {auth.user?.name}</h1>
+            <p className="text-2xl font-semibold">Hola, {auth.user?.name}</p>
         </AppLayout>
     );
 }

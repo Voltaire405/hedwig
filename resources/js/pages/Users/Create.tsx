@@ -25,8 +25,6 @@ export default function Create() {
     return (
         <AppLayout title="Crear cuenta">
             <div className="flex max-w-md flex-col gap-6">
-                <h1 className="text-2xl font-semibold">Crear cuenta</h1>
-
                 <Form action="/users" method="post" resetOnSuccess className="flex flex-col gap-4">
                     {({ errors, processing }) => (
                         <>
