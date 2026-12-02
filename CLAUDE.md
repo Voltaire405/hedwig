@@ -64,3 +64,9 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 ### User stories
 
 User stories (HU) in `docs/historias/` are the source of truth for how the system should behave: specs, tickets, code and tests answer to them, cite them and never restate them. They change only through the `elicitar-historias` skill, where the user approves each change; skills call it when an HU is missing or has a gap. See `docs/agents/user-stories.md`.
+
+## Local test environment
+
+The local database is a disposable test environment: agents may create users, Conversaciones, Mensajes and any other fixtures they need to verify a change, in the browser included. Keep reusable fixtures in seeders under `database/seeders/` rather than ad-hoc SQL.
+
+- `laravel db:seed messaging` creates Ana Pérez (`ana@hedwig.test`) and Luis Gómez (`luis@hedwig.test`), password `password`, with a Conversación of 120 Mensajes. It can run again without duplicating them.
