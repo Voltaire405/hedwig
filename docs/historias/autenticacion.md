@@ -31,9 +31,10 @@
 1. Dado que no existe ningún Usuario, cuando alguien abre la página de registro, entonces ve el formulario para crear la primera cuenta.
 2. El registro pide nombre, email, contraseña y confirmación de contraseña; todos son obligatorios.
 3. El email debe tener un formato válido.
-4. La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos; la confirmación debe coincidir.
+4. La contraseña debe tener entre 8 y 64 caracteres e incluir mayúsculas, minúsculas, números y símbolos; la confirmación debe coincidir.
 5. Dado que el formulario es válido, cuando se envía, entonces se crea el Usuario con rol Administrador y queda con la sesión iniciada.
 6. Dado que ya existe al menos un Usuario, cuando alguien abre la página de registro o envía el formulario, entonces no se crea ninguna cuenta y se le lleva al inicio de sesión.
+7. Mientras no exista ningún Usuario, abrir cualquier página de Hedwig, incluido el inicio de sesión, lleva al registro.
 
 ### HU-02: Creación de cuentas de Usuario
 
@@ -55,7 +56,7 @@
 8. Dado que el Administrador confirma el resumen, cuando lo cierra, entonces la contraseña ya no puede volver a verse.
 9. La opción de crear cuentas solo se ofrece a Administradores.
 10. El resumen solo se cierra confirmándolo; mientras está abierto, el Administrador no puede pasar a otra parte de Hedwig.
-11. Dado que el resumen está abierto, cuando el Administrador intenta recargar o salir de la página, entonces se le advierte de que la contraseña se perderá; si continúa, la contraseña ya no puede volver a verse.
+11. Dado que el resumen está abierto, cuando el Administrador intenta recargar o salir de la página, entonces el navegador muestra su aviso estándar de salida, cuando el navegador lo permite; cuando intenta volver atrás, entonces se le advierte de que la contraseña se perderá. En ambos casos, si continúa, la contraseña ya no puede volver a verse.
 
 ## Proceso
 
@@ -69,12 +70,13 @@
 
 **Criterios de aceptación:**
 
-1. Dado que una persona no ha iniciado sesión, cuando intenta abrir cualquier página de Hedwig distinta del inicio de sesión y del registro de HU-01, entonces se le lleva al inicio de sesión.
+1. Dado que una persona no ha iniciado sesión, cuando intenta abrir cualquier dirección de Hedwig, exista o no, distinta del inicio de sesión y del registro de HU-01, entonces se le lleva al inicio de sesión.
 2. Dado que el email y la contraseña son correctos, cuando inicia sesión, entonces vuelve a la página que había pedido o, si no pidió ninguna, a la página principal.
 3. Dado que el email o la contraseña son incorrectos, cuando intenta iniciar sesión, entonces ve el mensaje «Las credenciales no son válidas», sin indicar cuál de los dos falló, para no revelar qué emails tienen cuenta.
-4. Tras 5 intentos fallidos con el mismo email, los siguientes intentos con ese email se rechazan durante 1 minuto, indicando cuánto falta para poder reintentar.
+4. Tras 5 intentos fallidos con el mismo email dentro de 1 minuto, los siguientes intentos con ese email se rechazan durante 1 minuto, indicando cuánto falta para poder reintentar. Pasado ese minuto, vuelve a haber 5 intentos.
 5. El Usuario puede marcar «Recordarme» para que su sesión siga abierta en ese navegador aunque lo cierre.
 6. Dado que un Usuario ya ha iniciado sesión, cuando abre la página de inicio de sesión, entonces se le lleva a la página principal.
+7. El email y la contraseña son obligatorios; un email con formato no válido se trata como credenciales no válidas (HU-03 (3)).
 
 ### HU-04: Cierre de sesión
 
@@ -90,6 +92,7 @@
 2. Tras cerrar sesión, abrir cualquier página de Hedwig lleva al inicio de sesión, aunque se hubiera marcado «Recordarme» (HU-03 (5)).
 3. El Usuario puede cerrar sesión desde cualquier página de Hedwig con la sesión iniciada.
 4. Cerrar sesión desactiva el «Recordarme» del Usuario en todos sus navegadores; sus otras sesiones abiertas siguen.
+5. Tras cerrar sesión, volver atrás en el navegador no muestra el contenido visto con la sesión abierta, sino que lleva al inicio de sesión.
 
 ### HU-05: Cambio de contraseña
 
@@ -108,6 +111,8 @@
 5. Dado que los datos son válidos, cuando confirma el cambio, entonces a partir de ese momento solo la nueva contraseña permite iniciar sesión.
 6. El Usuario puede ir a cambiar su contraseña desde cualquier página de Hedwig con la sesión iniciada.
 7. Dado que los datos son válidos, cuando confirma el cambio, entonces se cierran sus sesiones en los demás dispositivos y la actual sigue abierta.
+8. La nueva contraseña debe ser distinta de la actual.
+9. Tras 5 contraseñas actuales incorrectas dentro de 1 minuto, el cambio de contraseña se rechaza durante 1 minuto, indicando cuánto falta para poder reintentar (la misma regla de HU-03 (4)).
 
 ## Fuera de alcance
 
