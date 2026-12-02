@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useRef, type ReactNode } from 'react';
 
 import Logo from '@/components/Logo';
+import ConversationList, { type ConversationSummary } from '@/components/ConversationList';
 import UserSearch from '@/components/UserSearch';
 import { HomeIcon, KeyIcon, LogoutIcon, MessagesIcon, SettingsIcon, UserPlusIcon } from '@/components/icons';
 
@@ -27,9 +28,11 @@ function initial(text: string | undefined) {
 }
 
 export default function AppLayout({ title, children }: Props) {
-    const { can } = usePage().props;
+    const { can, conversations } = usePage<{ conversations?: ConversationSummary[] }>().props;
     const path = useCurrentPath();
     const onHome = path === '/';
+    const onConversationList = path === '/conversations';
+    const listsConversations = onConversationList || path.startsWith('/conversations/');
     const inAdmin = can.createUser && adminLinks.some((link) => link.href === path);
 
     return (
@@ -40,7 +43,7 @@ export default function AppLayout({ title, children }: Props) {
                     <UserSearch />
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-                    <SectionNav onHome={onHome} inAdmin={inAdmin} />
+                    <SectionNav onHome={onHome} inMessages={listsConversations} inAdmin={inAdmin} />
 
                     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden md:py-1.5 md:pr-1.5">
                         <div className="flex min-w-0 flex-1 overflow-hidden md:rounded-lg">
@@ -49,6 +52,12 @@ export default function AppLayout({ title, children }: Props) {
                                 <Sidebar className="flex flex-1 md:flex-none">
                                     <SidebarSection heading="Canales" empty="Aún no hay canales" />
                                     <SidebarSection heading="Mensajes directos" empty="Aún no hay mensajes" />
+                                </Sidebar>
+                            )}
+                            {listsConversations && conversations && (
+                                // On mobile the list fills Mensajes directos and an open Conversation hides it.
+                                <Sidebar className={onConversationList ? 'flex flex-1 md:flex-none' : 'hidden'}>
+                                    <ConversationList conversations={conversations} />
                                 </Sidebar>
                             )}
                             {inAdmin && (
@@ -62,7 +71,9 @@ export default function AppLayout({ title, children }: Props) {
                                 </Sidebar>
                             )}
 
-                            <div className={`min-w-0 flex-1 flex-col bg-white ${onHome ? 'hidden md:flex' : 'flex'}`}>
+                            <div
+                                className={`min-w-0 flex-1 flex-col bg-white ${onHome || onConversationList ? 'hidden md:flex' : 'flex'}`}
+                            >
                                 <header className="flex h-12 shrink-0 items-center border-b border-zinc-200 px-4 md:h-14 md:px-6">
                                     <h1 className="truncate text-lg font-bold">{title}</h1>
                                 </header>
@@ -76,7 +87,7 @@ export default function AppLayout({ title, children }: Props) {
     );
 }
 
-function SectionNav({ onHome, inAdmin }: { onHome: boolean; inAdmin: boolean }) {
+function SectionNav({ onHome, inMessages, inAdmin }: { onHome: boolean; inMessages: boolean; inAdmin: boolean }) {
     const { name, can } = usePage().props;
 
     return (
@@ -88,12 +99,12 @@ function SectionNav({ onHome, inAdmin }: { onHome: boolean; inAdmin: boolean }) 
                 <AppIcon alt={name} className="size-10" />
             </Link>
             <SectionLink href="/" icon={<HomeIcon />} label="Inicio" selected={onHome} />
-            <button type="button" disabled title="Próximamente" className={`${sectionItem} disabled:opacity-50`}>
-                <SectionIcon selected={false}>
-                    <MessagesIcon />
-                </SectionIcon>
-                Mensajes directos
-            </button>
+            <SectionLink
+                href="/conversations"
+                icon={<MessagesIcon />}
+                label="Mensajes directos"
+                selected={inMessages}
+            />
             {can.createUser && (
                 <SectionLink
                     href={adminLinks[0].href}

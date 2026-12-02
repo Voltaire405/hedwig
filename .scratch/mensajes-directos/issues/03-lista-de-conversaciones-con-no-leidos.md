@@ -6,7 +6,7 @@
 
 **Blocked by:** 02 (Envío y consulta de Mensajes)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Registro por participante de hasta dónde leyó cada Conversación; abrirla marca todos sus Mensajes como leídos
 - [ ] Contador de no leídos que solo cuenta Mensajes del otro participante; la Conversación consigo mismo nunca tiene no leídos

@@ -5,9 +5,10 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::models::{Conversation, ConversationPolicy, Message, User};
+use crate::models::{Conversation, ConversationPolicy, ConversationSummary, Message, User};
 
 const RECENT_MESSAGES: u64 = 50;
+const EXCERPT_LENGTH: usize = 100;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -41,6 +42,37 @@ impl From<&User> for Participant {
     }
 }
 
+async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
+    let summaries = ConversationSummary::for_user(user).await?;
+
+    Ok(summaries
+        .into_iter()
+        .map(|summary| {
+            json!({
+                "id": summary.id,
+                "participant": {
+                    "id": summary.participant_id,
+                    "name": summary.participant_name,
+                    "myself": summary.participant_id == user.id,
+                },
+                "last_message": {
+                    "body": summary.last_body.chars().take(EXCERPT_LENGTH).collect::<String>(),
+                    "mine": summary.last_user_id == user.id,
+                    "sent_at": summary.last_sent_at,
+                },
+                "unread": summary.unread,
+            })
+        })
+        .collect())
+}
+
+pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
+    Ok(inertia::render(
+        "Conversations/Index",
+        json!({ "conversations": conversation_list(&user).await? }),
+    ))
+}
+
 pub async fn store(user: Authenticated<User>, Valid(input): Valid<StoreConversation>) -> laravel::Result<Redirect> {
     let other = User::find_or_fail(input.user_id).await?;
     let conversation = Conversation::between(&user, &other).await?;
@@ -48,8 +80,9 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<StoreConversat
     Ok(redirect!(show, &conversation))
 }
 
-pub async fn show(user: Authenticated<User>, conversation: Conversation) -> laravel::Result<Page> {
+pub async fn show(user: Authenticated<User>, mut conversation: Conversation) -> laravel::Result<Page> {
     user.authorize(ConversationPolicy::view, &conversation).await?;
+    conversation.mark_read_by(&user).await?;
     let participant = User::find_or_fail(conversation.other_participant_id(&user)).await?;
     let mut messages = Message::query()
         .filter(Message::conversation_id.eq(conversation.id))
@@ -75,6 +108,7 @@ pub async fn show(user: Authenticated<User>, conversation: Conversation) -> lara
             "conversation": { "id": conversation.id },
             "participant": Participant::from(&participant),
             "messages": messages,
+            "conversations": conversation_list(&user).await?,
         }),
     ))
 }

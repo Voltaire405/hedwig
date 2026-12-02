@@ -1,6 +1,6 @@
 use laravel::auth::{Access, policy};
 use laravel::db;
-use laravel::model::{create, model};
+use laravel::model::{create, model, update};
 use laravel::time::Timestamp;
 
 use crate::models::User;
@@ -10,6 +10,8 @@ pub struct Conversation {
     pub id: i64,
     pub first_user_id: i64,
     pub second_user_id: i64,
+    pub first_user_last_read_message_id: Option<i64>,
+    pub second_user_last_read_message_id: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -28,6 +30,29 @@ impl Conversation {
         }
     }
 
+    pub async fn mark_read_by(&mut self, user: &User) -> laravel::Result<()> {
+        let conversation_id = self.id;
+        let last = db::query!("SELECT MAX(id) FROM messages WHERE conversation_id = {conversation_id}")
+            .scalar::<Option<i64>>()
+            .await?
+            .flatten();
+
+        // Both columns name the same User in a Conversation with oneself; updating both is harmless.
+        if user.id == self.first_user_id {
+            update!(self {
+                first_user_last_read_message_id: last
+            })
+            .await?;
+        }
+        if user.id == self.second_user_id {
+            update!(self {
+                second_user_last_read_message_id: last
+            })
+            .await?;
+        }
+        Ok(())
+    }
+
     pub fn has_participant(&self, user: &User) -> bool {
         user.id == self.first_user_id || user.id == self.second_user_id
     }
@@ -38,6 +63,50 @@ impl Conversation {
         } else {
             self.first_user_id
         }
+    }
+}
+
+#[derive(Debug, db::FromRow)]
+pub struct ConversationSummary {
+    pub id: i64,
+    pub participant_id: i64,
+    pub participant_name: String,
+    pub last_body: String,
+    pub last_user_id: i64,
+    pub last_sent_at: Timestamp,
+    pub unread: i64,
+}
+
+impl ConversationSummary {
+    pub async fn for_user(user: &User) -> laravel::Result<Vec<Self>> {
+        let me = user.id;
+        // The lateral join keeps one row per Conversation with its latest Mensaje, and drops the
+        // Conversations that have none.
+        db::query!(
+            "SELECT c.id,
+                    other.id AS participant_id,
+                    other.name AS participant_name,
+                    last.body AS last_body,
+                    last.user_id AS last_user_id,
+                    last.created_at AS last_sent_at,
+                    (SELECT COUNT(*) FROM messages unread
+                      WHERE unread.conversation_id = c.id
+                        AND unread.user_id <> {me}
+                        AND unread.id > COALESCE(CASE WHEN c.first_user_id = {me}
+                                                      THEN c.first_user_last_read_message_id
+                                                      ELSE c.second_user_last_read_message_id END, 0)
+                    ) AS unread
+               FROM conversations c
+               JOIN LATERAL (SELECT id, body, user_id, created_at FROM messages
+                              WHERE messages.conversation_id = c.id
+                              ORDER BY id DESC LIMIT 1) last ON true
+               JOIN users other
+                 ON other.id = CASE WHEN c.first_user_id = {me} THEN c.second_user_id ELSE c.first_user_id END
+              WHERE c.first_user_id = {me} OR c.second_user_id = {me}
+              ORDER BY last.id DESC"
+        )
+        .select_as::<Self>()
+        .await
     }
 }
 
