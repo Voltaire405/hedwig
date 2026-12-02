@@ -1,20 +1,18 @@
 use laravel::auth::Auth;
-use laravel::hash::Password;
+use laravel::hash::{MAX_PASSWORD_BYTES, Password};
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 
+use crate::http::failed_attempts;
 use crate::models::User;
 
 #[laravel::input]
 #[validate(authenticated)]
 pub struct UpdatePassword {
-    #[validate(
-        required.message("Introduce tu contraseña actual."),
-        current_password.message("La contraseña actual no es correcta"),
-        invalid = "La contraseña actual no es correcta",
-        label = "contraseña actual"
-    )]
-    current_password: Password,
+    // Not `Password` nor the `current_password` rule: both would reject a wrong password during
+    // validation, before it can be counted towards the lockout.
+    #[validate(required.message("Introduce tu contraseña actual."), label = "contraseña actual")]
+    current_password: String,
     #[validate(
         required.message("Introduce la nueva contraseña."),
         password.message(
@@ -31,9 +29,34 @@ pub async fn edit() -> Page {
     inertia::render("Password/Edit", ())
 }
 
-pub async fn update(auth: Auth<User>, Valid(input): Valid<UpdatePassword>) -> laravel::Result<Redirect> {
+pub async fn update(
+    auth: Auth<User>,
+    Authenticated(user): Authenticated<User>,
+    Valid(input): Valid<UpdatePassword>,
+) -> laravel::Result<Redirect> {
+    failed_attempts::limit(
+        &format!("password-change:{}", user.id),
+        "current_password",
+        "La contraseña actual no es correcta",
+        async || check_current_password(&auth, &input.current_password).await,
+    )
+    .await?;
+
     auth.update_password(&input.password).await?;
     inertia::flash("status", "Tu contraseña se ha cambiado.")?;
 
     Ok(Redirect::route(edit, ()))
+}
+
+async fn check_current_password(auth: &Auth<User>, current_password: &str) -> laravel::Result<Option<()>> {
+    // bcrypt only compares the first 72 bytes, so a longer password would match one that shares them.
+    if current_password.len() > MAX_PASSWORD_BYTES {
+        return Ok(None);
+    }
+
+    let correct = auth
+        .check_password(&Password::from(current_password.to_owned()))
+        .await?;
+
+    Ok(correct.then_some(()))
 }

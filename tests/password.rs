@@ -1,3 +1,5 @@
+use app::models::User;
+use laravel::model::create;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use support::{PASSWORD, log_in, user};
@@ -258,6 +260,128 @@ async fn hu_05_4_a_new_password_over_72_bytes_gets_a_spanish_message(app: Applic
             "La contraseña es demasiado larga: admite como máximo 72 bytes."
         ]))
     );
+
+    Ok(())
+}
+
+async fn fail_to_change_password(app: &Application, session: &TestResponse, times: usize) {
+    for _ in 0..times {
+        app.put("/password")
+            .with_cookies_from(session)
+            .form([
+                ("current_password", "Incorrecta#1"),
+                ("password", NEW_PASSWORD),
+                ("password_confirmation", NEW_PASSWORD),
+            ])
+            .await;
+    }
+}
+
+#[laravel::test]
+async fn hu_05_9_after_five_wrong_current_passwords_the_change_is_locked_for_a_minute(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = user().await?;
+    let session = log_in(&app, PASSWORD).await;
+    app.freeze_time();
+    fail_to_change_password(&app, &session, 5).await;
+
+    app.put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", PASSWORD),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", NEW_PASSWORD),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["current_password"])
+        .assert_invalid_messages(&[(
+            "current_password",
+            "Demasiados intentos. Vuelve a intentarlo en 60 segundos.",
+        )]);
+
+    app.travel(59.seconds());
+
+    app.put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", PASSWORD),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", NEW_PASSWORD),
+        ])
+        .await
+        .assert_invalid_messages(&[(
+            "current_password",
+            "Demasiados intentos. Vuelve a intentarlo en 1 segundo.",
+        )]);
+
+    app.travel(1.seconds());
+
+    change_password(&app, &session)
+        .await
+        .assert_redirect_to("/password/edit")
+        .assert_authenticated_as(&user);
+    log_in(&app, NEW_PASSWORD).await.assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_9_four_wrong_current_passwords_do_not_lock_the_change(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    let session = log_in(&app, PASSWORD).await;
+    fail_to_change_password(&app, &session, 4).await;
+
+    change_password(&app, &session)
+        .await
+        .assert_redirect_to("/password/edit")
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_9_the_lockout_does_not_affect_another_user(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let other = create!(User::factory() { email: "luis@hedwig.test", password: PASSWORD }).await?;
+    let session = log_in(&app, PASSWORD).await;
+    fail_to_change_password(&app, &session, 5).await;
+
+    let other_session = app
+        .post("/login")
+        .form([("email", "luis@hedwig.test"), ("password", PASSWORD)])
+        .await;
+
+    change_password(&app, &other_session)
+        .await
+        .assert_redirect_to("/password/edit")
+        .assert_authenticated_as(&other);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_9_current_passwords_over_72_bytes_count_as_wrong(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let session = log_in(&app, PASSWORD).await;
+    let too_long = format!("{PASSWORD}{}", "x".repeat(61));
+    for _ in 0..5 {
+        app.put("/password")
+            .with_cookies_from(&session)
+            .form([
+                ("current_password", too_long.as_str()),
+                ("password", NEW_PASSWORD),
+                ("password_confirmation", NEW_PASSWORD),
+            ])
+            .await;
+    }
+
+    change_password(&app, &session).await.assert_invalid_messages(&[(
+        "current_password",
+        "Demasiados intentos. Vuelve a intentarlo en 60 segundos.",
+    )]);
 
     Ok(())
 }
