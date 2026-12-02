@@ -1,5 +1,5 @@
 use laravel::auth::Auth;
-use laravel::hash::Password;
+use laravel::hash::{MAX_PASSWORD_BYTES, Password};
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
@@ -17,8 +17,10 @@ pub struct Login {
     #[transform(lowercase)]
     #[validate(required.message("Introduce tu email."), label = "email")]
     email: String,
+    // Not `Password`: its 72-byte limit would fail validation on this field, while an over-long
+    // password must get the generic credentials error and count as a failed attempt.
     #[validate(required.message("Introduce tu contraseña."), label = "contraseña")]
-    password: Password,
+    password: String,
     #[serde(default)]
     remember: bool,
 }
@@ -37,7 +39,7 @@ pub async fn store(auth: Auth<User>, Valid(login): Valid<Login>) -> laravel::Res
         invalid!(email => format!("Demasiados intentos. Vuelve a intentarlo en {seconds} segundos."));
     }
 
-    let Some(user) = auth.validate(&login.email, &login.password).await? else {
+    let Some(user) = authenticate(&auth, &login).await? else {
         rate_limit::hit(&failed_attempts, FAILED_ATTEMPTS).await?;
         if rate_limit::check(&failed_attempts, FAILED_ATTEMPTS).await?.is_err() {
             rate_limit::hit(&lockout, LOCKOUT).await?;
@@ -49,4 +51,14 @@ pub async fn store(auth: Auth<User>, Valid(login): Valid<Login>) -> laravel::Res
     auth.login(&user).remember(login.remember).await?;
 
     Ok(Redirect::intended(home::show, ()))
+}
+
+async fn authenticate(auth: &Auth<User>, login: &Login) -> laravel::Result<Option<User>> {
+    // bcrypt only compares the first 72 bytes, so a longer password would match one that shares them.
+    if login.password.len() > MAX_PASSWORD_BYTES {
+        return Ok(None);
+    }
+
+    auth.validate(&login.email, &Password::from(login.password.clone()))
+        .await
 }

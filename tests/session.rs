@@ -239,3 +239,56 @@ async fn hu_03_4_a_successful_login_clears_the_failures(app: Application) -> lar
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_03_3_a_password_over_72_bytes_gets_the_generic_message(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let too_long = "a".repeat(73);
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "ana@hedwig.test"), ("password", too_long.as_str())])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_invalid_messages(&[("email", "Las credenciales no son válidas")])
+        .assert_valid(&["password"])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_3_the_first_72_bytes_of_the_password_are_not_enough(app: Application) -> laravel::Result<()> {
+    let exactly_72 = format!("Aa1#{}", "x".repeat(68));
+    create!(User::factory() { email: "ana@hedwig.test", password: exactly_72.as_str() }).await?;
+
+    app.post("/login")
+        .form([
+            ("email", "ana@hedwig.test"),
+            ("password", format!("{exactly_72}y").as_str()),
+        ])
+        .await
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_4_passwords_over_72_bytes_count_as_failed_attempts(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let too_long = "a".repeat(73);
+    for _ in 0..5 {
+        app.post("/login")
+            .form([("email", "ana@hedwig.test"), ("password", too_long.as_str())])
+            .await;
+    }
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_guest();
+
+    Ok(())
+}
