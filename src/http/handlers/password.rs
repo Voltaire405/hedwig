@@ -17,7 +17,7 @@ pub struct UpdatePassword {
     #[validate(
         required.message("Introduce la nueva contraseña."),
         password.message(
-            "La nueva contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos."
+            "La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos."
         ),
         confirmed.message("La confirmación no coincide con la nueva contraseña."),
         label = "nueva contraseña"

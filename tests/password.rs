@@ -110,7 +110,7 @@ async fn hu_05_4_the_new_password_must_follow_the_password_rule(app: Application
         .assert_redirect_back_with_errors(&["password"])
         .assert_invalid_messages(&[(
             "password",
-            "La nueva contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos.",
+            "La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos.",
         )]);
 
     log_in(&app, "sinreglas").await.assert_guest();
