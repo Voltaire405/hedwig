@@ -101,7 +101,7 @@ async fn hu_05_4_the_new_password_must_follow_the_password_rule(app: Application
         .assert_redirect_back_with_errors(&["password"])
         .assert_invalid_messages(&[(
             "password",
-            "La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos.",
+            "La contraseña debe tener entre 8 y 64 caracteres e incluir mayúsculas, minúsculas, números y símbolos.",
         )]);
 
     log_in(&app, "sinreglas").await.assert_guest();
@@ -257,7 +257,7 @@ async fn hu_05_4_a_new_password_over_72_bytes_gets_a_spanish_message(app: Applic
     assert_eq!(
         response.session("errors").map(|errors| &errors["default"]["password"]),
         Some(&json!([
-            "La contraseña es demasiado larga: admite como máximo 72 bytes."
+            "La contraseña es demasiado larga: admite como máximo 64 caracteres, menos si lleva letras acentuadas, eñes o emojis."
         ]))
     );
 
@@ -406,4 +406,51 @@ async fn hu_05_8_the_new_password_must_differ_from_the_current_one(app: Applicat
     log_in(&app, PASSWORD).await.assert_authenticated_as(&user);
 
     Ok(())
+}
+
+async fn assert_new_password_rejected(app: &Application, password: &str, message: &str) -> laravel::Result<()> {
+    let user = user().await?;
+    let session = log_in(app, PASSWORD).await;
+
+    app.put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", PASSWORD),
+            ("password", password),
+            ("password_confirmation", password),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["password"])
+        .assert_invalid_messages(&[("password", message)]);
+
+    log_in(app, PASSWORD).await.assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_4_the_new_password_allows_at_most_64_characters(app: Application) -> laravel::Result<()> {
+    let too_long = format!("Aa1#{}", "x".repeat(61));
+
+    assert_new_password_rejected(
+        &app,
+        &too_long,
+        "La contraseña debe tener entre 8 y 64 caracteres e incluir mayúsculas, minúsculas, números y símbolos.",
+    )
+    .await
+}
+
+#[laravel::test]
+async fn hu_05_4_a_new_password_of_64_characters_over_72_bytes_gets_a_spanish_message(
+    app: Application,
+) -> laravel::Result<()> {
+    let multibyte = format!("Aa1#{}", "ñ".repeat(60));
+
+    assert_new_password_rejected(
+        &app,
+        &multibyte,
+        "La contraseña es demasiado larga: admite como máximo 64 caracteres, menos si lleva letras acentuadas, eñes o emojis.",
+    )
+    .await
 }

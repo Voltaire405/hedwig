@@ -28,10 +28,10 @@ pub struct Register {
     #[validate(
         required.message("Introduce una contraseña."),
         password.message(
-            "La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos."
+            "La contraseña debe tener entre 8 y 64 caracteres e incluir mayúsculas, minúsculas, números y símbolos."
         ),
         confirmed.message("La confirmación de la contraseña no coincide."),
-        invalid = "La contraseña es demasiado larga: admite como máximo 72 bytes.",
+        invalid = "La contraseña es demasiado larga: admite como máximo 64 caracteres, menos si lleva letras acentuadas, eñes o emojis.",
         label = "contraseña"
     )]
     password: Password,

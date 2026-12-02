@@ -122,8 +122,10 @@ async fn hu_01_3_the_email_must_have_a_valid_format(app: Application) {
         .assert_guest();
 }
 
+const TOO_LONG: &str = "La contraseña es demasiado larga: admite como máximo 64 caracteres, menos si lleva letras acentuadas, eñes o emojis.";
+
 const WEAK_PASSWORD: &str =
-    "La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos.";
+    "La contraseña debe tener entre 8 y 64 caracteres e incluir mayúsculas, minúsculas, números y símbolos.";
 
 async fn assert_password_rejected(app: &Application, password: &str, message: &str) {
     app.post("/register")
@@ -223,7 +225,37 @@ async fn hu_01_4_a_password_over_72_bytes_gets_a_spanish_message(app: Applicatio
     assert_eq!(
         response.session("errors").map(|errors| &errors["default"]["password"]),
         Some(&json!([
-            "La contraseña es demasiado larga: admite como máximo 72 bytes."
+            "La contraseña es demasiado larga: admite como máximo 64 caracteres, menos si lleva letras acentuadas, eñes o emojis."
         ]))
     );
+}
+
+#[laravel::test]
+async fn hu_01_4_the_password_allows_at_most_64_characters(app: Application) {
+    let too_long = format!("Aa1#{}", "x".repeat(61));
+
+    assert_password_rejected(&app, &too_long, WEAK_PASSWORD).await;
+}
+
+#[laravel::test]
+async fn hu_01_4_a_password_of_64_characters_is_accepted(app: Application) {
+    let longest = format!("Aa1#{}", "x".repeat(60));
+
+    app.post("/register")
+        .form([
+            ("name", "Ana Pérez"),
+            ("email", "ana@hedwig.test"),
+            ("password", longest.as_str()),
+            ("password_confirmation", longest.as_str()),
+        ])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated();
+}
+
+#[laravel::test]
+async fn hu_01_4_a_password_of_64_characters_over_72_bytes_gets_a_spanish_message(app: Application) {
+    let multibyte = format!("Aa1#{}", "ñ".repeat(60));
+
+    assert_password_rejected(&app, &multibyte, TOO_LONG).await;
 }

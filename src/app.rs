@@ -11,7 +11,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_migrations(laravel::db::migrations!("database/migrations"))
         .with_schema(laravel::db::schema!("database/schema"))
         .with_services(|app| {
-            app.instance(PasswordRule::min(8).mixed_case().numbers().symbols());
+            app.instance(PasswordRule::min(8).max(64).mixed_case().numbers().symbols());
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
