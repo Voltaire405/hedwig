@@ -385,3 +385,25 @@ async fn hu_05_9_current_passwords_over_72_bytes_count_as_wrong(app: Application
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_05_8_the_new_password_must_differ_from_the_current_one(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    let session = log_in(&app, PASSWORD).await;
+
+    app.put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", PASSWORD),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["password"])
+        .assert_invalid_messages(&[("password", "La nueva contraseña debe ser distinta de la actual.")]);
+
+    log_in(&app, PASSWORD).await.assert_authenticated_as(&user);
+
+    Ok(())
+}

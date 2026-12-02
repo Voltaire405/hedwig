@@ -19,6 +19,7 @@ pub struct UpdatePassword {
             "La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos."
         ),
         confirmed.message("La confirmación no coincide con la nueva contraseña."),
+        different(current_password).message("La nueva contraseña debe ser distinta de la actual."),
         invalid = "La contraseña es demasiado larga: admite como máximo 72 bytes.",
         label = "nueva contraseña"
     )]
