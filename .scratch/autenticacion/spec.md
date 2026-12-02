@@ -78,7 +78,7 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
 
 ### Cambio de contraseña (HU-05)
 
-- Input con `current_password`, `password` (regla global + `confirmed`) y `password_confirmation`. La contraseña actual se comprueba con `auth.check_password` y, si falla, se responde con `invalid!(current_password => "…")`.
+- Input con `current_password`, `password` (regla global + `confirmed`) y `password_confirmation`. La contraseña actual se comprueba con la regla `current_password`, con su mensaje en español en `.message("…")`.
 - `auth.update_password(&new)` cierra las demás sesiones, que con el driver `database` se borran, e invalida los «Recordarme» de otros dispositivos. La sesión actual sigue con un ID nuevo. Esto cumple HU-05 (5, 7). Después redirige con un mensaje de estado.
 
 ### Props compartidas y layout
