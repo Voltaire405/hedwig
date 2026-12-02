@@ -7,7 +7,7 @@ interface Props {
 }
 
 export default function AppLayout({ title, children }: Props) {
-    const { name, auth } = usePage().props;
+    const { name, auth, can } = usePage().props;
 
     return (
         <>
@@ -18,7 +18,7 @@ export default function AppLayout({ title, children }: Props) {
                         <span className="font-semibold">{name}</span>
                         <nav className="flex items-center gap-4 text-sm">
                             <span className="font-medium">{auth.user?.name}</span>
-                            {auth.user?.role === 'admin' && (
+                            {can.createUser && (
                                 <Link href="/users/create" className="text-zinc-600 hover:text-zinc-900">
                                     Crear cuenta
                                 </Link>

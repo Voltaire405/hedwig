@@ -22,6 +22,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: { user: User | null };
+            can: { createUser: boolean };
         };
     }
 }

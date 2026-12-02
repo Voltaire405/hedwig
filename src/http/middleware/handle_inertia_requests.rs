@@ -2,7 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
-use crate::models::User;
+use crate::models::{User, UserPolicy};
 
 pub struct HandleInertiaRequests;
 
@@ -18,6 +18,9 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "email": user.email,
                     "role": user.role,
                 })),
+            }),
+            can => json!({
+                "createUser": request.can(UserPolicy::create, ()).await?,
             }),
         })
     }

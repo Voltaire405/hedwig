@@ -34,6 +34,25 @@ async fn hu_02_1_an_empleado_cannot_open_the_account_form(app: Application) -> l
 }
 
 #[laravel::test]
+async fn hu_02_1_only_an_administrador_is_offered_to_create_accounts(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+    let employee = User::factory().create().await?;
+
+    app.get("/")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .equals("can.createUser", true);
+    app.get("/")
+        .acting_as(&employee)
+        .await
+        .assert_inertia()
+        .equals("can.createUser", false);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn hu_02_1_an_empleado_cannot_create_accounts(app: Application) -> laravel::Result<()> {
     let employee = User::factory().create().await?;
 
