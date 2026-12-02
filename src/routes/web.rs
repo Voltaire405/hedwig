@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{home, session};
+use crate::http::handlers::{home, password, session};
 
 pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -11,6 +11,8 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.get("/", home::show);
+        route.get("/password/edit", password::edit);
+        route.put("/password", password::update);
     });
 
     route.fallback(async || laravel::abort(404));
