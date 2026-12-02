@@ -8,10 +8,10 @@
 
 **Status:** resolved
 
-- [ ] Migración y modelo de Conversación con sus dos participantes; la unicidad por pareja (incluida la de un Usuario consigo mismo) la garantiza la base de datos, no solo la aplicación
-- [ ] Búsqueda de Usuarios por fragmento de nombre o email, sin distinguir mayúsculas, accesible solo con sesión iniciada
-- [ ] Abrir la Conversación con un Usuario reutiliza la existente; abrirla con alguien nuevo no la hace aparecer en ninguna lista (lo verifica el ticket 03)
-- [ ] Página de la Conversación vacía, lista para escribir, y acceso a la búsqueda desde el diseño de la app
-- [ ] Feature tests HTTP: coincidencias por nombre y por email, inclusión del propio Usuario, Conversación reutilizada, caso sin coincidencias
-- [ ] Comprobaciones locales en verde y la app arranca
-- [ ] Los criterios HU citados pasan
+- [x] Migración y modelo de Conversación con sus dos participantes; la unicidad por pareja (incluida la de un Usuario consigo mismo) la garantiza la base de datos, no solo la aplicación
+- [x] Búsqueda de Usuarios por fragmento de nombre o email, sin distinguir mayúsculas, accesible solo con sesión iniciada
+- [x] Abrir la Conversación con un Usuario reutiliza la existente; abrirla con alguien nuevo no la hace aparecer en ninguna lista (lo verifica el ticket 03)
+- [x] Página de la Conversación vacía, lista para escribir, y acceso a la búsqueda desde el diseño de la app
+- [x] Feature tests HTTP: coincidencias por nombre y por email, inclusión del propio Usuario, Conversación reutilizada, caso sin coincidencias
+- [x] Comprobaciones locales en verde y la app arranca
+- [x] Los criterios HU citados pasan
