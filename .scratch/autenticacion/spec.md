@@ -69,7 +69,7 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
 - `store` genera la contraseña, crea el Usuario (`create!` hashea el `PasswordHash`) y redirige a `users::create` con un único `inertia::flash("account", {name, email, role, password, login_url})`. `login_url` es la URL absoluta de `/login` construida con la URL de la aplicación. La contraseña en claro solo viaja en ese flash: queda en la sesión, cifrada (`SESSION_ENCRYPT=true`), hasta que la siguiente petición lo lee, y no reaparece al recargar ni con el botón «atrás».
 - Página `Users/Create`: cuando hay flash `account`, muestra un resumen modal en primer plano:
   - Contraseña oculta por defecto, con un control para mostrarla u ocultarla (HU-02 (6)).
-  - «Copiar», que pone en el portapapeles el resumen completo con la contraseña en claro, mediante `navigator.clipboard.writeText` (HU-02 (7)).
+  - «Copiar», que pone en el portapapeles el resumen completo con la contraseña en claro, mediante `navigator.clipboard.writeText` (HU-02 (7)). Si el portapapeles no está disponible o rechaza la escritura, muestra «No se pudo copiar; cópialo a mano.».
   - Un único botón de confirmación que lo cierra y descarta la contraseña del estado del cliente (HU-02 (8, 10)). No se cierra con Escape ni haciendo clic fuera.
   - Mientras está abierto (HU-02 (11)):
     - un listener `beforeunload` muestra el aviso nativo al recargar o cerrar la pestaña;

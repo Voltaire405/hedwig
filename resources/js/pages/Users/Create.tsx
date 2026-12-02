@@ -70,13 +70,17 @@ function summaryText(account: Account) {
 
 function AccountSummary({ account, onConfirm }: { account: Account; onConfirm: () => void }) {
     const [passwordVisible, setPasswordVisible] = useState(false);
-    const [copied, setCopied] = useState(false);
+    const [copy, setCopy] = useState<'pending' | 'copied' | 'failed'>('pending');
 
     useEffect(() => guardUntilConfirmed(onConfirm), [onConfirm]);
 
-    async function copy() {
-        await navigator.clipboard.writeText(summaryText(account));
-        setCopied(true);
+    async function copySummary() {
+        try {
+            await navigator.clipboard.writeText(summaryText(account));
+            setCopy('copied');
+        } catch {
+            setCopy('failed');
+        }
     }
 
     return (
@@ -116,9 +120,15 @@ function AccountSummary({ account, onConfirm }: { account: Account; onConfirm: (
                     <dd className="break-all">{account.login_url}</dd>
                 </dl>
 
+                {copy === 'failed' && (
+                    <p role="alert" className="text-sm text-red-600">
+                        No se pudo copiar; cópialo a mano.
+                    </p>
+                )}
+
                 <div className="flex items-center justify-between gap-4">
-                    <button type="button" onClick={() => void copy()} className={secondaryButton}>
-                        {copied ? 'Copiado' : 'Copiar'}
+                    <button type="button" onClick={() => void copySummary()} className={secondaryButton}>
+                        {copy === 'copied' ? 'Copiado' : 'Copiar'}
                     </button>
                     <Button type="button" onClick={onConfirm}>
                         Confirmar y cerrar
