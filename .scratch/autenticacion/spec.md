@@ -1,0 +1,125 @@
+# Spec: Autenticación
+
+Status: ready-for-agent
+Branch: main (sin rama de integración: el Responsable decidió trabajar sobre `main` porque nada está en producción)
+
+## Problem Statement
+
+Ver la **Intención** de `docs/historias/autenticacion.md`.
+
+## Solution
+
+Autenticación por sesión con el guard que ya configura la aplicación (`Users<User>`), sin registro público: un registro de un solo uso para el primer Administrador, creación de cuentas por un Administrador con contraseña generada que se entrega una sola vez, inicio de sesión con bloqueo por email, cierre de sesión y cambio de contraseña. Todo el sitio, salvo el inicio de sesión y el registro del primer Administrador, queda detrás del middleware `Authenticate`. La interfaz son páginas Inertia + React en español con un layout común.
+
+## User Stories
+
+- **HU file:** `docs/historias/autenticacion.md`
+- **Delivers:** `HU-01 (all)`, `HU-02 (all)`, `HU-03 (all)`, `HU-04 (all)`, `HU-05 (all)`
+
+## Implementation Decisions
+
+### Modelo y esquema
+
+- Se edita la migración inicial de `users` (no se ha ejecutado en ningún entorno compartido) en vez de añadir otra: se añade la columna `role` como enumeración restringida a `admin` y `employee`, y se elimina `email_verified_at` (la verificación de email está fuera de alcance). La base local se rehace con `migrate:fresh`.
+- Nuevo enum `Role { Admin, Employee }` con serialización `snake_case`, guardado como texto. El código va en inglés; el glosario conserva los términos de dominio en español (Rol, Administrador, Empleado).
+- `User` gana `role: Role` y pierde `email_verified_at`. La factory crea Empleados por defecto y expone un estado `admin()`; se elimina el estado `unverified()`.
+- `UserPolicy::create(user) -> bool` (solo `Role::Admin`), en el mismo archivo que el modelo, como manda la convención del repo.
+- El seeder por defecto deja de crear Usuarios, para que HU-01 sea alcanzable en local.
+
+### Reglas compartidas
+
+- Una sola regla de contraseña para toda la aplicación, registrada en `with_services`: `PasswordRule::min(8).mixed_case().numbers().symbols()`. La usan el registro (HU-01 (4)) y el cambio de contraseña (HU-05 (4)) a través de la regla `password` + `confirmed`.
+- Generación de la contraseña de HU-02: `laravel::str::password(16)` repetido hasta que cumpla esa misma regla. `str::password` garantiza letras, dígitos y símbolos, pero no mayúsculas y minúsculas a la vez. No hay una segunda definición de la regla.
+- Los emails se normalizan a minúsculas con `#[transform(lowercase)]` en registro, creación de cuentas e inicio de sesión. La unicidad usa `unique(User::email)`.
+- No hay locale global de validación: cada campo de cada input struct lleva `label` y `.message("…")` en español.
+
+### Rutas y handlers (resource-oriented)
+
+| Recurso | Rutas | Middleware | HU |
+|---|---|---|---|
+| `registration::{create, store}` | `GET/POST /register` | ninguno de auth | HU-01 |
+| `session::{create, store}` | `GET/POST /login` | `RedirectIfAuthenticated` | HU-03 |
+| `session::destroy` | `DELETE /logout` | `Authenticate` | HU-04 |
+| `home::show` | `GET /` | `Authenticate` | HU-03 (2, 6) |
+| `users::{create, store}` | `GET /users/create`, `POST /users` | `Authenticate` | HU-02 |
+| `password::{edit, update}` | `GET /password/edit`, `PUT /password` | `Authenticate` | HU-05 |
+
+- `session::create` lleva `#[laravel::auth::page(login)]` y `home::show` lleva `#[laravel::auth::page(home)]`, para que `Authenticate`, `RedirectIfAuthenticated` y `Redirect::intended` sepan adónde ir.
+- `home::show` sustituye a `welcome::show`. Se eliminan la página `Welcome` y sus recursos (`resources/js/welcome/`).
+- El fallback 404 se mantiene.
+
+### Registro del primer Administrador (HU-01)
+
+- `create` y `store` redirigen a `session::create` si existe algún Usuario.
+- `store` comprueba e inserta dentro de una transacción que ejecuta primero `LOCK TABLE users IN EXCLUSIVE MODE`. Así, dos registros simultáneos no pueden crear dos Administradores. Después crea el Usuario con `Role::Admin` y lo autentica con `auth.login(&user)`.
+
+### Inicio de sesión (HU-03)
+
+- Usa `auth.validate(email, password)` + `auth.login(&user).remember(remember)`, no `auth.attempt`, cuyo mensaje fijo está en inglés. Las credenciales erróneas producen `invalid!(email => "Las credenciales no son válidas")`.
+- Bloqueo: la clave `login:{email en minúsculas}` (solo el email, como fija la HU, sin IP) con `Limit::per_minute(5)`. `rate_limit::check` va antes de validar, `hit` al fallar y `clear` al acertar. `TooManyAttempts` se convierte en un error del campo email con los segundos de `retry_after()`, no en la página 429. Se asume que cualquiera puede bloquear durante 1 minuto el email de un compañero; así lo fija la HU.
+- Tras el login: `Redirect::intended(home::show, ())`.
+
+### Cierre de sesión (HU-04)
+
+- `auth.logout()` renueva el token de «Recordarme», lo que invalida esas cookies en todos los navegadores del Usuario. Solo invalida la sesión actual. Esto cumple HU-04 (2, 4) tal cual. Después redirige a `session::create`.
+
+### Creación de cuentas (HU-02)
+
+- El input `StoreUser` lleva `#[validate(authorize(UserPolicy::create))]` y `users::create` autoriza con la misma policy: un Empleado recibe 403.
+- `store` genera la contraseña, crea el Usuario (`create!` hashea el `PasswordHash`) y redirige a `users::create` con un único `inertia::flash("account", {name, email, role, password, login_url})`. `login_url` es la URL absoluta de `/login` construida con la URL de la aplicación. La contraseña en claro no se guarda en ningún sitio: solo viaja en ese flash, que no reaparece al recargar ni con el botón «atrás».
+- Página `Users/Create`: cuando hay flash `account`, muestra un resumen modal en primer plano:
+  - Contraseña oculta por defecto, con un control para mostrarla u ocultarla (HU-02 (6)).
+  - «Copiar», que pone en el portapapeles el resumen completo con la contraseña en claro, mediante `navigator.clipboard.writeText` (HU-02 (7)).
+  - Un único botón de confirmación que lo cierra y descarta la contraseña del estado del cliente (HU-02 (8, 10)). No se cierra con Escape ni haciendo clic fuera.
+  - Mientras está abierto (HU-02 (11)):
+    - un listener `beforeunload` muestra el aviso nativo al recargar o cerrar la pestaña;
+    - un listener `inertia:before` cancela cualquier visita Inertia;
+    - como el botón «atrás» llega por `popstate`, que no se puede cancelar, al abrir el modal se añade una entrada extra al historial; en `popstate` se vuelve a añadir y se pide confirmación, y si el Administrador acepta, se sale.
+
+### Cambio de contraseña (HU-05)
+
+- Input con `current_password`, `password` (regla global + `confirmed`) y `password_confirmation`. La contraseña actual se comprueba con `auth.check_password` y, si falla, se responde con `invalid!(current_password => "…")`.
+- `auth.update_password(&new)` cierra las demás sesiones, que con el driver `database` se borran, e invalida los «Recordarme» de otros dispositivos. La sesión actual sigue con un ID nuevo. Esto cumple HU-05 (5, 7). Después redirige con un mensaje de estado.
+
+### Props compartidas y layout
+
+- `HandleInertiaRequests::share` añade `auth.user` (`name`, `email`, `role`, o `null`).
+- Layout común `AppLayout` para las páginas autenticadas. La cabecera muestra el nombre del Usuario, «Cambiar contraseña», «Cerrar sesión» (`DELETE /logout`) y, solo si `role === "admin"`, «Crear cuenta». Esto cubre HU-02 (9), HU-04 (3) y HU-05 (6). Las páginas de invitado (`Auth/Login`, `Auth/Register`) usan un layout mínimo.
+- Páginas: `Auth/Register`, `Auth/Login` (con «Recordarme»), `Home` (provisional: solo el layout y un saludo), `Users/Create`, `Password/Edit`. Toda la interfaz en español.
+
+## Testing Decisions
+
+- **Seam única:** feature tests HTTP con `#[laravel::test]`: `app.get/post/put/delete`, `acting_as`, `assert_redirect_to_route`, `assert_authenticated(_as)`, `assert_guest`, `assert_forbidden`, `assert_redirect_back_with_errors`, `assert_inertia().flash(..)`. Precedente: el test existente de la página de bienvenida, que se sustituye por los de `home`.
+- Se prueba solo el comportamiento externo: códigos, redirecciones, estado de autenticación, errores por campo y el flash. Nunca la estructura interna.
+- Un archivo de tests por recurso (registro, sesión, Usuarios, contraseña, home). Cada test cita en su nombre o agrupación el criterio que prueba. Casos clave:
+  - HU-01: formulario visible sin Usuarios; Administrador creado y autenticado; GET y POST redirigen al login si ya hay Usuarios; reglas de contraseña y confirmación.
+  - HU-02: un Empleado recibe 403 en GET y POST; email duplicado rechazado, también con distinta capitalización; el flash `account` lleva una contraseña de 16 caracteres que cumple la regla y que permite iniciar sesión; el rol se guarda; el `login_url` es absoluto.
+  - HU-03:
+    - un invitado es redirigido al login desde `/`, `/users/create` y `/password/edit`;
+    - el login vuelve a la URL pedida o a `/`;
+    - el mensaje de credenciales es el de la HU;
+    - el 6.º intento con el mismo email se rechaza con el tiempo restante, incluso con la contraseña correcta, y el bloqueo es independiente para otro email;
+    - «Recordarme» emite la cookie;
+    - un Usuario autenticado que abre el login va a `/`.
+  - HU-04: tras el logout el Usuario es invitado; la cookie de «Recordarme» anterior ya no autentica (con `with_cookies_from`).
+  - HU-05: con la contraseña actual errónea no cambia nada; con la nueva solo inicia sesión la contraseña nueva; la regla se aplica.
+- La carrera de HU-01 (6) no se prueba automáticamente; el bloqueo de tabla es la garantía.
+- **Verificación manual en el navegador** (sin runner JS en el repo), antes de cerrar el trabajo:
+  - [ ] HU-02 (6): la contraseña aparece oculta y se puede mostrar y ocultar.
+  - [ ] HU-02 (7): «Copiar» pone en el portapapeles el resumen con la contraseña en claro.
+  - [ ] HU-02 (8, 10): solo el botón de confirmación cierra el resumen; Escape y el clic fuera no lo cierran; los enlaces de la cabecera no navegan mientras está abierto; tras confirmar, la contraseña ya no se ve.
+  - [ ] HU-02 (11): recargar, cerrar la pestaña y el botón «atrás» avisan antes de perder la contraseña; tras aceptar, ya no se ve.
+  - [ ] HU-02 (9), HU-04 (3), HU-05 (6): la cabecera muestra las opciones correctas a un Administrador y a un Empleado.
+- Comprobaciones locales al terminar: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run types:check`, `npm run check`, `npm run build` y que la app arranque.
+
+## Out of Scope
+
+- Infraestructura de tests de frontend (Vitest, Playwright).
+- Autenticación de la API (`routes/api.rs`) y de los canales de broadcasting.
+- Cambiar el driver de sesión o de caché (`database` en ambos).
+- Diseño visual elaborado: Tailwind sencillo, sin librería de componentes.
+
+## Further Notes
+
+- `GLOSSARY.md` recoge Usuario, Rol, Administrador y Empleado. No hay ADRs: ninguna decisión es difícil de revertir.
+- El texto exacto del mensaje de bloqueo y de los errores de validación es un supuesto menor (la HU fija solo «Las credenciales no son válidas»).
