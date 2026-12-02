@@ -1,0 +1,12 @@
+import { Head } from '@inertiajs/react';
+
+export default function Home() {
+    return (
+        <>
+            <Head title="Inicio" />
+            <main className="mx-auto max-w-5xl px-6 py-10">
+                <h1 className="text-2xl font-semibold">Inicio</h1>
+            </main>
+        </>
+    );
+}

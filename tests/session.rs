@@ -1,0 +1,135 @@
+use app::models::User;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+const PASSWORD: &str = "Secreta#2026";
+
+async fn user() -> laravel::Result<User> {
+    create!(User::factory() { email: "ana@hedwig.test", password: PASSWORD }).await
+}
+
+#[laravel::test]
+async fn a_guest_sees_the_login_page(app: Application) {
+    app.get("/login").await.assert_inertia().component("Auth/Login");
+}
+
+#[laravel::test]
+async fn hu_03_2_valid_credentials_lead_to_the_home(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+
+    app.post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_2_the_email_is_not_case_sensitive(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+
+    app.post("/login")
+        .form([("email", "Ana@Hedwig.TEST"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_2_valid_credentials_lead_back_to_the_requested_page(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    let requested = app.get("/?seccion=mensajes").await;
+
+    app.post("/login")
+        .with_cookies_from(&requested)
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_to("/?seccion=mensajes")
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_3_a_wrong_password_gets_the_generic_message(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "ana@hedwig.test"), ("password", "Incorrecta#1")])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_invalid_messages(&[("email", "Las credenciales no son válidas")])
+        .assert_valid(&["password"])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_3_an_unknown_email_gets_the_same_generic_message(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "nadie@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_invalid_messages(&[("email", "Las credenciales no son válidas")])
+        .assert_valid(&["password"])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_5_remember_me_keeps_the_user_signed_in_across_browser_restarts(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    let response = app
+        .post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD), ("remember", "on")])
+        .await;
+    let remember = response.cookie("remember_web").expect("the remember cookie is issued");
+
+    app.get("/").cookie("remember_web", remember).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_5_without_remember_me_no_remember_cookie_is_issued(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    app.post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_cookie_missing("remember_web");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_6_a_signed_in_user_opening_the_login_goes_to_the_home(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+
+    app.get("/login").acting_as(&user).await.assert_redirect_to("/");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_5_remember_me_is_accepted_as_the_login_form_sends_it(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    app.post("/login")
+        .json(json!({ "email": "ana@hedwig.test", "password": PASSWORD, "remember": "on" }))
+        .await
+        .assert_cookie_present("remember_web");
+
+    Ok(())
+}
