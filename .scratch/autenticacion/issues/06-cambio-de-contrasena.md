@@ -6,7 +6,7 @@
 
 **Blocked by:** 02 (Inicio de sesión y páginas protegidas)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Página y handlers de contraseña; contraseña actual comprobada con `auth.check_password`, nueva con la regla global y confirmación, cambio con `auth.update_password`
 - [ ] Enlace «Cambiar contraseña» en la cabecera de `AppLayout`; mensajes en español

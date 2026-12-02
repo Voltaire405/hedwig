@@ -6,7 +6,7 @@
 
 **Blocked by:** 07 (Creación de cuentas con resumen de un solo uso)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] El modal no se cierra con Escape ni con clic fuera; solo con el botón de confirmación
 - [ ] Mientras está abierto: `beforeunload` avisa al recargar o cerrar; `inertia:before` cancela visitas; una entrada extra en el historial intercepta el botón «atrás» y pide confirmación

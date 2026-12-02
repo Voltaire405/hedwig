@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Migración inicial de `users` editada: columna `role` restringida a `admin`/`employee`, sin `email_verified_at`; `migrate:fresh` la aplica
 - [ ] Enum `Role` (`Admin`, `Employee`) en el modelo `User`; factory con Empleado por defecto y estado `admin()`; sin estado `unverified()`

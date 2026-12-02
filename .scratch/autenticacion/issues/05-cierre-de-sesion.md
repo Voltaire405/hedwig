@@ -6,7 +6,7 @@
 
 **Blocked by:** 02 (Inicio de sesión y páginas protegidas)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Ruta `DELETE /logout` con `auth.logout()` y botón «Cerrar sesión» en la cabecera de `AppLayout`
 - [ ] Feature tests: tras el logout el Usuario es invitado y la cookie de «Recordarme» anterior ya no autentica

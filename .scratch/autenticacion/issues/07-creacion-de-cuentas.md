@@ -6,7 +6,7 @@
 
 **Blocked by:** 02 (Inicio de sesión y páginas protegidas)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] `UserPolicy::create` (solo Administrador) aplicada en el input y en la página; Empleado recibe 403
 - [ ] Contraseña generada de 16 caracteres que cumple la regla global; la contraseña en claro solo viaja en el flash `account` con nombre, email, rol, contraseña y URL absoluta de login

@@ -1,6 +1,6 @@
 # Spec: Autenticación
 
-Status: ready-for-agent
+Status: resolved
 Branch: main (sin rama de integración: el Responsable decidió trabajar sobre `main` porque nada está en producción)
 
 ## Problem Statement

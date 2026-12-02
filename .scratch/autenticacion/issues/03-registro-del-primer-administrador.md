@@ -6,7 +6,7 @@
 
 **Blocked by:** 02 (Inicio de sesión y páginas protegidas)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Página y handlers de registro con mensajes de validación en español y la regla global de contraseña
 - [ ] Comprobación «no hay Usuarios» e inserción en una transacción con la tabla `users` bloqueada en modo exclusivo

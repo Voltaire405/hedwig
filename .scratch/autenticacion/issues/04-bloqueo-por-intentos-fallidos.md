@@ -6,7 +6,7 @@
 
 **Blocked by:** 02 (Inicio de sesión y páginas protegidas)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Límite de 5 por minuto con clave por email en minúsculas (sin IP); se limpia al acertar
 - [ ] El exceso se muestra como error del campo email con los segundos restantes, no como página 429

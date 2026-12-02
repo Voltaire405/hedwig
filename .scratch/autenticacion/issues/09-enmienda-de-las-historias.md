@@ -6,7 +6,7 @@
 
 **Blocked by:** 01-08 (todos resueltos)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Contraseña de 8 a 64 caracteres en registro y cambio de contraseña (sustituye el mensaje de 72 bytes donde aplique); el inicio de sesión sigue tratando cualquier contraseña inválida como credenciales no válidas
 - [ ] Sin Usuarios, cualquier página (incluido el inicio de sesión) lleva al registro
