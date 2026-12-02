@@ -23,6 +23,9 @@ export default function AppLayout({ title, children }: Props) {
                                     Crear cuenta
                                 </Link>
                             )}
+                            <Link href="/password/edit" className="text-zinc-600 hover:text-zinc-900">
+                                Cambiar contraseña
+                            </Link>
                             <Link
                                 href="/logout"
                                 method="delete"

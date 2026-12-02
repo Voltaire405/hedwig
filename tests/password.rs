@@ -1,0 +1,218 @@
+use app::models::User;
+use laravel::model::create;
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
+
+const PASSWORD: &str = "Secreta#2026";
+
+async fn user() -> laravel::Result<User> {
+    create!(User::factory() { email: "ana@hedwig.test", password: PASSWORD }).await
+}
+
+#[laravel::test]
+async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) {
+    app.get("/password/edit").await.assert_redirect_to("/login");
+}
+
+#[laravel::test]
+async fn hu_03_1_a_guest_cannot_change_a_password(app: Application) {
+    app.put("/password")
+        .form([
+            ("current_password", PASSWORD),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", NEW_PASSWORD),
+        ])
+        .await
+        .assert_redirect_to("/login");
+}
+
+#[laravel::test]
+async fn hu_05_2_a_user_sees_the_change_password_page(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+
+    app.get("/password/edit")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Password/Edit");
+
+    Ok(())
+}
+
+const NEW_PASSWORD: &str = "Nueva#Clave2027";
+
+async fn log_in(app: &Application, password: &str) -> TestResponse {
+    app.post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", password)])
+        .await
+}
+
+#[laravel::test]
+async fn hu_05_3_a_wrong_current_password_changes_nothing(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    let session = log_in(&app, PASSWORD).await;
+
+    app.put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", "Incorrecta#1"),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", NEW_PASSWORD),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["current_password"])
+        .assert_invalid_messages(&[("current_password", "La contraseña actual no es correcta")]);
+
+    log_in(&app, NEW_PASSWORD).await.assert_guest();
+    log_in(&app, PASSWORD).await.assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_2_the_current_and_new_passwords_are_required(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let session = log_in(&app, PASSWORD).await;
+
+    app.put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", ""),
+            ("password", ""),
+            ("password_confirmation", ""),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["current_password", "password"])
+        .assert_invalid_messages(&[
+            ("current_password", "Introduce tu contraseña actual."),
+            ("password", "Introduce la nueva contraseña."),
+        ]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_4_the_new_password_must_follow_the_password_rule(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    let session = log_in(&app, PASSWORD).await;
+
+    app.put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", PASSWORD),
+            ("password", "sinreglas"),
+            ("password_confirmation", "sinreglas"),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["password"])
+        .assert_invalid_messages(&[(
+            "password",
+            "La nueva contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos.",
+        )]);
+
+    log_in(&app, "sinreglas").await.assert_guest();
+    log_in(&app, PASSWORD).await.assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_4_the_confirmation_must_match_the_new_password(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    let session = log_in(&app, PASSWORD).await;
+
+    app.put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", PASSWORD),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", "Otra#Clave2027"),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["password"])
+        .assert_invalid_messages(&[("password", "La confirmación no coincide con la nueva contraseña.")]);
+
+    log_in(&app, NEW_PASSWORD).await.assert_guest();
+    log_in(&app, PASSWORD).await.assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+async fn change_password(app: &Application, session: &TestResponse) -> TestResponse {
+    app.put("/password")
+        .with_cookies_from(session)
+        .form([
+            ("current_password", PASSWORD),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", NEW_PASSWORD),
+        ])
+        .await
+}
+
+#[laravel::test]
+async fn hu_05_5_after_the_change_only_the_new_password_logs_in(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    let session = log_in(&app, PASSWORD).await;
+
+    change_password(&app, &session)
+        .await
+        .assert_redirect_to("/password/edit")
+        .assert_authenticated_as(&user);
+
+    log_in(&app, PASSWORD).await.assert_guest();
+    log_in(&app, NEW_PASSWORD).await.assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_5_the_user_is_told_the_password_changed(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let session = log_in(&app, PASSWORD).await;
+    let changed = change_password(&app, &session).await;
+
+    app.get("/password/edit")
+        .with_cookies_from(&changed)
+        .await
+        .assert_inertia()
+        .flash("status", "Tu contraseña se ha cambiado.");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_7_other_devices_are_logged_out_and_the_current_one_stays(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+    let other_device = app
+        .post("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD), ("remember", "on")])
+        .await;
+    let remember = other_device
+        .cookie("remember_web")
+        .expect("the remember cookie is issued");
+    let this_device = log_in(&app, PASSWORD).await;
+
+    app.get("/").with_cookies_from(&other_device).await.assert_ok();
+
+    let changed = change_password(&app, &this_device).await;
+
+    app.get("/")
+        .with_cookies_from(&other_device)
+        .await
+        .assert_redirect_to("/login");
+    app.get("/")
+        .cookie("remember_web", remember)
+        .await
+        .assert_redirect_to("/login");
+    app.get("/")
+        .with_cookies_from(&changed)
+        .await
+        .assert_ok()
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}
