@@ -1,5 +1,5 @@
 import { Form, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
 import type { Role } from '@/types';
@@ -20,6 +20,8 @@ const roleNames: Record<Role, string> = {
 const input = 'w-full rounded-md border border-zinc-300 px-3 py-2 focus:border-zinc-500 focus:outline-none';
 const button = 'rounded-md bg-zinc-900 px-4 py-2 font-medium text-white hover:bg-zinc-700 disabled:opacity-50';
 const secondaryButton = 'rounded-md border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100';
+
+const leaveWarning = 'Si sales, la contraseña se perderá y no podrá volver a verse. ¿Salir de todos modos?';
 
 function isAccount(value: unknown): value is Account {
     return typeof value === 'object' && value !== null && 'password' in value;
@@ -94,6 +96,8 @@ function AccountSummary({ account, onConfirm }: { account: Account; onConfirm: (
     const [passwordVisible, setPasswordVisible] = useState(false);
     const [copied, setCopied] = useState(false);
 
+    useEffect(() => guardUntilConfirmed(onConfirm), [onConfirm]);
+
     async function copy() {
         await navigator.clipboard.writeText(summaryText(account));
         setCopied(true);
@@ -147,4 +151,65 @@ function AccountSummary({ account, onConfirm }: { account: Account; onConfirm: (
             </div>
         </div>
     );
+}
+
+function guardUntilConfirmed(discard: () => void) {
+    const summaryState: unknown = window.history.state;
+    const summaryUrl = window.location.href;
+    const listeners = new AbortController();
+    const stopBlockingVisits = router.on('before', (event) => event.preventDefault());
+    let guarding = true;
+    let guardsOwnEntry = true;
+
+    function stopGuarding() {
+        guarding = false;
+        listeners.abort();
+        stopBlockingVisits();
+    }
+
+    function pushSummaryEntry() {
+        window.history.pushState(summaryState, '', summaryUrl);
+    }
+
+    // popstate cannot be cancelled, so the summary sits on an extra history entry that is pushed
+    // again when the Administrador stays.
+    function confirmLeaving(event: Event) {
+        const landedOnOwnEntry = window.location.href === summaryUrl;
+
+        if (!window.confirm(leaveWarning)) {
+            event.preventDefault();
+            guardsOwnEntry = landedOnOwnEntry;
+            pushSummaryEntry();
+            return;
+        }
+
+        stopGuarding();
+        discard();
+
+        if (landedOnOwnEntry) {
+            window.history.back();
+        }
+    }
+
+    // The browser may keep the page in its back-forward cache after the Administrador accepts
+    // leaving, and going back would then show the password again.
+    function discardOnUnload() {
+        stopGuarding();
+        discard();
+    }
+
+    pushSummaryEntry();
+    window.addEventListener('beforeunload', (event) => event.preventDefault(), { signal: listeners.signal });
+    window.addEventListener('pagehide', discardOnUnload, { signal: listeners.signal });
+    document.addEventListener('hedwig:popstate', confirmLeaving, { signal: listeners.signal });
+
+    return () => {
+        if (guarding) {
+            stopGuarding();
+
+            if (guardsOwnEntry) {
+                window.history.back();
+            }
+        }
+    };
 }

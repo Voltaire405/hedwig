@@ -1,6 +1,17 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
+// Registered before createInertiaApp so it runs ahead of Inertia's own popstate listener, which
+// would otherwise swap the page before a guard could keep it. A page vetoes the swap by
+// preventing `hedwig:popstate`.
+if (typeof window !== 'undefined') {
+    window.addEventListener('popstate', (event) => {
+        if (!document.dispatchEvent(new Event('hedwig:popstate', { cancelable: true }))) {
+            event.stopImmediatePropagation();
+        }
+    });
+}
+
 void createInertiaApp({
     serverHead: true,
     progress: {
