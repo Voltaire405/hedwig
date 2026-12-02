@@ -446,3 +446,21 @@ async fn hu_03_4_simultaneous_failures_check_at_most_five_passwords(app: Applica
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_03_2_a_missing_address_requested_meanwhile_does_not_replace_the_requested_page(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = user().await?;
+    let requested = app.get("/password/edit").await;
+    let missing = app.get("/apple-touch-icon.png").with_cookies_from(&requested).await;
+
+    app.post("/login")
+        .with_cookies_from(&missing)
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_to("/password/edit")
+        .assert_authenticated_as(&user);
+
+    Ok(())
+}

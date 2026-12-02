@@ -1,8 +1,9 @@
-use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::auth::{Auth, Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{home, password, registration, session, users};
 use crate::http::middleware::{redirect_if_users_exist, redirect_to_registration_without_users};
+use crate::models::User;
 
 pub fn routes(route: &mut Router) {
     route.middleware(redirect_if_users_exist).group(|route| {
@@ -25,6 +26,14 @@ pub fn routes(route: &mut Router) {
             route.post("/users", users::store);
         });
 
-        route.fallback(async || laravel::abort(404));
+        // Not behind `Authenticate`: it would remember the missing address as the page to return
+        // to after logging in, so a stray request, such as for an icon, would replace the page the
+        // guest asked for.
+        route.fallback(async |auth: Auth<User>| -> laravel::Result<Redirect> {
+            match auth.user().await? {
+                Some(_) => Err(laravel::abort(404)),
+                None => Ok(redirect!(session::create)),
+            }
+        });
     });
 }
