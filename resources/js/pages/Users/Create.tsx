@@ -134,13 +134,16 @@ function guardUntilConfirmed(discard: () => void) {
     const summaryUrl = window.location.href;
     const listeners = new AbortController();
     const stopBlockingVisits = router.on('before', (event) => event.preventDefault());
-    let guarding = true;
     let guardsOwnEntry = true;
 
     function stopGuarding() {
-        guarding = false;
         listeners.abort();
         stopBlockingVisits();
+    }
+
+    function leave() {
+        stopGuarding();
+        discard();
     }
 
     function pushSummaryEntry() {
@@ -159,33 +162,29 @@ function guardUntilConfirmed(discard: () => void) {
             return;
         }
 
-        stopGuarding();
-        discard();
+        leave();
 
         if (landedOnOwnEntry) {
             window.history.back();
         }
     }
 
-    // The browser may keep the page in its back-forward cache after the Administrador accepts
-    // leaving, and going back would then show the password again.
-    function discardOnUnload() {
-        stopGuarding();
-        discard();
-    }
-
     pushSummaryEntry();
     window.addEventListener('beforeunload', (event) => event.preventDefault(), { signal: listeners.signal });
-    window.addEventListener('pagehide', discardOnUnload, { signal: listeners.signal });
+    // The browser may keep the page in its back-forward cache after the Administrador accepts
+    // leaving, and going back would then show the password again.
+    window.addEventListener('pagehide', leave, { signal: listeners.signal });
     document.addEventListener('hedwig:popstate', confirmLeaving, { signal: listeners.signal });
 
     return () => {
-        if (guarding) {
-            stopGuarding();
+        if (listeners.signal.aborted) {
+            return;
+        }
 
-            if (guardsOwnEntry) {
-                window.history.back();
-            }
+        stopGuarding();
+
+        if (guardsOwnEntry) {
+            window.history.back();
         }
     };
 }
