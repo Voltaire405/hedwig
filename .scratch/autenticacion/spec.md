@@ -56,7 +56,7 @@ Autenticación por sesión con el guard que ya configura la aplicación (`Users<
 ### Inicio de sesión (HU-03)
 
 - Usa `auth.validate(email, password)` + `auth.login(&user).remember(remember)`, no `auth.attempt`, cuyo mensaje fijo está en inglés. Las credenciales erróneas producen `invalid!(email => "Las credenciales no son válidas")`.
-- Bloqueo: la clave `login:{email en minúsculas}` (solo el email, como fija la HU, sin IP) con `Limit::per_minute(5)`. `rate_limit::check` va antes de validar, `hit` al fallar y `clear` al acertar. `TooManyAttempts` se convierte en un error del campo email con los segundos de `retry_after()`, no en la página 429. Se asume que cualquiera puede bloquear durante 1 minuto el email de un compañero; así lo fija la HU.
+- Bloqueo: la clave `login:{email en minúsculas}` (solo el email, como fija la HU, sin IP) con `Limit::per_minute(5)`. `rate_limit::check` va antes de validar, `hit` al fallar y `clear` al acertar. `TooManyAttempts` se convierte en un error del campo email con los segundos de `retry_after()`, no en la página 429. Los intentos de un mismo email se serializan con un `cache::lock` por email (espera hasta 5 s; si no lo obtiene, error del campo email en español), para que intentos simultáneos no pasen todos la comprobación antes de que se cuente ningún fallo. Se asume que cualquiera puede bloquear durante 1 minuto el email de un compañero; así lo fija la HU.
 - Tras el login: `Redirect::intended(home::show, ())`.
 
 ### Cierre de sesión (HU-04)

@@ -1,9 +1,11 @@
 use laravel::auth::Auth;
+use laravel::cache::{self, LockTimeout};
 use laravel::hash::{MAX_PASSWORD_BYTES, Password};
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit, TooManyAttempts};
 use laravel::validation::invalid;
+use sha2::{Digest, Sha256};
 
 use crate::http::handlers::home;
 use crate::models::User;
@@ -30,6 +32,25 @@ pub async fn create() -> Page {
 }
 
 pub async fn store(auth: Auth<User>, Valid(login): Valid<Login>) -> laravel::Result<Redirect> {
+    // Without it, simultaneous attempts all pass the lockout check before any failure is counted,
+    // so far more than five passwords could be tried. The email is hashed because the database
+    // store keeps lock names in a 255-character column.
+    let email = hex::encode(Sha256::digest(&login.email));
+    let one_attempt_at_a_time = cache::lock(&format!("login-attempt:{email}"), 10.seconds())?;
+
+    match one_attempt_at_a_time
+        .block(5.seconds())
+        .get(async || attempt(&auth, &login).await)
+        .await
+    {
+        Err(error) if error.is::<LockTimeout>() => {
+            invalid!(email => "Hay otro intento en curso. Vuelve a intentarlo en unos segundos.")
+        }
+        result => result,
+    }
+}
+
+async fn attempt(auth: &Auth<User>, login: &Login) -> laravel::Result<Redirect> {
     let failed_attempts = format!("login:{}", login.email);
     let lockout = format!("login-lockout:{}", login.email);
 
@@ -37,7 +58,7 @@ pub async fn store(auth: Auth<User>, Valid(login): Valid<Login>) -> laravel::Res
         invalid!(email => format!("Demasiados intentos. Vuelve a intentarlo en {}.", seconds(&locked)));
     }
 
-    let Some(user) = authenticate(&auth, &login).await? else {
+    let Some(user) = authenticate(auth, login).await? else {
         record_failed_attempt(&failed_attempts, &lockout).await?;
         invalid!(email => "Las credenciales no son válidas");
     };

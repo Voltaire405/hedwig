@@ -395,3 +395,46 @@ async fn hu_03_4_after_the_lockout_the_email_gets_five_attempts_again(app: Appli
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_03_4_simultaneous_failures_check_at_most_five_passwords(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let attempt = || {
+        app.post("/login")
+            .from("/login")
+            .form([("email", "ana@hedwig.test"), ("password", "Incorrecta#1")])
+    };
+
+    let responses = tokio::join!(
+        attempt(),
+        attempt(),
+        attempt(),
+        attempt(),
+        attempt(),
+        attempt(),
+        attempt(),
+        attempt()
+    );
+    let responses = [
+        responses.0,
+        responses.1,
+        responses.2,
+        responses.3,
+        responses.4,
+        responses.5,
+        responses.6,
+        responses.7,
+    ];
+
+    let checked = responses
+        .iter()
+        .filter(|response| {
+            response
+                .error()
+                .is_some_and(|error| error.to_string() == "Las credenciales no son válidas")
+        })
+        .count();
+    assert!(checked <= 5, "{checked} passwords were checked");
+
+    Ok(())
+}
