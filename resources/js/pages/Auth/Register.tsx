@@ -43,7 +43,7 @@ export default function Register() {
                             type="password"
                             autoComplete="new-password"
                             required
-                            hint="Al menos 8 caracteres, con mayúsculas, minúsculas, números y símbolos."
+                            hint="Entre 8 y 64 caracteres (menos con tildes, eñes o emojis), con mayúsculas, minúsculas, números y símbolos."
                             error={errors.password}
                         />
 
