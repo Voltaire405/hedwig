@@ -1,3 +1,4 @@
 pub mod home;
 pub mod password;
+pub mod registration;
 pub mod session;

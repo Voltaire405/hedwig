@@ -1,0 +1,192 @@
+use app::models::User;
+use laravel::testing::prelude::*;
+
+#[laravel::test]
+async fn hu_01_1_without_users_the_registration_form_is_shown(app: Application) {
+    app.get("/register").await.assert_inertia().component("Auth/Register");
+}
+
+const PASSWORD: &str = "Secreta#2026";
+
+fn valid_form() -> [(&'static str, &'static str); 4] {
+    [
+        ("name", "Ana Pérez"),
+        ("email", "ana@hedwig.test"),
+        ("password", PASSWORD),
+        ("password_confirmation", PASSWORD),
+    ]
+}
+
+#[laravel::test]
+async fn hu_01_5_a_valid_form_creates_an_administrator_and_signs_them_in(app: Application) {
+    let registered = app.post("/register").form(valid_form()).await;
+
+    registered.assert_redirect_to("/").assert_authenticated();
+
+    app.get("/")
+        .with_cookies_from(&registered)
+        .await
+        .assert_inertia()
+        .scope("auth.user", |shared| {
+            shared
+                .equals("name", "Ana Pérez")
+                .equals("email", "ana@hedwig.test")
+                .equals("role", "admin")
+        });
+}
+
+#[laravel::test]
+async fn hu_01_6_with_a_user_the_registration_page_leads_to_the_login(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+
+    app.get("/register").await.assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_01_6_with_a_user_a_valid_form_creates_no_account_and_leads_to_the_login(
+    app: Application,
+) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+
+    app.post("/register")
+        .form(valid_form())
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_01_6_with_a_user_an_invalid_form_also_leads_to_the_login(app: Application) -> laravel::Result<()> {
+    User::factory().admin().create().await?;
+
+    app.post("/register")
+        .from("/register")
+        .form([("email", "no-es-un-email")])
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_01_2_name_email_and_password_are_required(app: Application) {
+    app.post("/register")
+        .from("/register")
+        .form([
+            ("name", ""),
+            ("email", ""),
+            ("password", ""),
+            ("password_confirmation", ""),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["name", "email", "password"])
+        .assert_invalid_messages(&[
+            ("name", "Introduce tu nombre."),
+            ("email", "Introduce tu email."),
+            ("password", "Introduce una contraseña."),
+        ])
+        .assert_guest();
+}
+
+#[laravel::test]
+async fn hu_01_2_the_password_confirmation_is_required(app: Application) {
+    app.post("/register")
+        .from("/register")
+        .form([
+            ("name", "Ana Pérez"),
+            ("email", "ana@hedwig.test"),
+            ("password", PASSWORD),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["password"])
+        .assert_invalid_messages(&[("password", "La confirmación de la contraseña no coincide.")])
+        .assert_guest();
+}
+
+#[laravel::test]
+async fn hu_01_3_the_email_must_have_a_valid_format(app: Application) {
+    app.post("/register")
+        .from("/register")
+        .form([
+            ("name", "Ana Pérez"),
+            ("email", "ana.hedwig.test"),
+            ("password", PASSWORD),
+            ("password_confirmation", PASSWORD),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_invalid_messages(&[("email", "Introduce un email válido.")])
+        .assert_valid(&["name", "password"])
+        .assert_guest();
+}
+
+const WEAK_PASSWORD: &str =
+    "La contraseña debe tener al menos 8 caracteres e incluir mayúsculas, minúsculas, números y símbolos.";
+
+async fn assert_password_rejected(app: &Application, password: &str, message: &str) {
+    app.post("/register")
+        .from("/register")
+        .form([
+            ("name", "Ana Pérez"),
+            ("email", "ana@hedwig.test"),
+            ("password", password),
+            ("password_confirmation", password),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["password"])
+        .assert_invalid_messages(&[("password", message)])
+        .assert_valid(&["name", "email"])
+        .assert_guest();
+}
+
+#[laravel::test]
+async fn hu_01_4_the_password_needs_at_least_8_characters(app: Application) {
+    assert_password_rejected(&app, "Se#2026", WEAK_PASSWORD).await;
+}
+
+#[laravel::test]
+async fn hu_01_4_the_password_needs_an_uppercase_letter(app: Application) {
+    assert_password_rejected(&app, "secreta#2026", WEAK_PASSWORD).await;
+}
+
+#[laravel::test]
+async fn hu_01_4_the_password_needs_a_lowercase_letter(app: Application) {
+    assert_password_rejected(&app, "SECRETA#2026", WEAK_PASSWORD).await;
+}
+
+#[laravel::test]
+async fn hu_01_4_the_password_needs_a_number(app: Application) {
+    assert_password_rejected(&app, "Secreta#dosmil", WEAK_PASSWORD).await;
+}
+
+#[laravel::test]
+async fn hu_01_4_the_password_needs_a_symbol(app: Application) {
+    assert_password_rejected(&app, "Secreta2026", WEAK_PASSWORD).await;
+}
+
+#[laravel::test]
+async fn hu_01_4_the_confirmation_must_match(app: Application) {
+    app.post("/register")
+        .from("/register")
+        .form([
+            ("name", "Ana Pérez"),
+            ("email", "ana@hedwig.test"),
+            ("password", PASSWORD),
+            ("password_confirmation", "Secreta#2027"),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["password"])
+        .assert_invalid_messages(&[("password", "La confirmación de la contraseña no coincide.")])
+        .assert_guest();
+}
