@@ -11,6 +11,10 @@ export type Recording =
     | { status: 'recording'; elapsedMs: number }
     | { status: 'recorded'; note: VoiceNote; url: string };
 
+// `unsupported` also covers a browser or equipment that cannot record, and stays until the page mounts:
+// the server render has no browser to ask.
+export type Microphone = 'ready' | 'blocked' | 'unsupported';
+
 type Session = {
     recorder: MediaRecorder;
     stream: MediaStream;
@@ -26,8 +30,22 @@ function endClock(session: Session) {
     session.timers.forEach(clearTimeout);
 }
 
+function canRecord() {
+    return typeof MediaRecorder !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function';
+}
+
+// Dismissing the browser's prompt also rejects with NotAllowedError, but leaves the permission undecided.
+async function isDenied() {
+    try {
+        return (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state === 'denied';
+    } catch {
+        return true;
+    }
+}
+
 export function useVoiceRecorder() {
     const [recording, setRecording] = useState<Recording>({ status: 'idle' });
+    const [microphone, setMicrophone] = useState<Microphone>('unsupported');
     const session = useRef<Session | null>(null);
     const starting = useRef(false);
     const mounted = useRef(true);
@@ -61,12 +79,20 @@ export function useVoiceRecorder() {
         let stream: MediaStream;
         try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        } catch {
-            // TODO: tell the Usuario that the microphone is blocked or missing (HU-11 (8, 9)).
+        } catch (error) {
+            if (!mounted.current) {
+                return;
+            }
+            if (error instanceof DOMException && error.name === 'NotFoundError') {
+                setMicrophone('unsupported');
+            } else if (error instanceof DOMException && error.name === 'NotAllowedError' && (await isDenied())) {
+                setMicrophone('blocked');
+            }
             return;
         } finally {
             starting.current = false;
         }
+        setMicrophone('ready');
         if (!mounted.current) {
             stream.getTracks().forEach((track) => track.stop());
             return;
@@ -120,6 +146,28 @@ export function useVoiceRecorder() {
         setRecording({ status: 'idle' });
     }, []);
 
+    useEffect(() => {
+        setMicrophone(canRecord() ? 'ready' : 'unsupported');
+    }, []);
+
+    // The user can unblock the microphone from the browser's own controls, outside this page.
+    useEffect(() => {
+        if (microphone !== 'blocked') {
+            return;
+        }
+        let status: PermissionStatus | undefined;
+        const refresh = () => status?.state !== 'denied' && setMicrophone('ready');
+        void navigator.permissions
+            ?.query({ name: 'microphone' as PermissionName })
+            .then((result) => {
+                status = result;
+                status.addEventListener('change', refresh);
+            })
+            .catch(() => {});
+
+        return () => status?.removeEventListener('change', refresh);
+    }, [microphone]);
+
     // Leaving the Conversación or the Hilo throws away whatever was not sent.
     useEffect(() => {
         mounted.current = true;
@@ -133,5 +181,5 @@ export function useVoiceRecorder() {
         };
     }, [cancel]);
 
-    return { recording, start, stop, cancel, discard };
+    return { recording, microphone, start, stop, cancel, discard };
 }
