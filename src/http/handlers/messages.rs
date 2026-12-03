@@ -248,16 +248,17 @@ pub async fn deliver(
     parent: Option<&Message>,
     input: StoreMessage,
 ) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    let attachments = db::transaction(async |_| {
         // Locking first makes a simultaneous retry wait here and then find the Mensaje already stored.
-        let attachments = Attachment::query()
+        let mut attachments = Attachment::query()
             .filter(Attachment::id.is_in(&input.attachment_ids))
             .lock_for_update()
             .get()
             .await?;
-        if is_already_delivered(user, input.client_id).await? {
-            return Ok(());
+        if let Some(delivered) = find_delivered(user, input.client_id).await? {
+            return attachments_of(&delivered).await;
         }
+        attachments.sort_by_key(|attachment| input.attachment_ids.iter().position(|id| *id == attachment.id));
         check_sendable(&attachments, &input.attachment_ids, user, conversation).await?;
 
         // A savepoint, so a retry that loses the race to the unique index leaves the transaction usable.
@@ -274,18 +275,22 @@ pub async fn deliver(
         .await;
         let message = match created {
             Ok(message) => message,
-            Err(error) if db::is_unique_violation(&error) => return Ok(()),
+            Err(error) if db::is_unique_violation(&error) => {
+                return match find_delivered(user, input.client_id).await? {
+                    Some(delivered) => attachments_of(&delivered).await,
+                    None => Ok(Vec::new()),
+                };
+            }
             Err(error) => return Err(error),
         };
-        for mut attachment in attachments {
-            let position = input.attachment_ids.iter().position(|id| *id == attachment.id);
+        for (position, attachment) in attachments.iter_mut().enumerate() {
             update!(attachment {
                 message_id: Some(message.id),
-                position: position.map(|position| position as i32),
+                position: Some(position as i32),
             })
             .await?;
         }
-        Ok(())
+        Ok(attachments)
     })
     .await?;
 
@@ -295,15 +300,24 @@ pub async fn deliver(
         Some(parent) => ThreadActivity::of(parent).await?,
         None => None,
     };
-    MessageSent::new(conversation, user, input.body.as_deref(), thread)
+    MessageSent::new(conversation, user, input.body.as_deref(), &attachments, thread)
         .dispatch()
         .await
 }
 
-async fn is_already_delivered(user: &User, client_id: Uuid) -> laravel::Result<bool> {
+async fn find_delivered(user: &User, client_id: Uuid) -> laravel::Result<Option<Message>> {
     Message::query()
         .filter(Message::user_id.eq(user.id) & Message::client_id.eq(client_id))
-        .exists()
+        .first()
+        .await
+}
+
+// A retry names its Archivos again, but only those the stored Mensaje carries are safe to show.
+async fn attachments_of(message: &Message) -> laravel::Result<Vec<Attachment>> {
+    Attachment::query()
+        .filter(Attachment::message_id.eq(message.id))
+        .order_by(Attachment::position)
+        .get()
         .await
 }
 

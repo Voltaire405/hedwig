@@ -25,8 +25,13 @@ pub struct Message {
 }
 
 impl Message {
-    pub fn excerpt(body: Option<&str>) -> String {
-        body.unwrap_or_default().chars().take(EXCERPT_LENGTH).collect()
+    // What the list of Conversaciones and the browser notice show of a Mensaje. `attachments` must
+    // come ordered by position, and be empty when the Mensaje has none.
+    pub fn excerpt(body: Option<&str>, attachments: &[Attachment]) -> String {
+        match body.filter(|text| !text.is_empty()) {
+            Some(text) => text.chars().take(EXCERPT_LENGTH).collect(),
+            None => attachments_excerpt(attachments),
+        }
     }
 
     // Only a Mensaje of the Conversación itself starts a Hilo: never a Respuesta, because Hilos
@@ -59,5 +64,14 @@ impl Message {
         .statement()
         .await?;
         Ok(())
+    }
+}
+
+fn attachments_excerpt(attachments: &[Attachment]) -> String {
+    match attachments {
+        [] => String::new(),
+        [only] => only.name.clone(),
+        [first, rest @ ..] if rest.len() == 1 => format!("{} y 1 archivo más", first.name),
+        [first, rest @ ..] => format!("{} y {} archivos más", first.name, rest.len()),
     }
 }

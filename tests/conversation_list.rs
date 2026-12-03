@@ -1,4 +1,4 @@
-use app::models::{Conversation, Message, User};
+use app::models::{Attachment, Conversation, Message, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -15,6 +15,30 @@ async fn say(conversation: &Conversation, sender: &User, body: &str) -> laravel:
         body,
     })
     .await
+}
+
+async fn attach(message: &Message, names: &[&str]) -> laravel::Result<()> {
+    for (position, name) in names.iter().enumerate() {
+        create!(Attachment::factory() {
+            conversation_id: message.conversation_id,
+            user_id: message.user_id,
+            message_id: Some(message.id),
+            position: Some(position as i32),
+            name: *name,
+        })
+        .await?;
+    }
+
+    Ok(())
+}
+
+async fn assert_last_excerpt(app: &Application, viewer: &User, expected: &str) {
+    app.get("/conversations")
+        .acting_as(viewer)
+        .await
+        .assert_inertia()
+        .has_count("conversations", 1)
+        .equals("conversations.0.last_message.body", expected);
 }
 
 #[laravel::test]
@@ -203,6 +227,106 @@ async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) -> laravel::Resu
     support::admin().await?;
 
     app.get("/conversations").await.assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_15_a_last_message_with_one_file_and_no_text_shows_the_file_name(
+    app: Application,
+) -> laravel::Result<()> {
+    let ana = named("Ana").await?;
+    let luis = named("Luis").await?;
+    let conversation = Conversation::between(&ana, &luis).await?;
+    let message = create!(Message {
+        conversation_id: conversation.id,
+        user_id: luis.id
+    })
+    .await?;
+    attach(&message, &["informe.pdf"]).await?;
+
+    app.get("/conversations")
+        .acting_as(&ana)
+        .await
+        .assert_inertia()
+        .equals("conversations.0.last_message.body", "informe.pdf");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_15_with_several_files_and_no_text_the_excerpt_names_the_first_and_counts_the_rest(
+    app: Application,
+) -> laravel::Result<()> {
+    let ana = named("Ana").await?;
+    let luis = named("Luis").await?;
+    let conversation = Conversation::between(&ana, &luis).await?;
+    let message = create!(Message {
+        conversation_id: conversation.id,
+        user_id: luis.id
+    })
+    .await?;
+    attach(&message, &["informe.pdf", "anexo.xlsx", "foto.png"]).await?;
+
+    assert_last_excerpt(&app, &ana, "informe.pdf y 2 archivos más").await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_15_the_first_file_is_the_one_in_the_first_position(app: Application) -> laravel::Result<()> {
+    let ana = named("Ana").await?;
+    let luis = named("Luis").await?;
+    let conversation = Conversation::between(&ana, &luis).await?;
+    let message = create!(Message {
+        conversation_id: conversation.id,
+        user_id: luis.id
+    })
+    .await?;
+    for (position, name) in [(1, "segundo.pdf"), (0, "primero.pdf")] {
+        create!(Attachment::factory() {
+            conversation_id: conversation.id,
+            user_id: luis.id,
+            message_id: Some(message.id),
+            position: Some(position),
+            name,
+        })
+        .await?;
+    }
+
+    assert_last_excerpt(&app, &ana, "primero.pdf y 1 archivo más").await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_15_the_text_is_the_excerpt_even_when_the_message_carries_files(app: Application) -> laravel::Result<()> {
+    let ana = named("Ana").await?;
+    let luis = named("Luis").await?;
+    let conversation = Conversation::between(&ana, &luis).await?;
+    let message = say(&conversation, &luis, "Te paso el informe").await?;
+    attach(&message, &["informe.pdf", "anexo.xlsx"]).await?;
+
+    assert_last_excerpt(&app, &ana, "Te paso el informe").await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_05_15_a_reply_with_only_files_gives_its_file_name_to_the_list(app: Application) -> laravel::Result<()> {
+    let ana = named("Ana").await?;
+    let luis = named("Luis").await?;
+    let conversation = Conversation::between(&ana, &luis).await?;
+    let parent = say(&conversation, &ana, "¿Me pasas el informe?").await?;
+    let reply = create!(Message {
+        conversation_id: conversation.id,
+        user_id: luis.id,
+        parent_id: parent.id,
+    })
+    .await?;
+    attach(&reply, &["informe.pdf"]).await?;
+
+    assert_last_excerpt(&app, &ana, "informe.pdf").await;
 
     Ok(())
 }
