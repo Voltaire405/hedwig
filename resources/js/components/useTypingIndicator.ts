@@ -16,11 +16,25 @@ type Options = { conversationId: number; me: number; other: number; threadId?: n
 export function useTypingIndicator({ conversationId, me, other, threadId, lastIncomingMessageId }: Options) {
     const enabled = me !== other;
     const thread = threadId ?? null;
-    const { channel } = useEcho(`conversations.${conversationId}`);
     const [otherIsTyping, setOtherIsTyping] = useState(false);
     const stale = useRef<ReturnType<typeof setTimeout>>(undefined);
     const silence = useRef<ReturnType<typeof setTimeout>>(undefined);
     const lastSent = useRef(0);
+    const stopTypingRef = useRef<() => void>(undefined);
+
+    // Closing the Hilo or leaving mid-sentence must clear the indicator now, not when it goes stale
+    // on the other side. Keep this above useEcho: cleanups run in order, and whispering after
+    // useEcho has left the channel throws and takes the whole page down.
+    useEffect(
+        () => () => {
+            if (lastSent.current > 0) {
+                stopTypingRef.current?.();
+            }
+            clearTimeout(silence.current);
+        },
+        [],
+    );
+    const { channel } = useEcho(`conversations.${conversationId}`);
 
     useEffect(() => {
         const subscription = enabled ? channel() : null;
@@ -64,6 +78,8 @@ export function useTypingIndicator({ conversationId, me, other, threadId, lastIn
         whisper(false);
     }, [whisper]);
 
+    stopTypingRef.current = stopTyping;
+
     const onDraftChange = useCallback(
         (text: string) => {
             if (text.trim() === '') {
@@ -78,19 +94,6 @@ export function useTypingIndicator({ conversationId, me, other, threadId, lastIn
             }
         },
         [stopTyping, whisper],
-    );
-
-    // Closing the Hilo mid-sentence must clear the indicator now, not when it goes stale on the other side.
-    const stopTypingRef = useRef(stopTyping);
-    stopTypingRef.current = stopTyping;
-    useEffect(
-        () => () => {
-            if (lastSent.current > 0) {
-                stopTypingRef.current();
-            }
-            clearTimeout(silence.current);
-        },
-        [],
     );
 
     return { otherIsTyping: enabled && otherIsTyping, onDraftChange, onSend: stopTyping };
