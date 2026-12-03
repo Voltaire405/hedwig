@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 
+import Avatar from '@/components/Avatar';
 import type { Outgoing } from '@/components/useOutbox';
 
 export type Participant = { id: number; name: string; email: string };
@@ -29,7 +30,7 @@ export function MessageItem({ message, onReply, children }: Props) {
             data-message
             tabIndex={onReply ? -1 : undefined}
             onKeyDown={(event) => replyOnT(event, onReply)}
-            className="group relative flex min-w-0 flex-col rounded-md px-2 py-1 hover:bg-zinc-50 focus:outline-none focus-within:bg-zinc-100"
+            className="group relative flex min-w-0 gap-3 rounded-md px-2 py-1 hover:bg-zinc-50 focus:outline-none focus-within:bg-zinc-100"
         >
             {onReply && (
                 <div className="absolute -top-4 right-2 z-10 hidden rounded-lg border border-zinc-200 bg-white p-0.5 shadow-sm group-focus-within:flex group-hover:flex">
@@ -51,14 +52,17 @@ export function MessageItem({ message, onReply, children }: Props) {
                     </span>
                 </div>
             )}
-            <p className="text-sm">
-                <span className="font-semibold">{message.sender.name}</span>{' '}
-                <time dateTime={message.sent_at} className="text-xs text-zinc-500">
-                    {sentAt.format(new Date(message.sent_at))}
-                </time>
-            </p>
-            <p className="text-sm break-words whitespace-pre-wrap">{message.body}</p>
-            {children}
+            <Avatar name={message.sender.name} className="mt-0.5 size-9" />
+            <div className="flex min-w-0 flex-1 flex-col">
+                <p>
+                    <span className="text-base font-bold">{message.sender.name}</span>{' '}
+                    <time dateTime={message.sent_at} className="text-xs text-zinc-500">
+                        {sentAt.format(new Date(message.sent_at))}
+                    </time>
+                </p>
+                <p className="text-sm break-words whitespace-pre-wrap">{message.body}</p>
+                {children}
+            </div>
         </li>
     );
 }
@@ -73,23 +77,26 @@ export function OutgoingItem({
     onRetry: () => void;
 }) {
     return (
-        <li className="flex flex-col">
-            <p className="text-sm">
-                <span className="font-semibold">{sender}</span>{' '}
-                {message.failed ? (
-                    <span className="text-xs text-red-600">
-                        No enviado.{' '}
-                        <button type="button" onClick={onRetry} className="font-medium underline">
-                            Reintentar
-                        </button>
-                    </span>
-                ) : (
-                    <span className="text-xs text-zinc-500">Enviando…</span>
-                )}
-            </p>
-            <p className={`text-sm break-words whitespace-pre-wrap ${message.failed ? 'text-zinc-500' : ''}`}>
-                {message.body}
-            </p>
+        <li className="flex min-w-0 gap-3 px-2 py-1">
+            <Avatar name={sender} className="mt-0.5 size-9" />
+            <div className="flex min-w-0 flex-1 flex-col">
+                <p>
+                    <span className="text-base font-bold">{sender}</span>{' '}
+                    {message.failed ? (
+                        <span className="text-xs text-red-600">
+                            No enviado.{' '}
+                            <button type="button" onClick={onRetry} className="font-medium underline">
+                                Reintentar
+                            </button>
+                        </span>
+                    ) : (
+                        <span className="text-xs text-zinc-500">Enviando…</span>
+                    )}
+                </p>
+                <p className={`text-sm break-words whitespace-pre-wrap ${message.failed ? 'text-zinc-500' : ''}`}>
+                    {message.body}
+                </p>
+            </div>
         </li>
     );
 }

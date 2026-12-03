@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useRef, type ReactNode } from 'react';
 
 import Logo from '@/components/Logo';
+import Avatar from '@/components/Avatar';
 import ConversationList, { type ConversationSummary } from '@/components/ConversationList';
 import UserSearch from '@/components/UserSearch';
 import { HomeIcon, KeyIcon, LogoutIcon, MessagesIcon, SettingsIcon, UserPlusIcon } from '@/components/icons';
@@ -21,10 +22,6 @@ const adminLinks: NavLinkProps[] = [{ href: '/users/create', icon: <UserPlusIcon
 
 function useCurrentPath() {
     return usePage().url.split('?')[0];
-}
-
-function initial(text: string | undefined) {
-    return text?.trim().charAt(0).toUpperCase() ?? '?';
 }
 
 export default function AppLayout({ title, children }: Props) {
@@ -188,8 +185,6 @@ function SidebarSection({ heading, empty }: { heading: string; empty: string }) 
 const menuItem =
     'flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm hover:bg-brand-700 hover:text-white md:py-1.5';
 
-const avatar = 'flex items-center justify-center rounded-lg bg-brand-300 font-bold text-brand-950';
-
 function UserMenu() {
     const { auth } = usePage().props;
     const menu = useRef<HTMLDivElement>(null);
@@ -198,9 +193,7 @@ function UserMenu() {
     return (
         <>
             <button type="button" popoverTarget="user-menu" className={`${sectionItem} md:mt-auto`}>
-                <span aria-hidden="true" className={`${avatar} size-10 group-hover:ring-2 group-hover:ring-white/40`}>
-                    {initial(auth.user?.name)}
-                </span>
+                <Avatar name={auth.user?.name} className="size-10 group-hover:ring-2 group-hover:ring-white/40" />
                 <span className="md:sr-only">Tú</span>
             </button>
             <div
@@ -210,9 +203,7 @@ function UserMenu() {
                 className="inset-auto right-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-2 m-0 w-auto rounded-lg border border-zinc-200 bg-white p-2 text-zinc-900 shadow-xl md:right-auto md:bottom-3 md:left-20 md:w-64"
             >
                 <div className="flex items-center gap-3 px-3 py-2">
-                    <span aria-hidden="true" className={`${avatar} size-9 shrink-0`}>
-                        {initial(auth.user?.name)}
-                    </span>
+                    <Avatar name={auth.user?.name} className="size-9" />
                     <div className="min-w-0">
                         <p className="truncate font-semibold">{auth.user?.name}</p>
                         <p className="truncate text-sm text-zinc-500">{auth.user?.email}</p>
