@@ -1,32 +1,54 @@
 import { router } from '@inertiajs/react';
-import { useCallback, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 export type Outgoing = { client_id: string; body: string; failed: boolean };
 
 type Callbacks = { onRejected: (body: string, error: string) => void };
 
-export function useOutbox(conversationId: number, { onRejected }: Callbacks) {
-    const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
+// Kept outside the page so a Mensaje still pending or No enviado survives leaving its Conversación
+// and coming back; it lives as long as the tab, which is what HU-02 (6) asks for. The key carries the
+// Usuario so another one signing in on the same tab never sees it.
+const outboxes = new Map<string, Outgoing[]>();
+const listeners = new Set<() => void>();
+const empty: Outgoing[] = [];
 
-    const update = useCallback(
-        (clientId: string, change: (message: Outgoing) => Outgoing | null) =>
-            setOutgoing((current) =>
-                current.flatMap((message) => {
-                    if (message.client_id !== clientId) {
-                        return [message];
-                    }
-                    const changed = change(message);
+function subscribe(listener: () => void) {
+    listeners.add(listener);
 
-                    return changed ? [changed] : [];
-                }),
-            ),
-        [],
+    return () => listeners.delete(listener);
+}
+
+function change(key: string, update: (current: Outgoing[]) => Outgoing[]) {
+    const next = update(outboxes.get(key) ?? empty);
+    if (next.length === 0) {
+        outboxes.delete(key);
+    } else {
+        outboxes.set(key, next);
+    }
+    listeners.forEach((listener) => listener());
+}
+
+function changeMessage(key: string, clientId: string, update: (message: Outgoing) => Outgoing | null) {
+    change(key, (current) =>
+        current.flatMap((message) => {
+            if (message.client_id !== clientId) {
+                return [message];
+            }
+            const changed = update(message);
+
+            return changed ? [changed] : [];
+        }),
     );
+}
+
+export function useOutbox(userId: number, conversationId: number, { onRejected }: Callbacks) {
+    const key = `${userId}:${conversationId}`;
+    const outgoing = useSyncExternalStore(subscribe, () => outboxes.get(key) ?? empty);
 
     const deliver = useCallback(
         (message: Outgoing) => {
             const failed = () => {
-                update(message.client_id, (pending) => ({ ...pending, failed: true }));
+                changeMessage(key, message.client_id, (pending) => ({ ...pending, failed: true }));
 
                 return false;
             };
@@ -39,9 +61,9 @@ export function useOutbox(conversationId: number, { onRejected }: Callbacks) {
                     preserveState: true,
                     // A second Mensaje sent before the first one returns must not cancel it.
                     async: true,
-                    onSuccess: () => update(message.client_id, () => null),
+                    onSuccess: () => changeMessage(key, message.client_id, () => null),
                     onError: (errors) => {
-                        update(message.client_id, () => null);
+                        changeMessage(key, message.client_id, () => null);
                         onRejected(message.body, errors.body ?? 'No se pudo enviar el Mensaje.');
                     },
                     onHttpException: failed,
@@ -49,24 +71,24 @@ export function useOutbox(conversationId: number, { onRejected }: Callbacks) {
                 },
             );
         },
-        [conversationId, onRejected, update],
+        [conversationId, key, onRejected],
     );
 
     const send = useCallback(
         (body: string) => {
             const message = { client_id: crypto.randomUUID(), body, failed: false };
-            setOutgoing((current) => [...current, message]);
+            change(key, (current) => [...current, message]);
             deliver(message);
         },
-        [deliver],
+        [deliver, key],
     );
 
     const retry = useCallback(
         (message: Outgoing) => {
-            update(message.client_id, (pending) => ({ ...pending, failed: false }));
+            changeMessage(key, message.client_id, (pending) => ({ ...pending, failed: false }));
             deliver({ ...message, failed: false });
         },
-        [deliver, update],
+        [deliver, key],
     );
 
     return { outgoing, send, retry };

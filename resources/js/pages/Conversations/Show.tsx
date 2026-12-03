@@ -71,7 +71,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     const bodyField = useRef<HTMLTextAreaElement>(null);
     const [rejection, setRejection] = useState<string>();
     const [length, setLength] = useState(0);
-    const outbox = useOutbox(conversation.id, {
+    const outbox = useOutbox(conversation.viewer_id, conversation.id, {
         // A rejected Mensaje would fail again unchanged, so its text goes back to be corrected.
         onRejected: useCallback((body: string, error: string) => {
             if (bodyField.current) {
