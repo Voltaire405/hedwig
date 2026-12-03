@@ -15,7 +15,7 @@ export function VoiceRecorder({
     onSend: (note: VoiceNote) => void;
     onRecordingChange?: (recording: boolean) => void;
 }) {
-    const { recording, start, stop, cancel, discard } = useVoiceRecorder();
+    const { recording, microphone, start, stop, cancel, discard } = useVoiceRecorder();
     const isRecording = recording.status === 'recording';
 
     useEffect(() => {
@@ -82,15 +82,27 @@ export function VoiceRecorder({
         );
     }
 
+    if (microphone === 'unsupported') {
+        return null;
+    }
+
     return (
-        <button
-            type="button"
-            onClick={() => void start()}
-            aria-label="Grabar una nota de audio"
-            title="Grabar una nota de audio"
-            className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100"
-        >
-            <MicrophoneIcon />
-        </button>
+        <div className="flex items-center gap-2">
+            {microphone === 'blocked' && (
+                <span role="status" className="text-xs text-zinc-700">
+                    El micrófono de Hedwig está bloqueado. Habilítalo desde la configuración de tu navegador para este
+                    sitio.
+                </span>
+            )}
+            <button
+                type="button"
+                onClick={() => void start()}
+                aria-label="Grabar una nota de audio"
+                title="Grabar una nota de audio"
+                className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100"
+            >
+                <MicrophoneIcon />
+            </button>
+        </div>
     );
 }
