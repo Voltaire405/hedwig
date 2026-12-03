@@ -8,6 +8,28 @@ export default defineConfig({
     lint: {
         ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**', 'target/**'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    paths: [
+                        {
+                            name: '@laravel/echo-react',
+                            importNames: ['useEcho'],
+                            message:
+                                "Inertia live props already listen on the user's channel, and useEcho leaves the whole channel on unmount, silencing them. React to the same event with router.on('live', ...).",
+                        },
+                    ],
+                },
+            ],
+        },
+        overrides: [
+            {
+                // Whispers on the Conversación channel, which no live prop listens on.
+                files: ['resources/js/components/useTypingIndicator.ts'],
+                rules: { 'no-restricted-imports': 'off' },
+            },
+        ],
     },
     fmt: {
         printWidth: 120,
