@@ -13,3 +13,7 @@
 - [ ] Verificación manual en el navegador con dos sesiones: Mensaje, Respuesta, clic en el aviso y Mensajes propios
 - [ ] Comprobaciones locales en verde y la app arranca
 - [ ] Los criterios HU citados pasan
+
+## Comments
+
+- Heredado del ticket 16: verificar HU-08 (3) en lo que toca a este ticket, que tras aceptar el permiso con «Activar notificaciones» los avisos llegan desde ese momento, sin recargar.
