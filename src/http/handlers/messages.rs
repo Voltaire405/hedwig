@@ -212,7 +212,7 @@ pub async fn deliver(
         conversation_id: conversation.id,
         user_id: user.id,
         parent_id: parent.map(|parent| parent.id),
-        body: input.body,
+        body: &input.body,
         client_id: Some(input.client_id),
     })
     .await;
@@ -227,5 +227,7 @@ pub async fn deliver(
         Some(parent) => ThreadActivity::of(parent).await?,
         None => None,
     };
-    MessageSent::new(conversation, user, thread).dispatch().await
+    MessageSent::new(conversation, user, &input.body, thread)
+        .dispatch()
+        .await
 }

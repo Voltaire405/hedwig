@@ -29,6 +29,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             name => laravel::config().app.name.clone(),
             auth => json!({
                 "user": user.map(|user| json!({
+                    "id": user.id,
                     "name": user.name,
                     "email": user.email,
                     "role": user.role,

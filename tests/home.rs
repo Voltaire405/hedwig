@@ -22,6 +22,7 @@ async fn a_user_sees_the_home_with_their_name_email_and_role(app: Application) -
         .component("Home")
         .scope("auth.user", |shared| {
             shared
+                .equals("id", user.id)
                 .equals("name", &user.name)
                 .equals("email", &user.email)
                 .equals("role", "admin")

@@ -1,6 +1,7 @@
 use laravel::broadcast::{Broadcast, Channel};
 use laravel::event::Event;
 
+use crate::http::handlers::conversations;
 use crate::http::handlers::messages::ThreadActivity;
 use crate::models::{Conversation, User};
 
@@ -16,6 +17,8 @@ pub struct ExampleEvent {
 pub struct MessageSent {
     pub conversation_id: i64,
     pub sender_id: i64,
+    pub sender_name: String,
+    pub excerpt: String,
     #[event(skip)]
     pub participant_ids: Vec<i64>,
     // Carries the summary itself because Mensajes loaded by scrolling up are outside every reload.
@@ -24,10 +27,12 @@ pub struct MessageSent {
 }
 
 impl MessageSent {
-    pub fn new(conversation: &Conversation, sender: &User, thread: Option<ThreadActivity>) -> Self {
+    pub fn new(conversation: &Conversation, sender: &User, body: &str, thread: Option<ThreadActivity>) -> Self {
         Self {
             conversation_id: conversation.id,
             sender_id: sender.id,
+            sender_name: sender.name.clone(),
+            excerpt: conversations::excerpt(body),
             participant_ids: vec![conversation.first_user_id, conversation.second_user_id],
             thread,
         }
@@ -48,6 +53,8 @@ impl Broadcast for MessageSent {
         let mut payload = serde_json::json!({
             "conversation_id": self.conversation_id,
             "sender_id": self.sender_id,
+            "sender_name": self.sender_name,
+            "excerpt": self.excerpt,
         });
         if let Some(thread) = &self.thread {
             payload["thread"] = serde_json::to_value(thread)?;

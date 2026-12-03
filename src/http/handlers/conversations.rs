@@ -40,6 +40,10 @@ impl From<&User> for Participant {
     }
 }
 
+pub fn excerpt(body: &str) -> String {
+    body.chars().take(EXCERPT_LENGTH).collect()
+}
+
 async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
     let summaries = ConversationSummary::for_user(user).await?;
 
@@ -54,7 +58,7 @@ async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
                     "myself": summary.participant_id == user.id,
                 },
                 "last_message": {
-                    "body": summary.last_body.chars().take(EXCERPT_LENGTH).collect::<String>(),
+                    "body": excerpt(&summary.last_body),
                     "mine": summary.last_user_id == user.id,
                     "sent_at": summary.last_sent_at,
                 },

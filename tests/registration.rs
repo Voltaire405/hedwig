@@ -20,6 +20,7 @@ async fn hu_01_5_a_valid_form_creates_an_administrator_and_signs_them_in(app: Ap
         .assert_inertia()
         .scope("auth.user", |shared| {
             shared
+                .etc()
                 .equals("name", "Ana Pérez")
                 .equals("email", "ana@hedwig.test")
                 .equals("role", "admin")
