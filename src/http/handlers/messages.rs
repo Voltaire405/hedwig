@@ -52,7 +52,6 @@ impl MessageView {
 
 #[derive(Serialize, db::FromRow)]
 pub struct ThreadSummary {
-    #[serde(skip)]
     parent_id: i64,
     replies: i64,
     last_reply_at: Timestamp,
@@ -182,5 +181,9 @@ pub async fn deliver(
         Err(error) if db::is_unique_violation(&error) => {}
         Err(error) => return Err(error),
     }
-    MessageSent::new(conversation).dispatch().await
+    let thread = match parent {
+        Some(parent) => ThreadSummary::for_messages(std::slice::from_ref(parent)).await?.pop(),
+        None => None,
+    };
+    MessageSent::new(conversation, thread).dispatch().await
 }

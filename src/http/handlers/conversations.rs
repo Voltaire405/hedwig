@@ -119,7 +119,7 @@ pub async fn show(
             participant => Participant::from(&participant),
             messages => inertia::live(history.messages, new_message_listeners(&user)?),
             has_older => history.has_older,
-            thread => thread,
+            thread => inertia::live(thread, new_message_listeners(&user)?),
             conversations => live_list(&user).await?,
         },
     ))

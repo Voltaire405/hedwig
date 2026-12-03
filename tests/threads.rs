@@ -1,3 +1,4 @@
+use app::events::MessageSent;
 use app::models::{Conversation, Message, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -260,6 +261,67 @@ async fn hu_05_9_a_reply_is_the_last_message_of_its_conversation(app: Applicatio
         .assert_inertia()
         .equals("conversations.0.id", conversation.id)
         .equals("conversations.0.last_message.body", "Respuesta reciente");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_07_7_a_reply_notifies_both_participants_with_the_thread_summary(app: Application) -> laravel::Result<()> {
+    let broadcasts = laravel::broadcast::fake();
+    let (ana, luis, conversation) = pair().await?;
+    let message = say(&conversation, &ana, "Tema").await?;
+
+    app.post(replies_url(&conversation, &message))
+        .acting_as(&luis)
+        .form(support::message("Respuesta"))
+        .await;
+
+    broadcasts.assert_broadcasted_where::<MessageSent>(|event| {
+        let mut channels = event.channels.clone();
+        channels.sort();
+        let mut expected = vec![
+            format!("private-users.{}", ana.id),
+            format!("private-users.{}", luis.id),
+        ];
+        expected.sort();
+        channels == expected
+            && event.payload["conversation_id"] == conversation.id
+            && event.payload["thread"]["parent_id"] == message.id
+            && event.payload["thread"]["replies"] == 1
+            && event.payload["thread"]["last_reply_at"].is_string()
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_07_6_a_reply_appears_in_the_open_thread_without_reloading(app: Application) -> laravel::Result<()> {
+    let (ana, luis, conversation) = pair().await?;
+    let message = say(&conversation, &ana, "Tema").await?;
+    let page = app
+        .get(thread_url(&conversation, &message))
+        .acting_as(&ana)
+        .await
+        .assert_inertia();
+    assert!(
+        page.page().metadata.live_props["thread"]
+            .listeners
+            .iter()
+            .any(|listener| {
+                listener.channel.name == format!("users.{}", ana.id)
+                    && listener.events.iter().any(|event| event == "MessageSent")
+            })
+    );
+
+    app.post(replies_url(&conversation, &message))
+        .acting_as(&luis)
+        .form(support::message("Ya llegó"))
+        .await;
+
+    page.reload_only(&["thread"])
+        .await
+        .has_count("thread.replies", 1)
+        .equals("thread.replies.0.body", "Ya llegó");
 
     Ok(())
 }
