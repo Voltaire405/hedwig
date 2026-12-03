@@ -13,4 +13,5 @@ fi
 if echo "$staged" | grep -qE '\.(ts|tsx|css)$|^package(-lock)?\.json$|^vite\.config\.ts$'; then
     npm run --silent types:check
     npm run --silent check
+    npm run --silent test
 fi

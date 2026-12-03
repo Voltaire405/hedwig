@@ -12,6 +12,7 @@
         "ssr": "node bootstrap/ssr/app.js",
         "types:check": "tsc --noEmit",
         "check": "vp check",
+        "test": "vp test run",
         "check:fix": "vp check --fix",
         "prepare": "git config core.hooksPath .githooks || true"
     },
@@ -32,8 +33,10 @@
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
     },
     "devDependencies": {
+        "@testing-library/react": "^16.3.3",
         "@types/node": "^22.13.5",
         "concurrently": "^10.0.6",
+        "jsdom": "^31.0.1",
         "laravel-vite-plugin": "^3.2.0",
         "nodemon": "3.1.11",
         "vite-plus": "1.8.0"
