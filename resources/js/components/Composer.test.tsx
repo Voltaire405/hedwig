@@ -76,6 +76,15 @@ describe('Composer with Archivos', () => {
         expect(screen.queryByText('informe.pdf')).toBeNull();
     });
 
+    it('HU-02 (2): returns to the text field after choosing an Archivo, so Enter sends it', () => {
+        const field = renderComposer();
+        const informe = new File(['%PDF-1.7'], 'informe.pdf', { type: 'application/pdf' });
+
+        fireEvent.change(screen.getByLabelText('Adjuntar un archivo'), { target: { files: [informe] } });
+
+        expect(document.activeElement).toBe(field);
+    });
+
     it('HU-02 (2): does not send without text or Archivos', () => {
         const onSend = vi.fn();
         const field = renderComposer(onSend);

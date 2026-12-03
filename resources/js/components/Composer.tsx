@@ -145,6 +145,7 @@ export default function Composer({
                             const chosen = [...(event.currentTarget.files ?? [])];
                             setFiles((current) => [...current, ...chosen]);
                             event.currentTarget.value = '';
+                            field.current?.focus();
                         }}
                     />
                 </label>
