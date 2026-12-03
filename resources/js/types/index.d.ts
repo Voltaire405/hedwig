@@ -24,6 +24,7 @@ declare module '@inertiajs/core' {
             auth: { user: User | null };
             can: { createUser: boolean };
             notificationPrompt: boolean;
+            hasUnread: boolean;
         };
     }
 }

@@ -89,7 +89,7 @@ export default function AppLayout({ title, children }: Props) {
 }
 
 function SectionNav({ onHome, inMessages, inAdmin }: { onHome: boolean; inMessages: boolean; inAdmin: boolean }) {
-    const { name, can } = usePage().props;
+    const { name, can, hasUnread } = usePage().props;
 
     return (
         <nav
@@ -99,12 +99,13 @@ function SectionNav({ onHome, inMessages, inAdmin }: { onHome: boolean; inMessag
             <Link href="/" className="hidden rounded-lg hover:ring-2 hover:ring-white/40 md:block">
                 <AppIcon alt={name} className="size-10" />
             </Link>
-            <SectionLink href="/" icon={<HomeIcon />} label="Inicio" selected={onHome} />
+            <SectionLink href="/" icon={<HomeIcon />} label="Inicio" selected={onHome} unread={hasUnread} />
             <SectionLink
                 href="/conversations"
                 icon={<MessagesIcon />}
                 label="Mensajes directos"
                 selected={inMessages}
+                unread={hasUnread}
             />
             {can.createUser && (
                 <SectionLink
@@ -126,22 +127,31 @@ function AppIcon({ alt, className }: { alt: string; className: string }) {
 const sectionItem =
     'group flex w-16 flex-col items-center gap-1 text-center text-xs leading-tight font-medium text-brand-100 hyphens-auto';
 
-function SectionIcon({ selected, children }: { selected: boolean; children: ReactNode }) {
+function SectionIcon({ selected, unread, children }: { selected: boolean; unread?: boolean; children: ReactNode }) {
     return (
         <span
-            className={`flex size-10 items-center justify-center rounded-lg group-hover:bg-white/15 ${selected ? 'bg-white/20 text-white' : ''}`}
+            className={`relative flex size-10 items-center justify-center rounded-lg group-hover:bg-white/15 ${selected ? 'bg-white/20 text-white' : ''}`}
         >
             {children}
+            {unread && (
+                <span
+                    role="img"
+                    aria-label="Mensajes sin leer"
+                    className="absolute top-1 right-1 size-2.5 rounded-full bg-red-600 ring-2 ring-brand-950"
+                />
+            )}
         </span>
     );
 }
 
-function SectionLink({ href, icon, label, selected }: NavLinkProps & { selected: boolean }) {
+function SectionLink({ href, icon, label, selected, unread }: NavLinkProps & { selected: boolean; unread?: boolean }) {
     const current = useCurrentPath() === href;
 
     return (
         <Link href={href} aria-current={current ? 'page' : undefined} className={sectionItem}>
-            <SectionIcon selected={selected}>{icon}</SectionIcon>
+            <SectionIcon selected={selected} unread={unread}>
+                {icon}
+            </SectionIcon>
             {label}
         </Link>
     );

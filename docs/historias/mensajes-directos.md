@@ -154,6 +154,9 @@
 9. Una Respuesta (HU-06) cuenta como el último Mensaje de su Conversación: la sube al primer lugar (1), da el extracto y la hora (2) y actualiza la lista sin recargar (6).
 10. Una Respuesta enviada por el otro participante queda No leída hasta que el Usuario abre su Hilo, aunque tenga la Conversación abierta. Mientras tanto, suma al contador de la Conversación.
 11. Las Respuestas que llegan mientras el Usuario tiene su Hilo abierto y a la vista no cuentan como No leídas. Si la pestaña de Hedwig no está a la vista, quedan No leídas hasta que el Usuario vuelve a ver el Hilo.
+12. Dado que el Usuario tiene Mensajes o Respuestas No leídos en alguna Conversación, cuando ve la navegación, entonces los enlaces «Inicio» y «Mensajes directos» muestran un punto rojo, sin número, también si está en una de esas secciones.
+13. Dado que el Usuario no tiene nada No leído, cuando ve la navegación, entonces ninguno de los dos enlaces muestra el punto.
+14. El punto aparece y desaparece sin recargar en cualquier pantalla de Hedwig con la sesión iniciada; ante un Mensaje o una Respuesta nuevos del otro participante, aparece en menos de 5 segundos. Si el Usuario lee lo pendiente en otra pestaña o en otro dispositivo, las demás ponen el punto al día cuando navega en ellas o cuando se envía otro Mensaje o Respuesta en sus Conversaciones.
 
 ### HU-07: Consulta de un Hilo
 

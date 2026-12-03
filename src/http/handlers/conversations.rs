@@ -64,10 +64,16 @@ async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
         .collect())
 }
 
-fn new_message_listeners(user: &User) -> laravel::Result<Vec<LiveListener>> {
+pub fn new_message_listeners(user: &User) -> laravel::Result<Vec<LiveListener>> {
     Ok(inertia::on_channel::<MessageSent>(Channel::private(
         User::channel_name(user.id),
     )?))
+}
+
+pub async fn has_unread(user: &User) -> laravel::Result<bool> {
+    let summaries = ConversationSummary::for_user(user).await?;
+
+    Ok(summaries.iter().any(|summary| summary.unread > 0))
 }
 
 pub async fn live_list(user: &User) -> laravel::Result<Prop> {
