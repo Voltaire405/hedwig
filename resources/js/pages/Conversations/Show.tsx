@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
+import { CloseIcon } from '@/components/icons';
 import Composer, { type ComposerHandle } from '@/components/Composer';
 import { MessageItem, OutgoingItem, type Message, type Participant } from '@/components/MessageItem';
 import { useOutbox } from '@/components/useOutbox';
@@ -218,9 +219,11 @@ function ThreadPanel({ conversation, thread }: { conversation: Props['conversati
                 <Link
                     href={threadHref(conversation.id)}
                     {...threadVisit}
-                    className="text-sm text-zinc-600 hover:underline"
+                    aria-label="Cerrar el Hilo"
+                    title="Cerrar"
+                    className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100"
                 >
-                    Cerrar
+                    <CloseIcon />
                 </Link>
             </header>
             <ol className="flex flex-1 flex-col gap-3 overflow-y-auto">
