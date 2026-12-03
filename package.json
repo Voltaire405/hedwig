@@ -7,6 +7,7 @@
         "dev:queue": "nodemon --watch src --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run --quiet -- queue:work\"",
         "dev:reverb": "cargo run --quiet -- reverb:start",
         "dev:vite": "vp dev",
+        "dev:check": "sh scripts/dev-check.sh",
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/app.js",

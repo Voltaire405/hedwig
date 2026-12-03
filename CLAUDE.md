@@ -70,4 +70,4 @@ User stories (HU) in `docs/historias/` are the source of truth for how the syste
 The local database is a disposable test environment: agents may create users, Conversaciones, Mensajes and any other fixtures they need to verify a change, in the browser included. Keep reusable fixtures in seeders under `database/seeders/` rather than ad-hoc SQL.
 
 - `laravel db:seed messaging` creates Ana Pérez (`ana@hedwig.test`) and Luis Gómez (`luis@hedwig.test`), password `password`, with a Conversación of 120 Mensajes. It can run again without duplicating them.
-- Mensajes reach the other browser only with the app, a queue worker and Reverb running; `npm run dev` starts all three. To get two sessions in one browser, open one as `localhost` and the other as `127.0.0.1`.
+- Mensajes reach the other browser only with the app, a queue worker and Reverb running; `npm run dev` starts all three. Before verifying in the browser, run `npm run dev:check`; never stop a process this session did not start. To get two sessions in one browser, open one as `localhost` and the other as `127.0.0.1`.
