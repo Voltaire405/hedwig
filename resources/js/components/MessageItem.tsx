@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 
+import { AttachmentView } from '@/components/AttachmentView';
 import Avatar from '@/components/Avatar';
 import { fileSize } from '@/components/fileSize';
 import type { Outgoing } from '@/components/useOutbox';
@@ -77,7 +78,7 @@ export function MessageItem({ message, onReply, children }: Props) {
                 {message.attachments.length > 0 && (
                     <ul className="mt-1 flex flex-col gap-1">
                         {message.attachments.map((attachment) => (
-                            <AttachmentCard key={attachment.id} attachment={attachment} />
+                            <AttachmentView key={attachment.id} attachment={attachment} />
                         ))}
                     </ul>
                 )}
@@ -128,28 +129,6 @@ export function OutgoingItem({
                     </ul>
                 )}
             </div>
-        </li>
-    );
-}
-
-function AttachmentCard({ attachment }: { attachment: Attachment }) {
-    return (
-        <li className="flex max-w-sm items-center gap-3 rounded-md border border-zinc-200 bg-white px-3 py-2">
-            <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium" title={attachment.name}>
-                    {attachment.name}
-                </span>
-                <span className="truncate text-xs text-zinc-500">
-                    {attachment.content_type} · {fileSize(attachment.size)}
-                </span>
-            </div>
-            <a
-                href={attachment.download_url}
-                aria-label={`Descargar ${attachment.name}`}
-                className="rounded-md px-2 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
-            >
-                Descargar
-            </a>
         </li>
     );
 }
