@@ -33,7 +33,7 @@ El navegador sube cada Archivo y cada Nota de audio directamente a un bucket pri
 - `.env.example` documenta las variables, sin valores. Las credenciales nunca se versionan.
 - Todo acceso a los objetos se hace con `laravel::storage` sin nombrar el disco, para que los tests puedan sustituirlo por `storage::fake("s3")`.
 - **Buckets:** uno de desarrollo y otro de producción, los dos privados. Su CORS admite `PUT` y `GET` desde los orígenes de Hedwig: en desarrollo, `http://localhost:8000` y `http://127.0.0.1:8000`. El CORS se configura en Cloudflare y no forma parte del código; se documenta en el README.
-- **Clave de cada objeto:** `attachments/<conversation_id>/<uuid>`. Nunca se usa el nombre que da el Usuario, para que no pueda sobrescribir otro objeto. El nombre original se guarda solo en la base de datos.
+- **Clave de cada objeto:** mientras está pendiente, `uploads/<conversation_id>/<uuid>`, la única que recibe el navegador para su `PUT`; al enviarse, `attachments/<conversation_id>/<uuid>`, con otro `uuid` que el navegador nunca recibe. Así la URL de subida, que sigue valiendo hasta 30 minutos, no puede reemplazar un Archivo enviado (HU-10 (10)). Nunca se usa el nombre que da el Usuario, para que no pueda sobrescribir otro objeto. El nombre original se guarda solo en la base de datos.
 
 ### Esquema
 
@@ -76,7 +76,7 @@ Todas van dentro del grupo `Authenticate`.
   - Una regla en la validación exige texto o al menos un Archivo, y que una Nota de audio vaya sola, sin texto ni otros Archivos (HU-02 (2), HU-11 (5)).
 - **`messages::deliver`**, dentro de una transacción:
   1. Bloquea con `FOR UPDATE` los Archivos pedidos. Tienen que ser del propio Usuario, de esta Conversación y estar pendientes; si no, error de validación.
-  2. Comprueba con `storage::metadata` que cada objeto existe y que su tamaño coincide con el registrado (HU-10 (5)). Si falta alguno o no coincide, error de validación y no se crea nada.
+  2. Mueve cada objeto con `storage::move` de su clave pendiente a su clave final, y comprueba con `storage::metadata` en la clave final que existe y que su tamaño coincide con el registrado (HU-10 (5)). Si falta alguno o no coincide, error de validación y no se crea nada. `path` pasa a ser la clave final. En R2, `move` es un CopyObject del servidor seguido de un borrado, válido hasta 5 GB.
   3. Crea el Mensaje.
   4. Asigna `message_id` y `position` según el orden de `attachment_ids`.
 
