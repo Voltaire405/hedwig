@@ -44,9 +44,15 @@ pub struct Attachment {
 }
 
 impl Attachment {
-    // The key never uses the Usuario's file name, so no upload can overwrite another object.
-    pub fn new_path(conversation: &Conversation) -> String {
-        format!("attachments/{}/{}", conversation.id, laravel::str::uuid())
+    // The key never uses the Usuario's file name, so no upload can overwrite another object. It is
+    // the only one the browser gets a `PUT` address for.
+    pub fn new_pending_path(conversation: &Conversation) -> String {
+        format!("uploads/{}/{}", conversation.id, laravel::str::uuid())
+    }
+
+    // A key the browser never receives, so the upload address, valid for 30 minutes, can't replace a sent Archivo.
+    pub fn new_final_path(&self) -> String {
+        format!("attachments/{}/{}", self.conversation_id, laravel::str::uuid())
     }
 
     pub async fn temporary_url(&self, disposition: Disposition<'_>) -> laravel::Result<String> {

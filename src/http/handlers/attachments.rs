@@ -37,7 +37,7 @@ pub async fn store(
         conversation_id: conversation.id,
         user_id: user.id,
         kind: Kind::File,
-        path: Attachment::new_path(&conversation),
+        path: Attachment::new_pending_path(&conversation),
         name: input.name,
         content_type: input.content_type,
         size: input.size,
