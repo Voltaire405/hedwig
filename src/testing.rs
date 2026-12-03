@@ -12,6 +12,15 @@ pub fn configure() -> ApplicationBuilder {
         .with_envs([
             ("APP_ENV", "testing"),
             ("APP_DEBUG", "true"),
+            // Tests replace this disk with `storage::fake("s3")`. The fictitious bucket keeps a test that
+            // forgets the fake, or signs a URL itself, away from the real one in `.env`.
+            ("FILESYSTEM_DISK", "s3"),
+            ("AWS_ACCESS_KEY_ID", "test-key"),
+            ("AWS_SECRET_ACCESS_KEY", "test-secret"),
+            ("AWS_DEFAULT_REGION", "auto"),
+            ("AWS_BUCKET", "hedwig-test"),
+            ("AWS_ENDPOINT", "https://r2.hedwig.invalid"),
+            ("AWS_USE_PATH_STYLE_ENDPOINT", "false"),
             ("BCRYPT_ROUNDS", "4"),
             ("BROADCAST_CONNECTION", "discard"),
             ("CACHE_STORE", "memory"),

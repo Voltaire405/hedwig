@@ -10,8 +10,9 @@ publish = false
 name = "app"
 
 [dependencies]
+aws-sdk-s3 = { version = "1", default-features = false, features = ["rt-tokio"] }
 hex = "0.4"
-laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "sqs", "reverb"] }
+laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "s3", "sqs", "reverb"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

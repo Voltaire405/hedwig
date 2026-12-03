@@ -32,6 +32,34 @@ cargo run -- migrate
 npm run dev                 # servidor, worker de colas y Vite a la vez
 ```
 
+### Archivos en Cloudflare R2
+
+Los Archivos y las Notas de audio se guardan en un bucket privado de R2: uno de desarrollo y otro de producción. El navegador los sube directamente al bucket con una URL firmada, así que cada bucket necesita esta política de CORS (en Cloudflare: *R2 › bucket › Settings › CORS Policy*):
+
+```json
+[
+  {
+    "AllowedOrigins": ["http://localhost:8000", "http://127.0.0.1:8000"],
+    "AllowedMethods": ["PUT", "GET"],
+    "AllowedHeaders": ["content-type"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+En producción, `AllowedOrigins` lleva el origen de Hedwig. `content-type` hace falta porque el navegador envía el tipo del Archivo en el `PUT`.
+
+En `.env`, con un token de R2 de lectura y escritura sobre el bucket:
+
+```ini
+FILESYSTEM_DISK=s3
+AWS_ACCESS_KEY_ID=…
+AWS_SECRET_ACCESS_KEY=…
+AWS_DEFAULT_REGION=auto
+AWS_BUCKET=…
+AWS_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+```
+
 ## Comandos útiles
 
 | Tarea | Comando |
