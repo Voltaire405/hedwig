@@ -1,0 +1,16 @@
+# 06: Grabar y enviar una Nota de audio
+
+**What to build:** el Usuario graba una Nota de audio de hasta 15 minutos en una Conversación o un Hilo, la escucha y la envía o la descarta. El otro participante la reproduce con su duración, la descarga y ve «Nota de audio (m:ss)» en la lista y en el aviso.
+
+**Delivers:** `docs/historias/mensajes-directos.md` HU-11 (1, 2, 3, 4, 5, 6); HU-12 (5); HU-05 (15) y HU-09 (9), en la parte de la Nota de audio
+
+**Blocked by:** 03, 05
+
+**Status:** ready-for-agent
+
+- [ ] La firma valida la duración (máximo 15 minutos) y el envío rechaza una Nota de audio acompañada de texto o de Archivos
+- [ ] La Nota de audio se guarda en el formato que grabó el navegador, sin convertirla, y se descarga con su fecha y hora de envío
+- [ ] Feature tests de la validación, del extracto y de la descarga; tests de Vitest de la grabación con `MediaRecorder` simulado (cancelar, detener, tope de 15 minutos, escuchar, enviar y descartar)
+- [ ] Verificación manual en el navegador, en Chrome y en Safari: grabar, enviar y reproducir en el otro navegador
+- [ ] Comprobaciones locales en verde y la app arranca
+- [ ] Los criterios HU citados pasan
