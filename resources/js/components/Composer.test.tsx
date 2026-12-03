@@ -269,3 +269,52 @@ describe('Composer recording a Nota de audio', () => {
         expect(screen.queryByRole('timer')).toBeNull();
     });
 });
+
+describe('Composer announcing that it is recording', () => {
+    const onRecordingChange = vi.fn();
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.stubGlobal('MediaRecorder', FakeMediaRecorder);
+        vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+        URL.createObjectURL = vi.fn(() => 'blob:nota-de-audio');
+        URL.revokeObjectURL = revokeObjectURL;
+        onRecordingChange.mockClear();
+        render(
+            <Composer
+                id="body"
+                label="Mensaje"
+                placeholder="Escribe"
+                onSend={vi.fn()}
+                onSendVoiceNote={vi.fn()}
+                onRecordingChange={onRecordingChange}
+            />,
+        );
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    it('HU-03 (6): announces when the recording starts and when it is stopped, not when it is sent', async () => {
+        await pressRecord();
+        expect(onRecordingChange.mock.calls).toEqual([[true]]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Detener la grabación' }));
+        await wait(0);
+        expect(onRecordingChange.mock.calls).toEqual([[true], [false]]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Enviar la nota de audio' }));
+        expect(onRecordingChange.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it('HU-03 (6): announces that the recording ended when it is cancelled', async () => {
+        await pressRecord();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Cancelar la grabación' }));
+        await wait(0);
+
+        expect(onRecordingChange.mock.calls).toEqual([[true], [false]]);
+    });
+});

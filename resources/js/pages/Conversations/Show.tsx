@@ -29,6 +29,14 @@ const sideBySide = () => window.matchMedia('(min-width: 768px)');
 
 const replyTime = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
 
+function activityNotice(typing: ReturnType<typeof useTypingIndicator>, name: string) {
+    if (typing.otherIsRecording) {
+        return `${name} está grabando una nota de audio…`;
+    }
+
+    return typing.otherIsTyping && `${name} está escribiendo…`;
+}
+
 function mergeById(current: Message[], incoming: Message[]) {
     const byId = new Map(current.map((message) => [message.id, message]));
     for (const message of incoming) {
@@ -271,6 +279,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                         placeholder={`Enviar un mensaje a ${participant.name}`}
                         autoFocus
                         onDraftChange={typing.onDraftChange}
+                        onRecordingChange={typing.onRecordingChange}
                         onArrowUpWhenEmpty={() =>
                             [...(list.current?.querySelectorAll<HTMLElement>('[data-message]') ?? [])].at(-1)?.focus()
                         }
@@ -281,7 +290,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                         onSendVoiceNote={outbox.sendVoiceNote}
                         above={
                             <p aria-live="polite" className="h-4 text-xs text-zinc-500">
-                                {typing.otherIsTyping && `${participant.name} está escribiendo…`}
+                                {activityNotice(typing, participant.name)}
                             </p>
                         }
                     />
@@ -378,6 +387,7 @@ function ThreadPanel({
                 placeholder="Responder…"
                 autoFocus
                 onDraftChange={typing.onDraftChange}
+                onRecordingChange={typing.onRecordingChange}
                 onSend={(body, files) => {
                     typing.onSend();
                     outbox.send(body, files);
@@ -385,7 +395,7 @@ function ThreadPanel({
                 onSendVoiceNote={outbox.sendVoiceNote}
                 above={
                     <p aria-live="polite" className="h-4 text-xs text-zinc-500">
-                        {typing.otherIsTyping && `${participant.name} está escribiendo…`}
+                        {activityNotice(typing, participant.name)}
                     </p>
                 }
             />

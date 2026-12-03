@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { minutesAndSeconds } from '@/components/duration';
 import { MicrophoneIcon, StopIcon } from '@/components/icons';
 import type { VoiceNote } from '@/components/useOutbox';
@@ -6,8 +8,24 @@ import { VoiceNotePlayer } from '@/components/VoiceNotePlayer';
 
 const textAction = 'rounded-md px-2 py-1 text-xs font-medium';
 
-export function VoiceRecorder({ onSend }: { onSend: (note: VoiceNote) => void }) {
+export function VoiceRecorder({
+    onSend,
+    onRecordingChange,
+}: {
+    onSend: (note: VoiceNote) => void;
+    onRecordingChange?: (recording: boolean) => void;
+}) {
     const { recording, microphone, start, stop, cancel, discard } = useVoiceRecorder();
+    const isRecording = recording.status === 'recording';
+
+    useEffect(() => {
+        if (!isRecording) {
+            return;
+        }
+        onRecordingChange?.(true);
+
+        return () => onRecordingChange?.(false);
+    }, [isRecording, onRecordingChange]);
 
     if (recording.status === 'recording') {
         return (

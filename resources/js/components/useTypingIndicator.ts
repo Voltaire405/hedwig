@@ -11,13 +11,19 @@ const STALE_MS = SILENCE_MS + REPEAT_MS;
 // `thread` names the Hilo being written in, or null for the Conversación itself.
 type Typing = { typing: boolean; user_id: number; thread: number | null };
 
+type Recording = { recording: boolean; user_id: number; thread: number | null };
+
 type Options = { conversationId: number; me: number; other: number; threadId?: number; lastIncomingMessageId?: number };
 
 export function useTypingIndicator({ conversationId, me, other, threadId, lastIncomingMessageId }: Options) {
     const enabled = me !== other;
     const thread = threadId ?? null;
     const [otherIsTyping, setOtherIsTyping] = useState(false);
+    const [otherIsRecording, setOtherIsRecording] = useState(false);
     const stale = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const staleRecording = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const repeatRecording = useRef<ReturnType<typeof setInterval>>(undefined);
+    const stopRecordingRef = useRef<() => void>(undefined);
     const silence = useRef<ReturnType<typeof setTimeout>>(undefined);
     const lastSent = useRef(0);
     const stopTypingRef = useRef<() => void>(undefined);
@@ -31,6 +37,7 @@ export function useTypingIndicator({ conversationId, me, other, threadId, lastIn
                 stopTypingRef.current?.();
             }
             clearTimeout(silence.current);
+            stopRecordingRef.current?.();
         },
         [],
     );
@@ -50,11 +57,25 @@ export function useTypingIndicator({ conversationId, me, other, threadId, lastIn
                 stale.current = setTimeout(() => setOtherIsTyping(false), STALE_MS);
             }
         };
+        // The announcements repeat while the recording lasts, so a Hilo opened midway shows it too.
+        const recordingListener = (signal: Recording) => {
+            if (signal.user_id !== other || signal.thread !== thread) {
+                return;
+            }
+            clearTimeout(staleRecording.current);
+            setOtherIsRecording(signal.recording);
+            if (signal.recording) {
+                staleRecording.current = setTimeout(() => setOtherIsRecording(false), STALE_MS);
+            }
+        };
         subscription?.listenForWhisper('typing', listener);
+        subscription?.listenForWhisper('recording', recordingListener);
 
         return () => {
             subscription?.stopListeningForWhisper('typing', listener);
+            subscription?.stopListeningForWhisper('recording', recordingListener);
             clearTimeout(stale.current);
+            clearTimeout(staleRecording.current);
         };
     }, [channel, enabled, other, thread]);
 
@@ -96,5 +117,38 @@ export function useTypingIndicator({ conversationId, me, other, threadId, lastIn
         [stopTyping, whisper],
     );
 
-    return { otherIsTyping: enabled && otherIsTyping, onDraftChange, onSend: stopTyping };
+    const whisperRecording = useCallback(
+        (recording: boolean) => {
+            if (enabled) {
+                channel()?.whisper('recording', { recording, user_id: me, thread } satisfies Recording);
+            }
+        },
+        [channel, enabled, me, thread],
+    );
+
+    const onRecordingChange = useCallback(
+        (recording: boolean) => {
+            // Stopping twice, as when the recorder and the page both clean up, must not whisper on a channel already left.
+            if (!recording && repeatRecording.current === undefined) {
+                return;
+            }
+            clearInterval(repeatRecording.current);
+            repeatRecording.current = undefined;
+            whisperRecording(recording);
+            if (recording) {
+                repeatRecording.current = setInterval(() => whisperRecording(true), REPEAT_MS);
+            }
+        },
+        [whisperRecording],
+    );
+
+    stopRecordingRef.current = () => onRecordingChange(false);
+
+    return {
+        otherIsTyping: enabled && otherIsTyping,
+        otherIsRecording: enabled && otherIsRecording,
+        onDraftChange,
+        onSend: stopTyping,
+        onRecordingChange,
+    };
 }
