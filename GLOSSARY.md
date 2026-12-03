@@ -27,8 +27,16 @@ Intercambio de Mensajes entre dos Usuarios, o de un Usuario consigo mismo. Hay u
 _Avoid_: chat, mensaje directo
 
 **Mensaje**:
-Texto que un Usuario envía en una Conversación.
+Texto, Archivos o una Nota de audio que un Usuario envía en una Conversación.
 _Avoid_: DM
+
+**Archivo**:
+Archivo que un Usuario adjunta a un Mensaje o una Respuesta.
+_Avoid_: adjunto
+
+**Nota de audio**:
+Audio que un Usuario graba en Hedwig y envía como Mensaje o Respuesta, sin texto ni Archivos.
+_Avoid_: audio, mensaje de voz
 
 **Hilo**:
 Las Respuestas a un Mensaje de una Conversación. Cada Mensaje tiene como máximo uno, y una Respuesta no inicia otro.
