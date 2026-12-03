@@ -256,4 +256,16 @@ describe('Composer recording a Nota de audio', () => {
         expect(microphone.stop).toHaveBeenCalled();
         expect(FakeMediaRecorder.last.state).toBe('inactive');
     });
+
+    it('HU-11 (3): a recording the browser ends on its own waits by the field like a stopped one', async () => {
+        renderComposer();
+        await pressRecord();
+        await wait(7_000);
+
+        act(() => FakeMediaRecorder.last.stop());
+        await wait(5_000);
+
+        expect(screen.getByText('0:00 / 0:07')).toBeTruthy();
+        expect(screen.queryByRole('timer')).toBeNull();
+    });
 });

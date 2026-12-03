@@ -21,6 +21,11 @@ type Session = {
 };
 
 // The duration comes from the clock rather than from the recording, which Chrome saves without one.
+function endClock(session: Session) {
+    session.durationMs ??= Math.min(Date.now() - session.startedAt, MAX_VOICE_NOTE_MS);
+    session.timers.forEach(clearTimeout);
+}
+
 export function useVoiceRecorder() {
     const [recording, setRecording] = useState<Recording>({ status: 'idle' });
     const session = useRef<Session | null>(null);
@@ -33,8 +38,7 @@ export function useVoiceRecorder() {
         if (!current || current.durationMs !== null) {
             return;
         }
-        current.durationMs = Math.min(Date.now() - current.startedAt, MAX_VOICE_NOTE_MS);
-        current.timers.forEach(clearTimeout);
+        endClock(current);
         current.recorder.stop();
     }, []);
 
@@ -80,7 +84,9 @@ export function useVoiceRecorder() {
         };
         session.current = current;
         recorder.ondataavailable = (event) => chunks.push(event.data);
+        // Also when the browser ends the recording itself, such as when the microphone is unplugged.
         recorder.onstop = () => {
+            endClock(current);
             stream.getTracks().forEach((track) => track.stop());
             session.current = null;
             if (current.cancelled || !mounted.current) {
