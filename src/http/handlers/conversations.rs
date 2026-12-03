@@ -6,7 +6,7 @@ use serde_json::json;
 
 use crate::events::MessageSent;
 use crate::http::handlers::messages;
-use crate::models::{Conversation, ConversationPolicy, ConversationSummary, Message, User};
+use crate::models::{Attachment, Conversation, ConversationPolicy, ConversationSummary, Message, User};
 
 const CONVERSATION_VISIBLE: &str = "x-conversation-visible";
 
@@ -41,10 +41,21 @@ impl From<&User> for Participant {
 
 async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
     let summaries = ConversationSummary::for_user(user).await?;
+    let last_ids: Vec<i64> = summaries.iter().map(|summary| summary.last_message_id).collect();
+    let last_attachments = Attachment::query()
+        .filter(Attachment::message_id.is_in(&last_ids))
+        .order_by(Attachment::position)
+        .get()
+        .await?;
 
     Ok(summaries
         .into_iter()
         .map(|summary| {
+            let attachments: Vec<Attachment> = last_attachments
+                .iter()
+                .filter(|attachment| attachment.message_id == Some(summary.last_message_id))
+                .cloned()
+                .collect();
             json!({
                 "id": summary.id,
                 "participant": {
@@ -53,7 +64,7 @@ async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
                     "myself": summary.participant_id == user.id,
                 },
                 "last_message": {
-                    "body": Message::excerpt(summary.last_body.as_deref()),
+                    "body": Message::excerpt(summary.last_body.as_deref(), &attachments),
                     "mine": summary.last_user_id == user.id,
                     "sent_at": summary.last_sent_at,
                 },

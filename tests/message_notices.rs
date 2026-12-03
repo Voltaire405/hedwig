@@ -1,7 +1,8 @@
 use app::events::MessageSent;
-use app::models::{Conversation, Message, User};
+use app::models::{Attachment, Conversation, Message, User};
 use laravel::broadcast;
 use laravel::model::create;
+use laravel::storage;
 use laravel::testing::prelude::*;
 
 mod support;
@@ -12,6 +13,28 @@ async fn pair() -> laravel::Result<(User, User, Conversation)> {
     let conversation = Conversation::between(&ana, &luis).await?;
 
     Ok((ana, luis, conversation))
+}
+
+// An Archivo whose bytes already reached the bucket, ready to go out with a Mensaje.
+async fn uploaded(conversation: &Conversation, sender: &User, name: &str) -> laravel::Result<i64> {
+    let attachment = create!(Attachment::factory() {
+        conversation_id: conversation.id,
+        user_id: sender.id,
+        name,
+        size: 2,
+    })
+    .await?;
+    storage::put(&attachment.path, "PK").await?;
+
+    Ok(attachment.id)
+}
+
+fn message_with(text: &str, attachment_ids: &[i64]) -> serde_json::Value {
+    serde_json::json!({
+        "body": text,
+        "attachment_ids": attachment_ids,
+        "client_id": laravel::str::uuid().to_string(),
+    })
 }
 
 #[laravel::test]
@@ -89,6 +112,147 @@ async fn hu_09_8_the_page_knows_who_the_user_is_to_skip_their_own_messages(app: 
         .await
         .assert_inertia()
         .equals("auth.user.id", ana.id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_09_9_a_notice_of_a_message_with_one_file_and_no_text_shows_its_name(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let broadcasts = broadcast::fake();
+    let (_, luis, conversation) = pair().await?;
+    let informe = uploaded(&conversation, &luis, "informe.pdf").await?;
+
+    app.post(format!("/conversations/{}/messages", conversation.id))
+        .acting_as(&luis)
+        .json(message_with("", &[informe]))
+        .await
+        .assert_redirect();
+
+    broadcasts.assert_broadcasted_where::<MessageSent>(|event| event.payload["excerpt"] == "informe.pdf");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_09_9_a_notice_of_several_files_and_no_text_names_the_first_and_counts_the_rest(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let broadcasts = broadcast::fake();
+    let (_, luis, conversation) = pair().await?;
+    let anexo = uploaded(&conversation, &luis, "anexo.xlsx").await?;
+    let informe = uploaded(&conversation, &luis, "informe.pdf").await?;
+    let foto = uploaded(&conversation, &luis, "foto.png").await?;
+
+    app.post(format!("/conversations/{}/messages", conversation.id))
+        .acting_as(&luis)
+        .json(message_with("", &[informe, anexo, foto]))
+        .await
+        .assert_redirect();
+
+    broadcasts
+        .assert_broadcasted_where::<MessageSent>(|event| event.payload["excerpt"] == "informe.pdf y 2 archivos más");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_09_9_a_notice_of_a_message_with_text_and_files_shows_the_text(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let broadcasts = broadcast::fake();
+    let (_, luis, conversation) = pair().await?;
+    let informe = uploaded(&conversation, &luis, "informe.pdf").await?;
+
+    app.post(format!("/conversations/{}/messages", conversation.id))
+        .acting_as(&luis)
+        .json(message_with("Te paso el informe", &[informe]))
+        .await
+        .assert_redirect();
+
+    broadcasts.assert_broadcasted_where::<MessageSent>(|event| event.payload["excerpt"] == "Te paso el informe");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_09_9_a_notice_of_a_reply_with_only_files_shows_the_file_name(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let broadcasts = broadcast::fake();
+    let (ana, luis, conversation) = pair().await?;
+    let message = create!(Message {
+        conversation_id: conversation.id,
+        user_id: ana.id,
+        body: "Tema"
+    })
+    .await?;
+    let informe = uploaded(&conversation, &luis, "informe.pdf").await?;
+
+    app.post(format!(
+        "/conversations/{}/messages/{}/replies",
+        conversation.id, message.id
+    ))
+    .acting_as(&luis)
+    .json(message_with("", &[informe]))
+    .await
+    .assert_redirect();
+
+    broadcasts.assert_broadcasted_where::<MessageSent>(|event| {
+        event.payload["excerpt"] == "informe.pdf" && event.payload["thread"]["parent_id"] == message.id
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_09_9_the_notice_of_a_retried_message_still_shows_its_file_name(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let broadcasts = broadcast::fake();
+    let (_, luis, conversation) = pair().await?;
+    let informe = uploaded(&conversation, &luis, "informe.pdf").await?;
+    let body = message_with("", &[informe]);
+
+    for _ in 0..2 {
+        app.post(format!("/conversations/{}/messages", conversation.id))
+            .acting_as(&luis)
+            .json(body.clone())
+            .await
+            .assert_redirect();
+    }
+
+    broadcasts.assert_broadcasted_times::<MessageSent>(2);
+    broadcasts.assert_broadcasted_where::<MessageSent>(|event| event.payload["excerpt"] == "informe.pdf");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_09_9_a_retry_cannot_use_the_notice_to_show_the_name_of_someone_elses_file(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let broadcasts = broadcast::fake();
+    let (ana, luis, conversation) = pair().await?;
+    let secreto = uploaded(&conversation, &ana, "secreto.pdf").await?;
+    let mut sent = message_with("Hola", &[]);
+
+    app.post(format!("/conversations/{}/messages", conversation.id))
+        .acting_as(&luis)
+        .json(sent.clone())
+        .await
+        .assert_redirect();
+    sent["attachment_ids"] = serde_json::json!([secreto]);
+    sent["body"] = "".into();
+    app.post(format!("/conversations/{}/messages", conversation.id))
+        .acting_as(&luis)
+        .json(sent)
+        .await
+        .assert_redirect();
+
+    broadcasts.assert_broadcasted_times::<MessageSent>(2);
+    broadcasts.assert_broadcasted_where::<MessageSent>(|event| event.payload["excerpt"] == "");
 
     Ok(())
 }
