@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useRef, type ReactNode } from 'react';
 
 import Logo from '@/components/Logo';
+import NotificationPrompt from '@/components/NotificationPrompt';
 import Avatar from '@/components/Avatar';
 import ConversationList, { type ConversationSummary } from '@/components/ConversationList';
 import UserSearch from '@/components/UserSearch';
@@ -36,6 +37,7 @@ export default function AppLayout({ title, children }: Props) {
         <>
             <Head title={title} />
             <div className="flex h-dvh flex-col bg-brand-950 text-zinc-900">
+                <NotificationPrompt />
                 <div className="flex shrink-0 items-center justify-center px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 md:px-4 md:pt-1.5 md:pb-0">
                     <UserSearch />
                 </div>

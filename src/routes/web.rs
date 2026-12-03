@@ -1,7 +1,9 @@
 use laravel::auth::{Auth, Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{conversations, home, messages, password, registration, replies, session, users};
+use crate::http::handlers::{
+    conversations, home, messages, notification_prompt, password, registration, replies, session, users,
+};
 use crate::http::middleware::{redirect_if_users_exist, redirect_to_registration_without_users};
 use crate::models::User;
 
@@ -22,6 +24,7 @@ pub fn routes(route: &mut Router) {
             route.get("/password/edit", password::edit);
             route.put("/password", password::update);
             route.delete("/logout", session::destroy);
+            route.delete("/notification-prompt", notification_prompt::destroy);
             route.get("/conversations", conversations::index);
             route.post("/conversations", conversations::store);
             route.get("/conversations/{conversation}", conversations::show);

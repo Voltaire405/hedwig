@@ -2,6 +2,7 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde_json::json;
 
+use crate::http::handlers::notification_prompt;
 use crate::models::{User, UserPolicy};
 
 pub struct HandleInertiaRequests;
@@ -19,6 +20,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "role": user.role,
                 })),
             }),
+            notificationPrompt => !request.session()?.get::<bool>(notification_prompt::DISMISSED).unwrap_or(false),
             can => json!({
                 "createUser": request.can(UserPolicy::create, ()).await?,
             }),

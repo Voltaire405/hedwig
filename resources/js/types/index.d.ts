@@ -23,6 +23,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: { user: User | null };
             can: { createUser: boolean };
+            notificationPrompt: boolean;
         };
     }
 }

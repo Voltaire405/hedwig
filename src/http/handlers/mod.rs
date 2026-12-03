@@ -1,6 +1,7 @@
 pub mod conversations;
 pub mod home;
 pub mod messages;
+pub mod notification_prompt;
 pub mod password;
 pub mod registration;
 pub mod replies;
