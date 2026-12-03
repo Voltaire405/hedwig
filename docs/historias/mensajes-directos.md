@@ -187,10 +187,10 @@
 
 **Criterios de aceptación:**
 
-1. Dado que el Usuario activó los avisos (HU-08) y tiene Hedwig abierto pero ninguna pestaña de Hedwig a la vista, porque está en otra pestaña o el navegador está en segundo plano, cuando el otro participante le envía un Mensaje, entonces recibe un aviso del navegador en menos de 5 segundos.
+1. Dado que el Usuario activó los avisos (HU-08) y tiene Hedwig abierto pero ninguna pestaña de Hedwig a la vista, porque está en otra pestaña o la ventana del navegador está minimizada o tapada por completo, cuando el otro participante le envía un Mensaje, entonces recibe un aviso del navegador en menos de 5 segundos. Una pestaña de Hedwig que se ve en pantalla está a la vista aunque su ventana no tenga el foco.
 2. Las Respuestas que envía el otro participante (HU-06) también generan aviso, igual que los Mensajes.
 3. El aviso muestra el nombre de quien envió el Mensaje y el comienzo de su texto.
-4. Dado que el Usuario recibió un aviso, cuando hace clic en él, entonces Hedwig pasa al frente con esa Conversación abierta; si el aviso es de una Respuesta, también con su Hilo abierto.
+4. Dado que el Usuario recibió un aviso, cuando hace clic en él, entonces Hedwig pasa al frente con esa Conversación abierta; si el aviso es de una Respuesta, también con su Hilo abierto. Si el Administrador tiene abierto el resumen de una cuenta (`autenticacion.md` HU-02 (10)), el clic solo trae Hedwig al frente: el resumen sigue abierto y la Conversación no se abre.
 5. Si alguna pestaña de Hedwig está a la vista, no se muestra aviso, aunque esté en otra Conversación o en Inicio, porque allí la lista ya se actualiza sola (HU-05 (6)).
 6. Cada Conversación tiene como máximo un aviso: el de un Mensaje o una Respuesta nuevos reemplaza al anterior de la misma Conversación.
 7. El Usuario recibe un solo aviso por Mensaje aunque tenga varias pestañas de Hedwig abiertas.
