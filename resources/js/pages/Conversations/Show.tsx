@@ -18,6 +18,18 @@ type Props = {
 type History = { messages: Message[]; has_older: boolean };
 
 const LOAD_OLDER_THRESHOLD = 100;
+const MAX_MESSAGE_LENGTH = 4000;
+
+// Counted by code point, as the server's length rule does; the textarea's own `maxLength` counts
+// UTF-16 units and would stop an emoji-heavy Mensaje short of the limit.
+function fitToLimit(field: HTMLTextAreaElement) {
+    const characters = [...field.value];
+    if (characters.length > MAX_MESSAGE_LENGTH) {
+        field.value = characters.slice(0, MAX_MESSAGE_LENGTH).join('');
+    }
+
+    return Math.min(characters.length, MAX_MESSAGE_LENGTH);
+}
 
 const sentAt = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -58,16 +70,23 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     const myName = usePage().props.auth.user?.name;
     const bodyField = useRef<HTMLTextAreaElement>(null);
     const [rejection, setRejection] = useState<string>();
+    const [length, setLength] = useState(0);
     const outbox = useOutbox(conversation.id, {
         // A rejected Mensaje would fail again unchanged, so its text goes back to be corrected.
         onRejected: useCallback((body: string, error: string) => {
             if (bodyField.current) {
                 const draft = bodyField.current.value;
                 bodyField.current.value = draft.trim() === '' ? body : `${body}\n${draft}`;
+                setLength(fitToLimit(bodyField.current));
             }
             setRejection(error);
         }, []),
     });
+
+    const changeDraft = (field: HTMLTextAreaElement) => {
+        setLength(fitToLimit(field));
+        typing.onDraftChange(field.value);
+    };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -81,6 +100,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
         if (bodyField.current) {
             bodyField.current.value = '';
         }
+        setLength(0);
     };
 
     useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
@@ -196,10 +216,15 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                         required
                         autoFocus
                         onKeyDown={sendOnEnter}
-                        onChange={(event) => typing.onDraftChange(event.currentTarget.value)}
+                        onChange={(event) => changeDraft(event.currentTarget)}
                         placeholder={`Enviar un mensaje a ${participant.name}`}
                         className="w-full resize-none rounded-md border border-zinc-300 px-3 py-2 text-sm"
                     />
+                    {length > 0 && (
+                        <p className="text-right text-xs text-zinc-500">
+                            {length} / {MAX_MESSAGE_LENGTH}
+                        </p>
+                    )}
                     {rejection && <p className="text-sm text-red-600">{rejection}</p>}
                 </form>
             </div>
