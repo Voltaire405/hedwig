@@ -56,4 +56,24 @@ describe('MessageItem with Archivos', () => {
             '/attachments/6/download',
         );
     });
+
+    it('HU-12 (1, 2): picks the presentation of each Archivo by its type, keeping their order', () => {
+        render(
+            <MessageItem
+                message={message(null, [
+                    attachment(5, 'foto.png', 'image/png', 4096),
+                    attachment(6, 'informe.pdf', 'application/pdf', 1_572_864),
+                    attachment(7, 'todo.zip', 'application/zip', 2048),
+                ])}
+            />,
+        );
+
+        const [photo, pdf, zip] = [
+            screen.getByRole('button', { name: 'Ampliar foto.png' }),
+            screen.getByRole('button', { name: 'Abrir informe.pdf' }),
+            screen.getByRole('link', { name: 'Descargar todo.zip' }),
+        ];
+        expect(photo.compareDocumentPosition(pdf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(pdf.compareDocumentPosition(zip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
 });
