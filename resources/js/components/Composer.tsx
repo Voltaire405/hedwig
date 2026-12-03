@@ -10,6 +10,8 @@ import {
 
 import { fileSize } from '@/components/fileSize';
 import { PaperclipIcon } from '@/components/icons';
+import type { VoiceNote } from '@/components/useOutbox';
+import { VoiceRecorder } from '@/components/VoiceRecorder';
 
 const MAX_MESSAGE_LENGTH = 4000;
 
@@ -20,6 +22,7 @@ type Props = {
     label: string;
     placeholder: string;
     onSend: (body: string, files: File[]) => void;
+    onSendVoiceNote: (note: VoiceNote) => void;
     onDraftChange?: (text: string) => void;
     onArrowUpWhenEmpty?: () => void;
     above?: ReactNode;
@@ -51,6 +54,7 @@ export default function Composer({
     label,
     placeholder,
     onSend,
+    onSendVoiceNote,
     onDraftChange,
     onArrowUpWhenEmpty,
     above,
@@ -149,6 +153,7 @@ export default function Composer({
                         }}
                     />
                 </label>
+                <VoiceRecorder onSend={onSendVoiceNote} />
             </div>
             {length > 0 && (
                 <p className="text-right text-xs text-zinc-500">
