@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { fileSize } from '@/components/fileSize';
 import type { Attachment } from '@/components/MessageItem';
+import { VoiceNotePlayer } from '@/components/VoiceNotePlayer';
 
 export function AttachmentView({ attachment }: { attachment: Attachment }) {
     const [unshowable, setUnshowable] = useState(false);
@@ -19,7 +20,17 @@ export function AttachmentView({ attachment }: { attachment: Attachment }) {
 }
 
 function Presentation({ attachment, onUnshowable }: { attachment: Attachment; onUnshowable: () => void }) {
-    const type = attachment.kind === 'file' ? attachment.content_type : '';
+    if (attachment.kind === 'voice_note') {
+        return browserPlays('audio', attachment.content_type) ? (
+            <div className="flex max-w-sm items-center gap-1">
+                <VoiceNotePlayer src={attachment.url} durationMs={attachment.duration_ms ?? 0} onError={onUnshowable} />
+                <DownloadLink attachment={attachment} />
+            </div>
+        ) : (
+            <Card attachment={attachment} />
+        );
+    }
+    const type = attachment.content_type;
 
     if (type.startsWith('image/')) {
         return <ImageThumbnail attachment={attachment} onError={onUnshowable} />;

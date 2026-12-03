@@ -178,3 +178,71 @@ describe('AttachmentView de cualquier otro Archivo', () => {
         expect(screen.getByRole('link', { name: 'Descargar pagina.html' })).toBeTruthy();
     });
 });
+
+describe('AttachmentView de una Nota de audio', () => {
+    const note = () =>
+        attachment('audio/webm;codecs=opus', 'Nota de audio', { kind: 'voice_note', duration_ms: 42_000 });
+
+    it('HU-12 (5): shows the Nota de audio with its duration and plays it inside the Mensaje', () => {
+        browserPlays('probably');
+        const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+
+        render(<AttachmentView attachment={note()} />);
+
+        expect(screen.getByText('0:00 / 0:42')).toBeTruthy();
+        expect(document.querySelector('audio')?.getAttribute('src')).toBe('/attachments/6');
+        fireEvent.click(screen.getByRole('button', { name: 'Reproducir la nota de audio' }));
+        expect(play).toHaveBeenCalled();
+    });
+
+    it('HU-12 (5): pauses while it plays', () => {
+        browserPlays('probably');
+        const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+        vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockReturnValue(false);
+        render(<AttachmentView attachment={note()} />);
+        fireEvent.play(document.querySelector('audio')!);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Pausar la nota de audio' }));
+
+        expect(pause).toHaveBeenCalled();
+    });
+
+    it('HU-12 (5): moves to another point of the Nota de audio', () => {
+        browserPlays('probably');
+        render(<AttachmentView attachment={note()} />);
+
+        fireEvent.change(screen.getByRole('slider', { name: 'Posición en la nota de audio' }), {
+            target: { value: '30000' },
+        });
+
+        expect(document.querySelector('audio')!.currentTime).toBe(30);
+        expect(screen.getByText('0:30 / 0:42')).toBeTruthy();
+    });
+
+    it('HU-12 (7): offers the Nota de audio for download', () => {
+        browserPlays('probably');
+        render(<AttachmentView attachment={note()} />);
+
+        expect(screen.getByRole('link', { name: 'Descargar Nota de audio' }).getAttribute('href')).toBe(
+            '/attachments/6/download',
+        );
+    });
+
+    it('HU-12 (6): shows the download card when the browser cannot play the recording format', () => {
+        browserPlays('');
+        render(<AttachmentView attachment={note()} />);
+
+        expect(document.querySelector('audio')).toBeNull();
+        expect(screen.getByRole('link', { name: 'Descargar Nota de audio' })).toBeTruthy();
+    });
+
+    it('HU-12 (6): falls back to the download card when the Nota de audio fails to load', () => {
+        browserPlays('probably');
+        render(<AttachmentView attachment={note()} />);
+
+        fireEvent.error(document.querySelector('audio')!);
+
+        expect(document.querySelector('audio')).toBeNull();
+        expect(screen.getByText('audio/webm;codecs=opus · 1,5 MB')).toBeTruthy();
+    });
+});

@@ -3,7 +3,7 @@ use laravel::model::{BelongsTo, HasMany, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
-use crate::models::{Attachment, Conversation, User};
+use crate::models::{Attachment, Conversation, Kind, User};
 
 const EXCERPT_LENGTH: usize = 100;
 
@@ -67,9 +67,18 @@ impl Message {
     }
 }
 
+// m:ss, with the seconds cut rather than rounded, as a media player counts them.
+fn minutes_and_seconds(duration_ms: i32) -> String {
+    let seconds = duration_ms / 1000;
+    format!("{}:{:02}", seconds / 60, seconds % 60)
+}
+
 fn attachments_excerpt(attachments: &[Attachment]) -> String {
     match attachments {
         [] => String::new(),
+        [note] if note.kind == Kind::VoiceNote => {
+            format!("Nota de audio ({})", minutes_and_seconds(note.duration_ms.unwrap_or(0)))
+        }
         [only] => only.name.clone(),
         [first, rest @ ..] if rest.len() == 1 => format!("{} y 1 archivo más", first.name),
         [first, rest @ ..] => format!("{} y {} archivos más", first.name, rest.len()),

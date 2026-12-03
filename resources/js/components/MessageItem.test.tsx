@@ -84,7 +84,7 @@ function outgoing(uploads: Upload[], changes: Partial<Outgoing> = {}): Outgoing 
 }
 
 function upload(name: string, progress: number, attachmentId: number | null = null): Upload {
-    return { file: new File(['x'], name), progress, attachmentId };
+    return { file: new File(['x'], name), kind: 'file', durationMs: null, progress, attachmentId };
 }
 
 function renderOutgoing(message: Outgoing) {
@@ -115,5 +115,23 @@ describe('OutgoingItem with Archivos', () => {
         expect(screen.getByText(/plano\.pdf/)).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
+    });
+});
+
+describe('OutgoingItem with a Nota de audio', () => {
+    it('HU-11 (6): shows the Nota de audio with its duration and how far it went', () => {
+        const note: Upload = {
+            file: new File(['OggS'], 'Nota de audio'),
+            kind: 'voice_note',
+            durationMs: 42_000,
+            progress: 0.5,
+            attachmentId: null,
+        };
+
+        renderOutgoing(outgoing([note], { body: '' }));
+
+        expect(screen.getByText('Nota de audio (0:42)')).toBeTruthy();
+        expect((screen.getByLabelText('Envío de Nota de audio') as HTMLProgressElement).value).toBe(0.5);
+        expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy();
     });
 });

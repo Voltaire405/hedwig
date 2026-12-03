@@ -1,0 +1,78 @@
+import { minutesAndSeconds } from '@/components/duration';
+import { MicrophoneIcon, StopIcon } from '@/components/icons';
+import type { VoiceNote } from '@/components/useOutbox';
+import { useVoiceRecorder } from '@/components/useVoiceRecorder';
+import { VoiceNotePlayer } from '@/components/VoiceNotePlayer';
+
+const textAction = 'rounded-md px-2 py-1 text-xs font-medium';
+
+export function VoiceRecorder({ onSend }: { onSend: (note: VoiceNote) => void }) {
+    const { recording, start, stop, cancel, discard } = useVoiceRecorder();
+
+    if (recording.status === 'recording') {
+        return (
+            <div className="flex flex-1 items-center gap-2 text-sm">
+                <span aria-hidden className="size-2 animate-pulse rounded-full bg-red-600" />
+                <span role="timer" aria-label="Tiempo grabado" className="tabular-nums">
+                    {minutesAndSeconds(recording.elapsedMs)}
+                </span>
+                <button
+                    type="button"
+                    onClick={cancel}
+                    aria-label="Cancelar la grabación"
+                    className={`${textAction} text-zinc-700 hover:bg-zinc-100`}
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    onClick={stop}
+                    aria-label="Detener la grabación"
+                    title="Detener"
+                    className="rounded-md p-1.5 text-red-700 hover:bg-red-50"
+                >
+                    <StopIcon />
+                </button>
+            </div>
+        );
+    }
+
+    if (recording.status === 'recorded') {
+        return (
+            <div className="flex flex-1 flex-wrap items-center gap-2">
+                <VoiceNotePlayer src={recording.url} durationMs={recording.note.durationMs} />
+                <button
+                    type="button"
+                    onClick={discard}
+                    aria-label="Descartar la nota de audio"
+                    className={`${textAction} text-zinc-700 hover:bg-zinc-100`}
+                >
+                    Descartar
+                </button>
+                <button
+                    type="button"
+                    onClick={() => {
+                        onSend(recording.note);
+                        discard();
+                    }}
+                    aria-label="Enviar la nota de audio"
+                    className={`${textAction} bg-brand-700 text-white hover:bg-brand-800`}
+                >
+                    Enviar
+                </button>
+            </div>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={() => void start()}
+            aria-label="Grabar una nota de audio"
+            title="Grabar una nota de audio"
+            className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100"
+        >
+            <MicrophoneIcon />
+        </button>
+    );
+}

@@ -2,7 +2,15 @@ import { http, router } from '@inertiajs/react';
 import { useCallback, useSyncExternalStore } from 'react';
 
 // `attachmentId` is set once the Archivo's bytes reached the bucket, so a retry skips it.
-export type Upload = { file: File; progress: number; attachmentId: number | null };
+export type Upload = {
+    file: File;
+    kind: 'file' | 'voice_note';
+    durationMs: number | null;
+    progress: number;
+    attachmentId: number | null;
+};
+
+export type VoiceNote = { blob: Blob; durationMs: number };
 
 // `error` is why Hedwig rejected a Mensaje with Archivos, shown next to its retry.
 export type Outgoing = { client_id: string; body: string; uploads: Upload[]; failed: boolean; error: string | null };
@@ -63,11 +71,22 @@ function find(key: string, clientId: string) {
 const uploading = new Map<string, AbortController>();
 
 // The bytes go straight to the bucket, so Hedwig only signs each Archivo and then refers to it.
-async function upload(attachmentsUrl: string, file: File, signal: AbortSignal, onProgress: (progress: number) => void) {
+async function upload(
+    attachmentsUrl: string,
+    { file, kind, durationMs }: Upload,
+    signal: AbortSignal,
+    onProgress: (progress: number) => void,
+) {
     const response = await http.getClient().request({
         method: 'post',
         url: attachmentsUrl,
-        data: { name: file.name, content_type: file.type || 'application/octet-stream', size: file.size },
+        data: {
+            kind,
+            name: file.name,
+            content_type: file.type || 'application/octet-stream',
+            size: file.size,
+            ...(kind === 'voice_note' && { duration_ms: durationMs }),
+        },
         headers: { Accept: 'application/json' },
         signal,
     });
@@ -104,7 +123,7 @@ async function uploadMissing(key: string, clientId: string, attachmentsUrl: stri
     const results = await Promise.allSettled(
         missing.map(async ({ pending, index }) => {
             changeUpload(key, clientId, index, { progress: 0 });
-            const attachmentId = await upload(attachmentsUrl, pending.file, controller.signal, (progress) =>
+            const attachmentId = await upload(attachmentsUrl, pending, controller.signal, (progress) =>
                 changeUpload(key, clientId, index, { progress }),
             );
             changeUpload(key, clientId, index, { progress: 1, attachmentId });
@@ -180,19 +199,37 @@ export function useOutbox(key: string, url: string, { attachmentsUrl, onRejected
         [attachmentsUrl, key, onRejected, url],
     );
 
-    const send = useCallback(
-        (body: string, files: File[] = []) => {
-            const message = {
-                client_id: crypto.randomUUID(),
-                body,
-                uploads: files.map((file) => ({ file, progress: 0, attachmentId: null })),
-                failed: false,
-                error: null,
-            };
+    const enqueue = useCallback(
+        (body: string, uploads: Upload[]) => {
+            const message = { client_id: crypto.randomUUID(), body, uploads, failed: false, error: null };
             change(key, (current) => [...current, message]);
             deliver(message.client_id);
         },
         [deliver, key],
+    );
+
+    const send = useCallback(
+        (body: string, files: File[] = []) =>
+            enqueue(
+                body,
+                files.map((file) => ({ file, kind: 'file', durationMs: null, progress: 0, attachmentId: null })),
+            ),
+        [enqueue],
+    );
+
+    // A Nota de audio goes alone, without text or Archivos (HU-11 (5)).
+    const sendVoiceNote = useCallback(
+        ({ blob, durationMs }: VoiceNote) =>
+            enqueue('', [
+                {
+                    file: new File([blob], 'Nota de audio', { type: blob.type }),
+                    kind: 'voice_note',
+                    durationMs,
+                    progress: 0,
+                    attachmentId: null,
+                },
+            ]),
+        [enqueue],
     );
 
     const retry = useCallback(
@@ -216,5 +253,5 @@ export function useOutbox(key: string, url: string, { attachmentsUrl, onRejected
         [key],
     );
 
-    return { outgoing, send, retry, cancel };
+    return { outgoing, send, sendVoiceNote, retry, cancel };
 }

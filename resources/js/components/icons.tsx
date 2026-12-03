@@ -95,3 +95,36 @@ export function PaperclipIcon() {
         </Icon>
     );
 }
+
+export function MicrophoneIcon() {
+    return (
+        <Icon>
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+        </Icon>
+    );
+}
+
+export function StopIcon() {
+    return (
+        <Icon>
+            <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />
+        </Icon>
+    );
+}
+
+export function PlayIcon() {
+    return (
+        <Icon>
+            <path d="M8 5.5v13l10.5-6.5z" />
+        </Icon>
+    );
+}
+
+export function PauseIcon() {
+    return (
+        <Icon>
+            <path d="M9 5.5v13M15 5.5v13" />
+        </Icon>
+    );
+}

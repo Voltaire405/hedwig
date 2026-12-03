@@ -260,6 +260,7 @@ pub async fn deliver(
         }
         attachments.sort_by_key(|attachment| input.attachment_ids.iter().position(|id| *id == attachment.id));
         check_sendable(&attachments, &input.attachment_ids, user, conversation)?;
+        check_voice_note_goes_alone(&attachments, input.body.as_deref())?;
 
         // Boxed because inlined, these futures grow the request's stack past the 2 MB of a test thread.
         let copies = Box::pin(copy_to_final_keys(&attachments)).await?;
@@ -367,6 +368,15 @@ fn check_sendable(
     });
     if !all_found || !all_pending_here {
         invalid!(attachment_ids => "Uno de los Archivos no se puede enviar.");
+    }
+    Ok(())
+}
+
+fn check_voice_note_goes_alone(attachments: &[Attachment], body: Option<&str>) -> laravel::Result<()> {
+    let carries_voice_note = attachments.iter().any(|attachment| attachment.kind == Kind::VoiceNote);
+    let has_text = body.is_some_and(|text| !text.trim().is_empty());
+    if carries_voice_note && (has_text || attachments.len() > 1) {
+        invalid!(attachment_ids => "Una Nota de audio se envía sola, sin texto ni Archivos.");
     }
     Ok(())
 }

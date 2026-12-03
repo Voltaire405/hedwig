@@ -278,6 +278,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                             typing.onSend();
                             outbox.send(body, files);
                         }}
+                        onSendVoiceNote={outbox.sendVoiceNote}
                         above={
                             <p aria-live="polite" className="h-4 text-xs text-zinc-500">
                                 {typing.otherIsTyping && `${participant.name} está escribiendo…`}
@@ -381,6 +382,7 @@ function ThreadPanel({
                     typing.onSend();
                     outbox.send(body, files);
                 }}
+                onSendVoiceNote={outbox.sendVoiceNote}
                 above={
                     <p aria-live="polite" className="h-4 text-xs text-zinc-500">
                         {typing.otherIsTyping && `${participant.name} está escribiendo…`}

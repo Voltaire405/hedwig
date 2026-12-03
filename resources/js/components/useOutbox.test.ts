@@ -12,6 +12,7 @@ type Visit = {
 
 const posts: Visit[] = [];
 const signed: string[] = [];
+const signings: Record<string, unknown>[] = [];
 const puts: FakeUpload[] = [];
 
 vi.mock('@inertiajs/react', () => ({
@@ -22,6 +23,7 @@ vi.mock('@inertiajs/react', () => ({
         getClient: () => ({
             request: async ({ data }: { data: { name: string } }) => {
                 signed.push(data.name);
+                signings.push(data);
 
                 const id = signed.length;
 
@@ -103,6 +105,7 @@ function openOutbox(key: string, onRejected = vi.fn()) {
 beforeEach(() => {
     posts.length = 0;
     signed.length = 0;
+    signings.length = 0;
     puts.length = 0;
 });
 
@@ -309,5 +312,58 @@ describe('useOutbox', () => {
             failed: false,
             error: null,
         });
+    });
+});
+
+describe('useOutbox with a Nota de audio', () => {
+    const recording = () => new Blob(['OggS'], { type: 'audio/webm;codecs=opus' });
+
+    it('HU-11 (6): signs the recording as a Nota de audio with its duration and sends it alone', async () => {
+        const outbox = openOutbox(freshKey('conversation-1'));
+
+        act(() => outbox.result.current.sendVoiceNote({ blob: recording(), durationMs: 42_000 }));
+        await settle();
+
+        expect(signings).toEqual([
+            {
+                kind: 'voice_note',
+                name: 'Nota de audio',
+                content_type: 'audio/webm;codecs=opus',
+                size: 4,
+                duration_ms: 42_000,
+            },
+        ]);
+        act(() => puts[0].progress(2));
+        expect(outbox.result.current.outgoing[0].uploads[0]).toMatchObject({ progress: 0.5, durationMs: 42_000 });
+        act(() => puts[0].finish());
+        await settle();
+        expect(posts[0].data).toMatchObject({ body: '', attachment_ids: [1] });
+    });
+
+    it('HU-11 (6): a failed Nota de audio is signed again as a Nota de audio on retry', async () => {
+        const outbox = openOutbox(freshKey('conversation-1'));
+        act(() => outbox.result.current.sendVoiceNote({ blob: recording(), durationMs: 42_000 }));
+        await settle();
+        act(() => puts[0].fail());
+        await settle();
+        expect(outbox.result.current.outgoing[0].failed).toBe(true);
+
+        act(() => outbox.result.current.retry(outbox.result.current.outgoing[0]));
+        await settle();
+
+        expect(signings[1]).toMatchObject({ kind: 'voice_note', duration_ms: 42_000 });
+    });
+
+    it('HU-11 (6): cancelling a Nota de audio while it goes up sends nothing', async () => {
+        const outbox = openOutbox(freshKey('conversation-1'));
+        act(() => outbox.result.current.sendVoiceNote({ blob: recording(), durationMs: 42_000 }));
+        await settle();
+
+        act(() => outbox.result.current.cancel(outbox.result.current.outgoing[0]));
+        await settle();
+
+        expect(puts[0].aborted).toBe(true);
+        expect(posts).toEqual([]);
+        expect(outbox.result.current.outgoing).toEqual([]);
     });
 });
