@@ -168,7 +168,17 @@ async fn hu_10_10_someone_elses_file_cannot_be_sent(app: Application) -> laravel
         .await
         .assert_redirect();
 
-    for ids in [[luis_file], [elsewhere], [sent], [i64::MAX]] {
+    let stranger = Attachment::factory().create().await?;
+    let luis_pending = create!(Attachment::factory() { conversation_id: conversation.id, user_id: luis.id }).await?;
+
+    for ids in [
+        [luis_file],
+        [elsewhere],
+        [sent],
+        [i64::MAX],
+        [stranger.id],
+        [luis_pending.id],
+    ] {
         app.post(messages_url(&conversation))
             .acting_as(&ana)
             .json(message_with(&ids))
@@ -328,6 +338,36 @@ async fn hu_12_8_a_pending_file_is_only_for_whoever_uploaded_it(app: Application
         .acting_as(&luis)
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_9_a_file_of_any_type_goes_with_its_text(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, luis, conversation) = pair().await?;
+    let signed = app
+        .post(attachments_url(&conversation))
+        .acting_as(&ana)
+        .json(json!({ "name": "instalador.exe", "content_type": "application/x-msdownload", "size": 2 }))
+        .await;
+    signed.assert_created();
+    let id = signed.json()["id"].as_i64().expect("the signed Archivo's id");
+    storage::put(&Attachment::find_or_fail(id).await?.path, "MZ").await?;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(json!({ "body": "El instalador", "attachment_ids": [id], "client_id": laravel::str::uuid().to_string() }))
+        .await
+        .assert_redirect_to(format!("/conversations/{}", conversation.id));
+
+    app.get(format!("/conversations/{}", conversation.id))
+        .acting_as(&luis)
+        .await
+        .assert_inertia()
+        .equals("messages.0.body", "El instalador")
+        .equals("messages.0.attachments.0.name", "instalador.exe")
+        .equals("messages.0.attachments.0.content_type", "application/x-msdownload");
 
     Ok(())
 }
