@@ -14,9 +14,11 @@
 | HU-02 | Envío de Mensajes | Usuario | Proceso |
 | HU-03 | Indicador «está escribiendo» | Usuario | Proceso |
 | HU-06 | Respuestas en Hilos | Usuario | Proceso |
+| HU-08 | Activación de avisos del navegador | Usuario | Proceso |
 | HU-04 | Consulta de una Conversación | Usuario | Salida |
 | HU-05 | Lista de Conversaciones | Usuario | Salida |
 | HU-07 | Consulta de un Hilo | Usuario | Salida |
+| HU-09 | Avisos de Mensajes nuevos | Usuario | Salida |
 
 ## Prerrequisitos
 
@@ -94,6 +96,25 @@
 4. Una Respuesta aparece solo en su Hilo, no entre los Mensajes de la Conversación.
 5. Las Respuestas siguen las mismas reglas que los Mensajes: longitud y contenido (HU-02 (2, 3)), contador y tope de caracteres al escribir (HU-02 (8)), solo los participantes pueden enviarlas (HU-02 (4)), no se editan ni se eliminan (HU-02 (5)), y se marcan como no enviadas y se pueden reintentar (HU-02 (6, 7)).
 
+### HU-08: Activación de avisos del navegador
+
+**Como:** Usuario.
+
+**Quiero:** activar los avisos del navegador de Hedwig.
+
+**Para:** enterarme de los Mensajes que recibo aunque no esté mirando Hedwig (HU-09).
+
+**Criterios de aceptación:**
+
+1. Dado que el Usuario no ha concedido ni bloqueado las notificaciones de Hedwig en su navegador, cuando inicia sesión, entonces ve la invitación «Activar notificaciones».
+2. El navegador pregunta por el permiso solo cuando el Usuario pulsa «Activar notificaciones»; Hedwig nunca lo pide por su cuenta.
+3. Dado que el Usuario pulsa «Activar notificaciones», cuando acepta en el navegador, entonces la invitación desaparece y desde ese momento recibe los avisos de HU-09.
+4. Dado que el Usuario cierra la invitación sin activarlas, cuando sigue usando Hedwig, entonces no vuelve a verla hasta su próximo inicio de sesión.
+5. Dado que el Usuario bloqueó las notificaciones de Hedwig en el navegador, cuando inicia sesión, entonces ve que están bloqueadas y que se activan desde la configuración del navegador. Hedwig funciona igual, sin avisos.
+6. Los avisos se desactivan quitando el permiso en el navegador; Hedwig no tiene una opción propia para desactivarlos.
+7. Dado que el Usuario activó los avisos en un navegador, cuando inicia sesión en otro, entonces ve la invitación otra vez, porque el permiso se da en cada navegador.
+8. Si el navegador del Usuario no admite notificaciones, Hedwig no muestra ni la invitación ni el aviso de bloqueo, y funciona igual, sin avisos.
+
 ## Salida
 
 ### HU-04: Consulta de una Conversación
@@ -125,14 +146,14 @@
 1. Dado que el Usuario consulta su lista, cuando se muestra, entonces ve sus Conversaciones con al menos un Mensaje (HU-01 (5)), primero la del Mensaje más reciente.
 2. Cada Conversación muestra el nombre del otro participante (el propio, en la Conversación consigo mismo), un extracto y la hora del último Mensaje, y cuántos Mensajes no ha leído el Usuario.
 3. Un Mensaje enviado por el otro participante queda No leído hasta que el Usuario abre la Conversación. Al abrirla, todos sus Mensajes pasan a Leídos, y el contador desaparece si no quedan Respuestas No leídas (10).
-4. Los Mensajes que llegan mientras el Usuario tiene la Conversación abierta no cuentan como No leídos. Si un Hilo la tapa por completo (HU-07 (2)), los Mensajes que llegan quedan No leídos hasta que el Usuario cierra el Hilo y vuelve a verla.
+4. Los Mensajes que llegan mientras el Usuario tiene la Conversación abierta y a la vista no cuentan como No leídos. Si la pestaña de Hedwig no está a la vista, o un Hilo tapa la Conversación por completo (HU-07 (2)), los Mensajes que llegan quedan No leídos hasta que el Usuario vuelve a verla.
 5. Los Mensajes del propio Usuario nunca cuentan como No leídos, tampoco en la Conversación consigo mismo.
 6. Dado que llega un Mensaje nuevo, cuando el Usuario tiene la lista a la vista, entonces la lista se actualiza sin recargar: esa Conversación pasa al primer lugar y su contador aumenta.
 7. Si el Usuario no tiene ninguna Conversación, se muestra «Aún no tienes Conversaciones».
 8. La lista se ve tanto en la sección Mensajes directos como en Inicio, con el mismo contenido en ambas.
 9. Una Respuesta (HU-06) cuenta como el último Mensaje de su Conversación: la sube al primer lugar (1), da el extracto y la hora (2) y actualiza la lista sin recargar (6).
 10. Una Respuesta enviada por el otro participante queda No leída hasta que el Usuario abre su Hilo, aunque tenga la Conversación abierta. Mientras tanto, suma al contador de la Conversación.
-11. Las Respuestas que llegan mientras el Usuario tiene su Hilo abierto no cuentan como No leídas.
+11. Las Respuestas que llegan mientras el Usuario tiene su Hilo abierto y a la vista no cuentan como No leídas. Si la pestaña de Hedwig no está a la vista, quedan No leídas hasta que el Usuario vuelve a ver el Hilo.
 
 ### HU-07: Consulta de un Hilo
 
@@ -153,6 +174,25 @@
 7. Dado que el otro participante envía una Respuesta, cuando el Usuario tiene la Conversación abierta y ese Hilo cerrado, entonces el número de Respuestas, la hora de la última y «Sin leer» se actualizan bajo el Mensaje sin recargar.
 8. Solo los participantes de la Conversación pueden ver sus Hilos, igual que sus Mensajes (HU-04 (5)).
 
+### HU-09: Avisos de Mensajes nuevos
+
+**Como:** Usuario.
+
+**Quiero:** recibir un aviso del navegador cuando me llega un Mensaje y no estoy mirando Hedwig.
+
+**Para:** responder a tiempo aunque esté trabajando en otra pestaña u otra aplicación.
+
+**Criterios de aceptación:**
+
+1. Dado que el Usuario activó los avisos (HU-08) y tiene Hedwig abierto pero ninguna pestaña de Hedwig a la vista, porque está en otra pestaña o el navegador está en segundo plano, cuando el otro participante le envía un Mensaje, entonces recibe un aviso del navegador en menos de 5 segundos.
+2. Las Respuestas que envía el otro participante (HU-06) también generan aviso, igual que los Mensajes.
+3. El aviso muestra el nombre de quien envió el Mensaje y el comienzo de su texto.
+4. Dado que el Usuario recibió un aviso, cuando hace clic en él, entonces Hedwig pasa al frente con esa Conversación abierta; si el aviso es de una Respuesta, también con su Hilo abierto.
+5. Si alguna pestaña de Hedwig está a la vista, no se muestra aviso, aunque esté en otra Conversación o en Inicio, porque allí la lista ya se actualiza sola (HU-05 (6)).
+6. Cada Conversación tiene como máximo un aviso: el de un Mensaje o una Respuesta nuevos reemplaza al anterior de la misma Conversación.
+7. El Usuario recibe un solo aviso por Mensaje aunque tenga varias pestañas de Hedwig abiertas.
+8. Los Mensajes del propio Usuario no generan aviso, tampoco en la Conversación consigo mismo.
+
 ## Fuera de alcance
 
 - Editar o eliminar Mensajes enviados (HU-02 (5)).
@@ -160,7 +200,9 @@
 - Buscar texto dentro de los Mensajes: solo se busca a qué Usuario escribirle (HU-01).
 - Mensajes que no sean texto: adjuntos, imágenes, formato enriquecido.
 - Conversaciones de grupo: una Conversación es entre dos Usuarios o de un Usuario consigo mismo.
-- Avisos fuera de Hedwig (notificaciones del navegador, sonidos): basta con que el Mensaje llegue sin recargar a quien tiene Hedwig abierto.
+- Sonidos al recibir un Mensaje: el aviso del navegador (HU-09) basta.
+- Avisos sin ninguna pestaña de Hedwig abierta: HU-09 avisa solo a quien tiene Hedwig abierto en otra pestaña o en segundo plano.
+- Una opción dentro de Hedwig para desactivar los avisos: se desactivan desde el navegador (HU-08 (6)).
 - Acceso de Administradores a Conversaciones ajenas (HU-04 (5)).
 - Caducidad o borrado automático de Mensajes (HU-04 (3)).
 - Publicar una Respuesta también en la Conversación («También enviar como mensaje directo»): una Respuesta aparece solo en su Hilo (HU-06 (4)).
@@ -179,6 +221,11 @@
 - Los Mensajes recibidos con la Conversación abierta cuentan como Leídos (HU-05).
 - El Hilo muestra todas sus Respuestas de una vez, sin cargarlas por tramos como la Conversación (HU-07).
 - La línea «Nuevo» se mantiene mientras el Hilo sigue abierto y desaparece al cerrarlo (HU-07 (5)).
+- El texto exacto de la invitación «Activar notificaciones» (HU-08).
+- El aviso de notificaciones bloqueadas aparece en el mismo momento que la invitación y se cierra igual que ella (HU-08 (5)).
+- El plazo de 5 segundos del aviso es el mismo de HU-04 (4) (HU-09 (1)).
+- El extracto del aviso tiene la misma longitud que el de la lista (HU-09 (3)).
+- El aviso se queda hasta que el Usuario lo cierra o hace clic, o hasta que el navegador lo retira; Hedwig no lo quita al abrir la Conversación por otro camino (HU-09).
 
 ## Términos nuevos
 
