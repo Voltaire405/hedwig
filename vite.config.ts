@@ -35,7 +35,8 @@ export default defineConfig({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**'],
+        // Claude Code rewrites its local settings in its own format.
+        ignorePatterns: ['**/*.md', 'resources/views/**', '.claude/settings.local.json'],
     },
     plugins: lazyPlugins(() => [
         laravel({
