@@ -1,5 +1,4 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useEcho } from '@laravel/echo-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import { CloseIcon } from '@/components/icons';
@@ -100,18 +99,19 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
 
     // The live reload only brings the latest batch, so a Hilo under an older Mensaje is patched here.
-    useEcho<MessageSent>(
-        `users.${conversation.viewer_id}`,
-        'MessageSent',
-        ({ conversation_id, thread: summary }) => {
-            if (conversation_id === conversation.id && summary) {
-                setMessages((current) =>
-                    current.map((message) =>
-                        message.id === summary.parent_id ? { ...message, thread: summary } : message,
-                    ),
-                );
-            }
-        },
+    // Not with useEcho: on unmount it leaves the user's channel and the live props stop listening too.
+    useEffect(
+        () =>
+            router.on('live', (event) => {
+                const { conversation_id, thread: summary } = event.detail.payload as MessageSent;
+                if (conversation_id === conversation.id && summary) {
+                    setMessages((current) =>
+                        current.map((message) =>
+                            message.id === summary.parent_id ? { ...message, thread: summary } : message,
+                        ),
+                    );
+                }
+            }),
         [conversation.id],
     );
 
