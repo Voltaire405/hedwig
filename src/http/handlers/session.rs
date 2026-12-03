@@ -4,7 +4,7 @@ use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 
 use crate::http::failed_attempts;
-use crate::http::handlers::home;
+use crate::http::handlers::{home, notification_prompt};
 use crate::models::User;
 
 #[laravel::input]
@@ -37,7 +37,7 @@ pub async fn store(auth: Auth<User>, Valid(login): Valid<Login>) -> laravel::Res
 
     auth.login(&user).remember(login.remember).await?;
 
-    Ok(Redirect::intended(home::show, ()))
+    Ok(Redirect::intended(home::show, ()).without_cookie(notification_prompt::DISMISSED))
 }
 
 pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {

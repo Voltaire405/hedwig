@@ -1,10 +1,10 @@
+use laravel::cookie::Cookie;
 use laravel::prelude::*;
 
 pub const DISMISSED: &str = "notification_prompt_dismissed";
 
-// Kept in the session so the invitation returns on the next login, which starts a new one.
-pub async fn destroy(session: Session) -> Redirect {
-    session.put(DISMISSED, true);
-
-    Redirect::back()
+// A cookie and not session data: «Recordarme» reopens an expired session as an empty one, and that
+// is not a new login. Only logging in removes it.
+pub async fn destroy() -> Redirect {
+    Redirect::back().with_cookie(Cookie::new(DISMISSED, "1").forever())
 }

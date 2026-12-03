@@ -34,7 +34,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     "role": user.role,
                 })),
             }),
-            notificationPrompt => !request.session()?.get::<bool>(notification_prompt::DISMISSED).unwrap_or(false),
+            notificationPrompt => request.cookie(notification_prompt::DISMISSED).is_none(),
             can => json!({
                 "createUser": request.can(UserPolicy::create, ()).await?,
             }),
