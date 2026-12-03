@@ -216,8 +216,8 @@ pub async fn deliver(
         client_id: Some(input.client_id),
     })
     .await;
-    // A retry of a Mensaje already stored notifies again: the first notice may be what failed, and
-    // a notice only makes the participants reload, so it can never show the Mensaje twice.
+    // A retry of a Mensaje already stored broadcasts again, because the first broadcast may be what
+    // failed. The participants' reload shows it once, but one out of view can get its notice twice.
     match created {
         Ok(_) => {}
         Err(error) if db::is_unique_violation(&error) => {}
