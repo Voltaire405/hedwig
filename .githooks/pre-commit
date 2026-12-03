@@ -1,0 +1,16 @@
+#!/bin/sh
+# Runs the CI checks for the kinds of files being committed. The checks read the working tree, so
+# unstaged edits to the same files are checked too.
+set -e
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if echo "$staged" | grep -qE '\.rs$|^Cargo\.(toml|lock)$'; then
+    cargo fmt --check
+    cargo clippy --all-targets --quiet -- -D warnings
+fi
+
+if echo "$staged" | grep -qE '\.(ts|tsx|css)$|^package(-lock)?\.json$|^vite\.config\.ts$'; then
+    npm run --silent types:check
+    npm run --silent check
+fi
