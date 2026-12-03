@@ -21,3 +21,4 @@
 - 2026-12-03, verificado en Chrome con dos sesiones, con la pestaña oculta de forma simulada y el clic lanzado por script: Mensaje en «Cambiar contraseña», Respuesta en Inicio con el texto cortado a 100 caracteres, clic en el aviso de la Respuesta con su Hilo abierto, ningún aviso de los Mensajes propios en otra pestaña del remitente, y aviso en la página de error 404.
 - HU-09 (4), clic con el resumen de una cuenta abierto: cubierto solo por test de componente, no se probó en el navegador.
 - HU-09 (1), ventana tapada por completo: depende de que el navegador la dé por oculta; no se probó.
+- 2026-12-03: hacer clic en el aviso estando ya en la Conversación borraba el borrador; corregido y verificado en Chrome. La misma prueba destapó un fallo anterior: salir de una Conversación a media frase dejaba la aplicación en blanco (indicador «está escribiendo»); corregido aparte, con su test.
