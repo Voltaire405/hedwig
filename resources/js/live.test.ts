@@ -10,8 +10,7 @@ function showTab(visible: boolean) {
 
 const channel = { name: 'users.1', type: 'private' };
 
-// A page with one live prop, as every page has with the unread dot.
-const page = {
+const pageWithUnreadDot = {
     component: 'Home',
     props: { errors: {}, hasUnread: false },
     url: '/',
@@ -23,6 +22,7 @@ const page = {
 };
 
 afterEach(() => {
+    Reflect.deleteProperty(document, 'hidden');
     vi.useRealTimers();
     vi.restoreAllMocks();
 });
@@ -39,7 +39,7 @@ describe('live reloads', () => {
         const reload = vi.spyOn(router, 'reload').mockImplementation(() => {});
         document.body.innerHTML = '<div id="app"></div>';
         await createInertiaApp({
-            page,
+            page: pageWithUnreadDot,
             resolve: () => () => null,
             live: { transport, ...liveOptions },
         });
