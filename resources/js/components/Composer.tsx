@@ -27,6 +27,7 @@ type Props = {
 // Counted by code point, as the server's length rule does; the textarea's own `maxLength` counts
 // UTF-16 units and would stop an emoji-heavy Mensaje short of the limit.
 function fitToLimit(field: HTMLTextAreaElement) {
+    // oxlint-disable-next-line typescript/no-misused-spread
     const characters = [...field.value];
     if (characters.length > MAX_MESSAGE_LENGTH) {
         field.value = characters.slice(0, MAX_MESSAGE_LENGTH).join('');
