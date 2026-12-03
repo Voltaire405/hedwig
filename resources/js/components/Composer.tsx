@@ -24,6 +24,7 @@ type Props = {
     onSend: (body: string, files: File[]) => void;
     onSendVoiceNote: (note: VoiceNote) => void;
     onDraftChange?: (text: string) => void;
+    onRecordingChange?: (recording: boolean) => void;
     onArrowUpWhenEmpty?: () => void;
     above?: ReactNode;
     autoFocus?: boolean;
@@ -56,6 +57,7 @@ export default function Composer({
     onSend,
     onSendVoiceNote,
     onDraftChange,
+    onRecordingChange,
     onArrowUpWhenEmpty,
     above,
     autoFocus,
@@ -153,7 +155,7 @@ export default function Composer({
                         }}
                     />
                 </label>
-                <VoiceRecorder onSend={onSendVoiceNote} />
+                <VoiceRecorder onSend={onSendVoiceNote} onRecordingChange={onRecordingChange} />
             </div>
             {length > 0 && (
                 <p className="text-right text-xs text-zinc-500">
