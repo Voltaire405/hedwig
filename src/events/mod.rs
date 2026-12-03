@@ -1,9 +1,8 @@
 use laravel::broadcast::{Broadcast, Channel};
 use laravel::event::Event;
 
-use crate::http::handlers::conversations;
 use crate::http::handlers::messages::ThreadActivity;
-use crate::models::{Conversation, User};
+use crate::models::{Conversation, Message, User};
 
 #[derive(Event)]
 pub struct ExampleEvent {
@@ -32,7 +31,7 @@ impl MessageSent {
             conversation_id: conversation.id,
             sender_id: sender.id,
             sender_name: sender.name.clone(),
-            excerpt: conversations::excerpt(body),
+            excerpt: Message::excerpt(body),
             participant_ids: vec![conversation.first_user_id, conversation.second_user_id],
             thread,
         }

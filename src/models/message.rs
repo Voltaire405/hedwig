@@ -5,6 +5,8 @@ use laravel::time::Timestamp;
 
 use crate::models::{Conversation, User};
 
+const EXCERPT_LENGTH: usize = 100;
+
 #[model]
 pub struct Message {
     pub id: i64,
@@ -21,6 +23,10 @@ pub struct Message {
 }
 
 impl Message {
+    pub fn excerpt(body: &str) -> String {
+        body.chars().take(EXCERPT_LENGTH).collect()
+    }
+
     // Only a Mensaje of the Conversación itself starts a Hilo: never a Respuesta, because Hilos
     // don't nest.
     pub fn starts_thread_in(&self, conversation: &Conversation) -> bool {

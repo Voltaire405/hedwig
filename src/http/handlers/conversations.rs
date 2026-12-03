@@ -8,7 +8,6 @@ use crate::events::MessageSent;
 use crate::http::handlers::messages;
 use crate::models::{Conversation, ConversationPolicy, ConversationSummary, Message, User};
 
-const EXCERPT_LENGTH: usize = 100;
 const CONVERSATION_VISIBLE: &str = "x-conversation-visible";
 
 #[laravel::input]
@@ -40,10 +39,6 @@ impl From<&User> for Participant {
     }
 }
 
-pub fn excerpt(body: &str) -> String {
-    body.chars().take(EXCERPT_LENGTH).collect()
-}
-
 async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
     let summaries = ConversationSummary::for_user(user).await?;
 
@@ -58,7 +53,7 @@ async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
                     "myself": summary.participant_id == user.id,
                 },
                 "last_message": {
-                    "body": excerpt(&summary.last_body),
+                    "body": Message::excerpt(&summary.last_body),
                     "mine": summary.last_user_id == user.id,
                     "sent_at": summary.last_sent_at,
                 },
