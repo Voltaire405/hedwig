@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { MessageItem, type Attachment, type Message } from './MessageItem';
+import { MessageItem, OutgoingItem, type Attachment, type Message } from './MessageItem';
+import type { Outgoing, Upload } from './useOutbox';
 
 afterEach(cleanup);
 
@@ -75,5 +76,44 @@ describe('MessageItem with Archivos', () => {
         ];
         expect(photo.compareDocumentPosition(pdf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(pdf.compareDocumentPosition(zip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+});
+
+function outgoing(uploads: Upload[], changes: Partial<Outgoing> = {}): Outgoing {
+    return { client_id: 'c-1', body: 'mira', uploads, failed: false, error: null, ...changes };
+}
+
+function upload(name: string, progress: number, attachmentId: number | null = null): Upload {
+    return { file: new File(['x'], name), progress, attachmentId };
+}
+
+function renderOutgoing(message: Outgoing) {
+    return render(<OutgoingItem message={message} sender="Ana Pérez" onRetry={() => {}} onCancel={() => {}} />);
+}
+
+describe('OutgoingItem with Archivos', () => {
+    it('HU-10 (3, 4): shows how far each Archivo went and offers to cancel while they go up', () => {
+        renderOutgoing(outgoing([upload('plano.pdf', 0.25), upload('foto.png', 1, 2)]));
+
+        expect((screen.getByLabelText('Envío de plano.pdf') as HTMLProgressElement).value).toBe(0.25);
+        expect((screen.getByLabelText('Envío de foto.png') as HTMLProgressElement).value).toBe(1);
+        expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy();
+    });
+
+    it('HU-10 (4): once every Archivo is up the Mensaje can no longer be cancelled', () => {
+        renderOutgoing(outgoing([upload('plano.pdf', 1, 1)]));
+
+        expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
+    });
+
+    it('HU-10 (6): a No enviado Mensaje keeps its Archivos and says why Hedwig rejected it', () => {
+        renderOutgoing(
+            outgoing([upload('plano.pdf', 0)], { failed: true, error: 'Uno de los Archivos no se puede enviar.' }),
+        );
+
+        expect(screen.getByText(/No enviado\. Uno de los Archivos no se puede enviar\./)).toBeTruthy();
+        expect(screen.getByText(/plano\.pdf/)).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
     });
 });

@@ -92,11 +92,15 @@ export function OutgoingItem({
     message,
     sender,
     onRetry,
+    onCancel,
 }: {
     message: Outgoing;
     sender?: string;
     onRetry: () => void;
+    onCancel: () => void;
 }) {
+    const uploading = message.uploads.some((upload) => upload.attachmentId === null);
+
     return (
         <li className="flex min-w-0 gap-3 px-2 py-1">
             <Avatar name={sender} className="mt-0.5 size-9" />
@@ -105,13 +109,20 @@ export function OutgoingItem({
                     <span className="text-base font-bold">{sender}</span>{' '}
                     {message.failed ? (
                         <span className="text-xs text-red-600">
-                            No enviado.{' '}
+                            No enviado.{message.error && ` ${message.error}`}{' '}
                             <button type="button" onClick={onRetry} className="font-medium underline">
                                 Reintentar
                             </button>
                         </span>
                     ) : (
-                        <span className="text-xs text-zinc-500">Enviando…</span>
+                        <span className="text-xs text-zinc-500">
+                            Enviando…{' '}
+                            {uploading && (
+                                <button type="button" onClick={onCancel} className="font-medium underline">
+                                    Cancelar
+                                </button>
+                            )}
+                        </span>
                     )}
                 </p>
                 {message.body.trim() !== '' && (
@@ -119,11 +130,20 @@ export function OutgoingItem({
                         {message.body}
                     </p>
                 )}
-                {message.files.length > 0 && (
-                    <ul className="mt-1 flex flex-col gap-1 text-xs text-zinc-500">
-                        {message.files.map((file, index) => (
-                            <li key={`${index}-${file.name}`}>
-                                {file.name} · {fileSize(file.size)}
+                {message.uploads.length > 0 && (
+                    <ul className="mt-1 flex max-w-sm flex-col gap-1 text-xs text-zinc-500">
+                        {message.uploads.map(({ file, progress }, index) => (
+                            <li key={`${index}-${file.name}`} className="flex flex-col gap-0.5">
+                                <span className="truncate" title={file.name}>
+                                    {file.name} · {fileSize(file.size)}
+                                </span>
+                                {!message.failed && (
+                                    <progress
+                                        aria-label={`Envío de ${file.name}`}
+                                        value={progress}
+                                        className="h-1 w-full accent-brand-700"
+                                    />
+                                )}
                             </li>
                         ))}
                     </ul>
