@@ -6,6 +6,7 @@ import NotificationPrompt from '@/components/NotificationPrompt';
 import Avatar from '@/components/Avatar';
 import ConversationList, { type ConversationSummary } from '@/components/ConversationList';
 import UserSearch from '@/components/UserSearch';
+import { useMessageNotices } from '@/components/useMessageNotices';
 import { HomeIcon, KeyIcon, LogoutIcon, MessagesIcon, SettingsIcon, UserPlusIcon } from '@/components/icons';
 
 interface Props {
@@ -28,6 +29,7 @@ function useCurrentPath() {
 export default function AppLayout({ title, children }: Props) {
     const { can, conversations } = usePage<{ conversations?: ConversationSummary[] }>().props;
     const path = useCurrentPath();
+    useMessageNotices();
     const onHome = path === '/';
     const onConversationList = path === '/conversations';
     const listsConversations = onConversationList || path.startsWith('/conversations/');

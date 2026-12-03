@@ -3,13 +3,8 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 
 import { CloseIcon } from '@/components/icons';
 import Composer, { type ComposerHandle } from '@/components/Composer';
-import {
-    MessageItem,
-    OutgoingItem,
-    type Message,
-    type Participant,
-    type ThreadActivity,
-} from '@/components/MessageItem';
+import { MessageItem, OutgoingItem, type Message, type Participant } from '@/components/MessageItem';
+import { type MessageSent } from '@/components/useMessageNotices';
 import { useOutbox } from '@/components/useOutbox';
 import { useTypingIndicator } from '@/components/useTypingIndicator';
 import AppLayout from '@/layouts/AppLayout';
@@ -25,8 +20,6 @@ type Props = {
 };
 
 type History = { messages: Message[]; has_older: boolean };
-
-type MessageSent = { conversation_id: number; sender_id: number; thread?: ThreadActivity };
 
 const LOAD_OLDER_THRESHOLD = 100;
 

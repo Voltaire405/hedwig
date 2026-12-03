@@ -3,6 +3,7 @@ import '@inertiajs/core';
 export type Role = 'admin' | 'employee';
 
 export interface User {
+    id: number;
     name: string;
     email: string;
     role: Role;
