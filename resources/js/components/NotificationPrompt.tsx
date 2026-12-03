@@ -14,7 +14,21 @@ export default function NotificationPrompt() {
     // Unknown until mounted: the server render has no browser to ask.
     const [permission, setPermission] = useState<Permission>('unsupported');
 
-    useEffect(() => setPermission(currentPermission()), []);
+    // The user can allow or block notifications from the browser's own controls, outside this page.
+    useEffect(() => {
+        setPermission(currentPermission());
+        if (!('Notification' in window)) {
+            return;
+        }
+        const refresh = () => setPermission(currentPermission());
+        let status: PermissionStatus | undefined;
+        void navigator.permissions?.query({ name: 'notifications' }).then((result) => {
+            status = result;
+            status.addEventListener('change', refresh);
+        });
+
+        return () => status?.removeEventListener('change', refresh);
+    }, []);
 
     if (!notificationPrompt || permission === 'unsupported' || permission === 'granted') {
         return null;
