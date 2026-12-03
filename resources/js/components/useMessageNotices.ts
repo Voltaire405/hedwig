@@ -28,7 +28,12 @@ export function useMessageNotices() {
                 const notice = new Notification(message.sender_name, { body: message.excerpt });
                 notice.onclick = () => {
                     window.focus();
-                    router.visit(threadHref(message.conversation_id, message.thread?.parent_id));
+                    // A fresh page would drop the draft and the older Mensajes of the one already open.
+                    const staying = window.location.pathname === threadHref(message.conversation_id);
+                    router.visit(threadHref(message.conversation_id, message.thread?.parent_id), {
+                        preserveState: staying,
+                        preserveScroll: staying,
+                    });
                     notice.close();
                 };
             }),

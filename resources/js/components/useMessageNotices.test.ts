@@ -110,7 +110,7 @@ describe('useMessageNotices', () => {
         shown[0].onclick?.();
 
         expect(window.focus).toHaveBeenCalledOnce();
-        expect(inertia.visit).toHaveBeenCalledWith('/conversations/7');
+        expect(inertia.visit).toHaveBeenCalledWith('/conversations/7', { preserveState: false, preserveScroll: false });
         expect(shown[0].close).toHaveBeenCalledOnce();
     });
 
@@ -120,7 +120,21 @@ describe('useMessageNotices', () => {
 
         shown[0].onclick?.();
 
-        expect(inertia.visit).toHaveBeenCalledWith('/conversations/7?thread=3');
+        expect(inertia.visit).toHaveBeenCalledWith('/conversations/7?thread=3', {
+            preserveState: false,
+            preserveScroll: false,
+        });
+    });
+
+    it('HU-09 (4): a click on the Conversación already open keeps what was being written there', () => {
+        window.history.replaceState(null, '', '/conversations/7');
+        renderHook(() => useMessageNotices());
+        arrives(luisWrites);
+
+        shown[0].onclick?.();
+
+        expect(inertia.visit).toHaveBeenCalledWith('/conversations/7', { preserveState: true, preserveScroll: true });
+        window.history.replaceState(null, '', '/');
     });
 
     it('HU-09 (8): never notifies of the Usuario’s own Mensajes', () => {
