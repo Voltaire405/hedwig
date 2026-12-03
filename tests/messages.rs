@@ -74,6 +74,20 @@ async fn hu_02_8_the_limit_counts_an_emoji_as_one_character(app: Application) ->
 }
 
 #[laravel::test]
+async fn hu_02_8_the_limit_counts_a_line_break_as_one_character(app: Application) -> laravel::Result<()> {
+    let (ana, _, conversation) = pair().await?;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .form(support::message("a\n".repeat(2000)))
+        .await
+        .assert_redirect_to(format!("/conversations/{}", conversation.id));
+
+    assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
+
+#[laravel::test]
 async fn hu_02_2_a_blank_message_is_not_sent(app: Application) -> laravel::Result<()> {
     let (ana, _, conversation) = pair().await?;
 
