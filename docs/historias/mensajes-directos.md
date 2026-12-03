@@ -260,7 +260,7 @@
 5. Una Nota de audio se muestra con su duración y se reproduce dentro del Mensaje. Mientras suena, el Usuario puede pausarla y moverse a otro punto.
 6. Los demás Archivos, y los que el navegador no sabe mostrar ni reproducir, se muestran con su nombre, su tipo y su tamaño, listos para descargar.
 7. Cualquier Archivo y cualquier Nota de audio se pueden descargar. El Archivo se descarga con su nombre original (HU-10 (10)).
-8. Solo los participantes de la Conversación pueden ver, reproducir o descargar sus Archivos y Notas de audio, igual que sus Mensajes (HU-04 (5)). Un enlace de descarga que abre otro Usuario, o alguien sin sesión iniciada, no da acceso al contenido.
+8. Solo los participantes de la Conversación pueden ver, reproducir o descargar sus Archivos y Notas de audio, igual que sus Mensajes (HU-04 (5)). Si otro Usuario, o alguien sin sesión iniciada, abre un Archivo o una Nota de audio desde Hedwig, no accede a su contenido. Si un participante copia la dirección directa que recibió su navegador al abrirlo y la comparte, esa dirección da acceso a quien la tenga hasta 60 minutos después de abrirlo, y luego ya no. El plazo es de 60 minutos para que un vídeo largo o una Nota de audio de 15 minutos se puedan reproducir enteros.
 
 ## Fuera de alcance
 
