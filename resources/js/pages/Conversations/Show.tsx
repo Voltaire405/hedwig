@@ -1,9 +1,16 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { useEcho } from '@laravel/echo-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import { CloseIcon } from '@/components/icons';
 import Composer, { type ComposerHandle } from '@/components/Composer';
-import { MessageItem, OutgoingItem, type Message, type Participant } from '@/components/MessageItem';
+import {
+    MessageItem,
+    OutgoingItem,
+    type Message,
+    type Participant,
+    type ThreadSummary,
+} from '@/components/MessageItem';
 import { useOutbox } from '@/components/useOutbox';
 import { useTypingIndicator } from '@/components/useTypingIndicator';
 import AppLayout from '@/layouts/AppLayout';
@@ -19,6 +26,8 @@ type Props = {
 };
 
 type History = { messages: Message[]; has_older: boolean };
+
+type MessageSent = { conversation_id: number; thread?: ThreadSummary };
 
 const LOAD_OLDER_THRESHOLD = 100;
 
@@ -68,6 +77,10 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     const [hasOlder, setHasOlder] = useState(has_older);
     const [loadingOlder, setLoadingOlder] = useState(false);
     const heightBeforeOlder = useRef<number | null>(null);
+    // Hiding the list behind the Hilo on a narrow screen resets its scroll, so closing the Hilo puts
+    // the reader back where they were, or at the latest Mensaje when the page opened on the Hilo.
+    const lastScrollTop = useRef<number | null>(null);
+    const threadOpen = thread !== null;
     // Scroll events outrun re-renders, so the state alone would let the same batch be requested twice.
     const requestingOlder = useRef(false);
     const lastMessageId = messages.at(-1)?.id;
@@ -86,9 +99,32 @@ function ConversationView({ conversation, participant, messages: recent, has_old
 
     useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
 
+    // The live reload only brings the latest batch, so a Hilo under an older Mensaje is patched here.
+    useEcho<MessageSent>(
+        `users.${conversation.viewer_id}`,
+        'MessageSent',
+        ({ conversation_id, thread: summary }) => {
+            if (conversation_id === conversation.id && summary) {
+                setMessages((current) =>
+                    current.map((message) =>
+                        message.id === summary.parent_id ? { ...message, thread: summary } : message,
+                    ),
+                );
+            }
+        },
+        [conversation.id],
+    );
+
     useEffect(() => {
         list.current?.scrollTo({ top: list.current.scrollHeight });
     }, [lastMessageId, outbox.outgoing.length]);
+
+    useLayoutEffect(() => {
+        const element = list.current;
+        if (!threadOpen && element) {
+            element.scrollTop = lastScrollTop.current ?? element.scrollHeight;
+        }
+    }, [threadOpen]);
 
     useLayoutEffect(() => {
         if (list.current && heightBeforeOlder.current !== null) {
@@ -122,10 +158,11 @@ function ConversationView({ conversation, participant, messages: recent, has_old
 
     useEffect(() => {
         const element = list.current;
-        if (element && element.scrollHeight <= element.clientHeight) {
+        // A list hidden behind the Hilo on a narrow screen measures zero and would load every batch.
+        if (element && element.clientHeight > 0 && element.scrollHeight <= element.clientHeight) {
             void loadOlder();
         }
-    }, [loadOlder]);
+    }, [loadOlder, threadOpen]);
 
     return (
         <AppLayout title={participant.name}>
@@ -135,6 +172,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                     <ol
                         ref={list}
                         onScroll={(event) => {
+                            lastScrollTop.current = event.currentTarget.scrollTop;
                             if (event.currentTarget.scrollTop < LOAD_OLDER_THRESHOLD) {
                                 void loadOlder();
                             }
