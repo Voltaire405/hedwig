@@ -15,7 +15,7 @@ export type MessageSent = {
 const canNotify = () => 'Notification' in window && Notification.permission === 'granted';
 
 export function useMessageNotices() {
-    const me = usePage().props.auth.user?.id;
+    const me = usePage().props.auth?.user?.id;
 
     useEffect(
         () =>

@@ -1,3 +1,5 @@
+import { useMessageNotices } from '@/components/useMessageNotices';
+
 interface Props {
     error: {
         status: number;
@@ -6,6 +8,8 @@ interface Props {
 }
 
 export default function Error({ error }: Props) {
+    useMessageNotices();
+
     return (
         <>
             <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
