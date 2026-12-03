@@ -1,9 +1,9 @@
 use laravel::db;
-use laravel::model::{BelongsTo, model};
+use laravel::model::{BelongsTo, HasMany, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
-use crate::models::{Conversation, User};
+use crate::models::{Attachment, Conversation, User};
 
 const EXCERPT_LENGTH: usize = 100;
 
@@ -13,18 +13,20 @@ pub struct Message {
     pub conversation_id: i64,
     pub user_id: i64,
     pub parent_id: Option<i64>,
-    pub body: String,
+    pub body: Option<String>,
     pub client_id: Option<Uuid>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
     #[belongs_to]
     pub user: BelongsTo<User>,
+    #[has_many]
+    pub attachments: HasMany<Attachment>,
 }
 
 impl Message {
-    pub fn excerpt(body: &str) -> String {
-        body.chars().take(EXCERPT_LENGTH).collect()
+    pub fn excerpt(body: Option<&str>) -> String {
+        body.unwrap_or_default().chars().take(EXCERPT_LENGTH).collect()
     }
 
     // Only a Mensaje of the Conversación itself starts a Hilo: never a Respuesta, because Hilos

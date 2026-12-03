@@ -58,6 +58,31 @@ describe('Composer', () => {
 
         fireEvent.submit(field.form!);
 
-        expect(onSend).toHaveBeenCalledWith('a\n'.repeat(2000));
+        expect(onSend).toHaveBeenCalledWith('a\n'.repeat(2000), []);
+    });
+});
+
+describe('Composer with Archivos', () => {
+    it('HU-02 (2): sends an Archivo without text', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        const informe = new File(['%PDF-1.7'], 'informe.pdf', { type: 'application/pdf' });
+
+        fireEvent.change(screen.getByLabelText('Adjuntar un archivo'), { target: { files: [informe] } });
+        expect(screen.getByText('informe.pdf')).toBeTruthy();
+        fireEvent.submit(field.form!);
+
+        expect(onSend).toHaveBeenCalledWith('', [informe]);
+        expect(screen.queryByText('informe.pdf')).toBeNull();
+    });
+
+    it('HU-02 (2): does not send without text or Archivos', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+
+        type(field, '  \n ');
+        fireEvent.submit(field.form!);
+
+        expect(onSend).not.toHaveBeenCalled();
     });
 });

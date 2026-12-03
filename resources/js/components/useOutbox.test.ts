@@ -24,7 +24,7 @@ function freshKey(conversation: string) {
 }
 
 function openOutbox(key: string) {
-    return renderHook(() => useOutbox(key, '/messages', { onRejected: vi.fn() }));
+    return renderHook(() => useOutbox(key, '/messages', { attachmentsUrl: '/attachments', onRejected: vi.fn() }));
 }
 
 beforeEach(() => {

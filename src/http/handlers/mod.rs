@@ -1,3 +1,5 @@
+pub mod attachment_downloads;
+pub mod attachments;
 pub mod conversations;
 pub mod home;
 pub mod messages;

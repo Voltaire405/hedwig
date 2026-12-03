@@ -1,23 +1,27 @@
 use laravel::db::{self, col};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::storage;
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
+use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::events::MessageSent;
 use crate::http::handlers::conversations::{self, Participant};
-use crate::models::{Conversation, ConversationPolicy, Message, User};
+use crate::models::{Attachment, Conversation, ConversationPolicy, Kind, Message, User};
 
 #[laravel::input]
 #[validate(authorize(ConversationPolicy::view, route("conversation")))]
 pub struct StoreMessage {
     #[validate(
-        required.message("Escribe un Mensaje."),
+        required_without(attachment_ids).message("Escribe un Mensaje o adjunta un Archivo."),
         max_length(4000).message("El Mensaje no puede superar los 4000 caracteres."),
         label = "mensaje",
     )]
-    body: String,
+    body: Option<String>,
+    #[serde(default)]
+    attachment_ids: Vec<i64>,
     #[validate(required.message("Falta el identificador del Mensaje."))]
     client_id: Uuid,
 }
@@ -32,9 +36,10 @@ pub struct HistoryCursor {
 #[derive(Serialize)]
 pub struct MessageView {
     id: i64,
-    body: String,
+    body: Option<String>,
     sender: Participant,
     sent_at: Timestamp,
+    attachments: Vec<AttachmentView>,
     thread: Option<ThreadSummary>,
 }
 
@@ -44,8 +49,37 @@ impl MessageView {
             id: message.id,
             sent_at: message.created_at,
             sender: Participant::from(&*message.user),
+            attachments: message.attachments.iter().map(AttachmentView::from).collect(),
             body: message.body,
             thread,
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub struct AttachmentView {
+    id: i64,
+    kind: Kind,
+    name: String,
+    content_type: String,
+    size: i64,
+    duration_ms: Option<i32>,
+    url: String,
+    download_url: String,
+}
+
+// Relative, so the links keep the session of whichever origin the page was opened on.
+impl From<&Attachment> for AttachmentView {
+    fn from(attachment: &Attachment) -> Self {
+        Self {
+            id: attachment.id,
+            kind: attachment.kind,
+            name: attachment.name.clone(),
+            content_type: attachment.content_type.clone(),
+            size: attachment.size,
+            duration_ms: attachment.duration_ms,
+            url: format!("/attachments/{}", attachment.id),
+            download_url: format!("/attachments/{}/download", attachment.id),
         }
     }
 }
@@ -117,7 +151,10 @@ impl Thread {
         let last_read = parent.last_reply_read_by(viewer).await?;
         let mut messages = Message::query()
             .filter(Message::id.eq(parent.id) | Message::parent_id.eq(parent.id))
-            .with(Message::user)
+            .with((
+                Message::user,
+                Message::attachments.query(|attachments| attachments.order_by(Attachment::position)),
+            ))
             .order_by(col("id"))
             .get()
             .await?
@@ -156,7 +193,10 @@ impl History {
             query = query.filter(Message::id.lt(before));
         }
         let mut messages = query
-            .with(Message::user)
+            .with((
+                Message::user,
+                Message::attachments.query(|attachments| attachments.order_by(Attachment::position)),
+            ))
             .order_by(col("id").desc())
             .limit(MESSAGES_PER_BATCH + 1)
             .get()
@@ -208,26 +248,92 @@ pub async fn deliver(
     parent: Option<&Message>,
     input: StoreMessage,
 ) -> laravel::Result<()> {
-    let created = create!(Message {
-        conversation_id: conversation.id,
-        user_id: user.id,
-        parent_id: parent.map(|parent| parent.id),
-        body: &input.body,
-        client_id: Some(input.client_id),
+    db::transaction(async |_| {
+        // Locking first makes a simultaneous retry wait here and then find the Mensaje already stored.
+        let attachments = Attachment::query()
+            .filter(Attachment::id.is_in(&input.attachment_ids))
+            .lock_for_update()
+            .get()
+            .await?;
+        if is_already_delivered(user, input.client_id).await? {
+            return Ok(());
+        }
+        check_sendable(&attachments, &input.attachment_ids, user, conversation).await?;
+
+        // A savepoint, so a retry that loses the race to the unique index leaves the transaction usable.
+        let created = db::transaction(async |_| {
+            create!(Message {
+                conversation_id: conversation.id,
+                user_id: user.id,
+                parent_id: parent.map(|parent| parent.id),
+                body: input.body.clone(),
+                client_id: Some(input.client_id),
+            })
+            .await
+        })
+        .await;
+        let message = match created {
+            Ok(message) => message,
+            Err(error) if db::is_unique_violation(&error) => return Ok(()),
+            Err(error) => return Err(error),
+        };
+        for mut attachment in attachments {
+            let position = input.attachment_ids.iter().position(|id| *id == attachment.id);
+            update!(attachment {
+                message_id: Some(message.id),
+                position: position.map(|position| position as i32),
+            })
+            .await?;
+        }
+        Ok(())
     })
-    .await;
+    .await?;
+
     // A retry of a Mensaje already stored broadcasts again, because the first broadcast may be what
     // failed. The participants' reload shows it once, but one out of view can get its notice twice.
-    match created {
-        Ok(_) => {}
-        Err(error) if db::is_unique_violation(&error) => {}
-        Err(error) => return Err(error),
-    }
     let thread = match parent {
         Some(parent) => ThreadActivity::of(parent).await?,
         None => None,
     };
-    MessageSent::new(conversation, user, &input.body, thread)
+    MessageSent::new(conversation, user, input.body.as_deref(), thread)
         .dispatch()
         .await
+}
+
+async fn is_already_delivered(user: &User, client_id: Uuid) -> laravel::Result<bool> {
+    Message::query()
+        .filter(Message::user_id.eq(user.id) & Message::client_id.eq(client_id))
+        .exists()
+        .await
+}
+
+// Only the sender's own pending Archivos of this Conversación can go out, and only once their bytes
+// reached the bucket whole, so the other participant never receives a Mensaje with a missing Archivo.
+async fn check_sendable(
+    attachments: &[Attachment],
+    requested: &[i64],
+    user: &User,
+    conversation: &Conversation,
+) -> laravel::Result<()> {
+    let all_found = attachments.len() == requested.len();
+    let all_pending_here = attachments.iter().all(|attachment| {
+        attachment.user_id == user.id
+            && attachment.conversation_id == conversation.id
+            && attachment.message_id.is_none()
+    });
+    if !all_found || !all_pending_here {
+        invalid!(attachment_ids => "Uno de los Archivos no se puede enviar.");
+    }
+
+    for attachment in attachments {
+        let arrived = match storage::metadata(&attachment.path).await {
+            Ok(metadata) => i64::try_from(metadata.size).is_ok_and(|size| size == attachment.size),
+            Err(error) if error.is::<storage::NotFound>() => false,
+            Err(error) => return Err(error),
+        };
+        if !arrived {
+            invalid!(attachment_ids => format!("«{}» no terminó de subirse. Vuelve a intentarlo.", attachment.name));
+        }
+    }
+    Ok(())
 }

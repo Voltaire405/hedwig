@@ -8,6 +8,9 @@ import {
     type Ref,
 } from 'react';
 
+import { fileSize } from '@/components/fileSize';
+import { PaperclipIcon } from '@/components/icons';
+
 const MAX_MESSAGE_LENGTH = 4000;
 
 export type ComposerHandle = { restore: (body: string, error: string) => void };
@@ -16,7 +19,7 @@ type Props = {
     id: string;
     label: string;
     placeholder: string;
-    onSend: (body: string) => void;
+    onSend: (body: string, files: File[]) => void;
     onDraftChange?: (text: string) => void;
     onArrowUpWhenEmpty?: () => void;
     above?: ReactNode;
@@ -57,6 +60,7 @@ export default function Composer({
     const field = useRef<HTMLTextAreaElement>(null);
     const [length, setLength] = useState(0);
     const [rejection, setRejection] = useState<string>();
+    const [files, setFiles] = useState<File[]>([]);
 
     useImperativeHandle(
         ref,
@@ -77,15 +81,16 @@ export default function Composer({
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const body = field.current?.value ?? '';
-        if (body.trim() === '') {
+        if (body.trim() === '' && files.length === 0) {
             return;
         }
         setRejection(undefined);
-        onSend(body);
+        onSend(body, files);
         if (field.current) {
             field.current.value = '';
         }
         setLength(0);
+        setFiles([]);
     };
 
     return (
@@ -99,7 +104,7 @@ export default function Composer({
                 id={id}
                 name="body"
                 rows={2}
-                required
+                required={files.length === 0}
                 autoFocus={autoFocus}
                 onKeyDown={(event) => {
                     if (event.key === 'ArrowUp' && event.currentTarget.value === '' && onArrowUpWhenEmpty) {
@@ -116,6 +121,34 @@ export default function Composer({
                 placeholder={placeholder}
                 className="w-full resize-none rounded-md border border-zinc-300 px-3 py-2 text-sm"
             />
+            {files.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                    {files.map((file, index) => (
+                        <li
+                            key={`${index}-${file.name}`}
+                            className="flex items-center gap-2 rounded-md border border-zinc-200 px-2 py-1 text-xs"
+                        >
+                            <span className="max-w-48 truncate font-medium">{file.name}</span>
+                            <span className="text-zinc-500">{fileSize(file.size)}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <div className="flex items-center justify-between gap-2">
+                <label className="cursor-pointer rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 focus-within:ring-2 focus-within:ring-zinc-400">
+                    <span className="sr-only">Adjuntar un archivo</span>
+                    <PaperclipIcon />
+                    <input
+                        type="file"
+                        className="sr-only"
+                        onChange={(event) => {
+                            const chosen = [...(event.currentTarget.files ?? [])];
+                            setFiles((current) => [...current, ...chosen]);
+                            event.currentTarget.value = '';
+                        }}
+                    />
+                </label>
+            </div>
             {length > 0 && (
                 <p className="text-right text-xs text-zinc-500">
                     {length} / {MAX_MESSAGE_LENGTH}

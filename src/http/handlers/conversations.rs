@@ -53,7 +53,7 @@ async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
                     "myself": summary.participant_id == user.id,
                 },
                 "last_message": {
-                    "body": Message::excerpt(&summary.last_body),
+                    "body": Message::excerpt(summary.last_body.as_deref()),
                     "mine": summary.last_user_id == user.id,
                     "sent_at": summary.last_sent_at,
                 },

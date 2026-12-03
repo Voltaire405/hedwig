@@ -1,0 +1,333 @@
+use app::models::{Attachment, Conversation, Message, User};
+use laravel::model::create;
+use laravel::storage;
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+mod support;
+
+async fn pair() -> laravel::Result<(User, User, Conversation)> {
+    let ana = create!(User::factory() { name: "Ana Pérez", email: "ana@hedwig.test" }).await?;
+    let luis = create!(User::factory() { name: "Luis Gómez", email: "luis@hedwig.test" }).await?;
+    let conversation = Conversation::between(&ana, &luis).await?;
+
+    Ok((ana, luis, conversation))
+}
+
+fn attachments_url(conversation: &Conversation) -> String {
+    format!("/conversations/{}/attachments", conversation.id)
+}
+
+fn messages_url(conversation: &Conversation) -> String {
+    format!("/conversations/{}/messages", conversation.id)
+}
+
+async fn sign(app: &Application, user: &User, conversation: &Conversation, name: &str, size: usize) -> Attachment {
+    let response = app
+        .post(attachments_url(conversation))
+        .acting_as(user)
+        .json(json!({ "name": name, "content_type": "application/pdf", "size": size }))
+        .await;
+    response.assert_created();
+    let id = response.json()["id"].as_i64().expect("the signed Archivo's id");
+
+    Attachment::find_or_fail(id).await.expect("the pending Archivo")
+}
+
+// The browser PUTs the bytes straight to the bucket; here they go to the fake disk at the signed key.
+async fn upload(app: &Application, user: &User, conversation: &Conversation, name: &str, contents: &str) -> i64 {
+    let attachment = sign(app, user, conversation, name, contents.len()).await;
+    storage::put(&attachment.path, contents).await.expect("the upload");
+
+    attachment.id
+}
+
+// Like the browser, which sends the empty text field along with the Archivos.
+fn message_with(ids: &[i64]) -> serde_json::Value {
+    json!({ "body": "", "attachment_ids": ids, "client_id": laravel::str::uuid().to_string() })
+}
+
+#[laravel::test]
+async fn a_participant_gets_an_upload_url_for_a_file(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+
+    let response = app
+        .post(attachments_url(&conversation))
+        .acting_as(&ana)
+        .json(json!({ "name": "informe.pdf", "content_type": "application/pdf", "size": 2048 }))
+        .await;
+
+    response.assert_created();
+    let body = response.json();
+    assert!(body["id"].as_i64().is_some());
+    assert_eq!(body["method"], "PUT");
+    assert!(body["url"].as_str().is_some_and(|url| !url.is_empty()));
+    assert!(body["headers"].is_object());
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_12_8_only_participants_get_an_upload_url(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (_, _, conversation) = pair().await?;
+    let admin = support::admin().await?;
+
+    app.post(attachments_url(&conversation))
+        .acting_as(&admin)
+        .json(json!({ "name": "informe.pdf", "content_type": "application/pdf", "size": 2048 }))
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_02_2_a_message_can_carry_files_without_text(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, luis, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+    let anexo = upload(&app, &ana, &conversation, "anexo final.xlsx", "PK").await;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with(&[anexo, informe]))
+        .await
+        .assert_redirect_to(format!("/conversations/{}", conversation.id));
+
+    app.get(format!("/conversations/{}", conversation.id))
+        .acting_as(&luis)
+        .await
+        .assert_inertia()
+        .has_count("messages", 1)
+        .first("messages", |message| {
+            message
+                .equals("body", serde_json::Value::Null)
+                .has_count("attachments", 2)
+                .equals("attachments.0.name", "anexo final.xlsx")
+                .equals("attachments.0.size", 2)
+                .equals("attachments.0.content_type", "application/pdf")
+                .equals("attachments.0.kind", "file")
+                .equals("attachments.0.url", format!("/attachments/{anexo}"))
+                .equals("attachments.0.download_url", format!("/attachments/{anexo}/download"))
+                .equals("attachments.1.name", "informe.pdf")
+                .etc()
+        });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_5_a_file_that_never_arrived_is_not_sent(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let missing = sign(&app, &ana, &conversation, "informe.pdf", 8).await;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with(&[missing.id]))
+        .await
+        .assert_invalid(&["attachment_ids"]);
+
+    assert_eq!(Message::query().count().await?, 0);
+    assert_eq!(Attachment::find_or_fail(missing.id).await?.message_id, None);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_5_a_file_that_arrived_incomplete_is_not_sent(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let whole = upload(&app, &ana, &conversation, "anexo.pdf", "%PDF-1.7").await;
+    let cut = sign(&app, &ana, &conversation, "informe.pdf", 8).await;
+    storage::put(&cut.path, "%PDF").await?;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(json!({ "body": "Te mando los dos", "attachment_ids": [whole, cut.id], "client_id": laravel::str::uuid().to_string() }))
+        .await
+        .assert_invalid(&["attachment_ids"]);
+
+    assert_eq!(Message::query().count().await?, 0);
+    assert_eq!(Attachment::find_or_fail(whole).await?.message_id, None);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_10_someone_elses_file_cannot_be_sent(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, luis, conversation) = pair().await?;
+    let lucia = create!(User::factory() { name: "Lucía Díaz" }).await?;
+    let other_conversation = Conversation::between(&ana, &lucia).await?;
+    let luis_file = upload(&app, &luis, &conversation, "de-luis.pdf", "%PDF").await;
+    let elsewhere = upload(&app, &ana, &other_conversation, "de-otra.pdf", "%PDF").await;
+    let sent = upload(&app, &ana, &conversation, "enviado.pdf", "%PDF").await;
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with(&[sent]))
+        .await
+        .assert_redirect();
+
+    for ids in [[luis_file], [elsewhere], [sent], [i64::MAX]] {
+        app.post(messages_url(&conversation))
+            .acting_as(&ana)
+            .json(message_with(&ids))
+            .await
+            .assert_invalid(&["attachment_ids"]);
+    }
+
+    assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_02_7_retrying_a_message_with_files_does_not_duplicate_it(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+    let message = message_with(&[informe]);
+
+    for _ in 0..2 {
+        app.post(messages_url(&conversation))
+            .acting_as(&ana)
+            .json(message.clone())
+            .await
+            .assert_redirect_to(format!("/conversations/{}", conversation.id));
+    }
+
+    assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_06_5_a_reply_can_carry_files(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, luis, conversation) = pair().await?;
+    let parent = create!(Message {
+        conversation_id: conversation.id,
+        user_id: ana.id,
+        body: "¿Me pasas el informe?"
+    })
+    .await?;
+    let informe = upload(&app, &luis, &conversation, "informe.pdf", "%PDF-1.7").await;
+
+    app.post(format!(
+        "/conversations/{}/messages/{}/replies",
+        conversation.id, parent.id
+    ))
+    .acting_as(&luis)
+    .json(message_with(&[informe]))
+    .await
+    .assert_redirect();
+
+    app.get(format!("/conversations/{}?thread={}", conversation.id, parent.id))
+        .acting_as(&ana)
+        .await
+        .assert_inertia()
+        .has_count("thread.replies", 1)
+        .equals("thread.replies.0.attachments.0.name", "informe.pdf");
+
+    Ok(())
+}
+
+async fn sent_file(app: &Application, sender: &User, conversation: &Conversation, name: &str) -> i64 {
+    let id = upload(app, sender, conversation, name, "%PDF-1.7").await;
+    app.post(messages_url(conversation))
+        .acting_as(sender)
+        .json(message_with(&[id]))
+        .await
+        .assert_redirect();
+
+    id
+}
+
+fn location(response: &laravel::testing::TestResponse) -> String {
+    response.assert_redirect();
+    response.header("location").expect("a redirect's location").to_owned()
+}
+
+#[laravel::test]
+async fn hu_12_8_a_participant_opens_a_file_through_a_60_minute_direct_address(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, luis, conversation) = pair().await?;
+    let informe = sent_file(&app, &ana, &conversation, "informe.pdf").await;
+
+    let address = location(&app.get(format!("/attachments/{informe}")).acting_as(&luis).await);
+
+    assert!(
+        address.starts_with("https://hedwig-test.r2.hedwig.invalid/attachments/"),
+        "{address}"
+    );
+    assert!(address.contains("X-Amz-Expires=3600"), "{address}");
+    assert!(address.contains("response-content-disposition=inline"), "{address}");
+    assert!(address.contains("response-content-type=application%2Fpdf"), "{address}");
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_12_7_a_file_downloads_with_its_original_name(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, luis, conversation) = pair().await?;
+    let informe = sent_file(&app, &ana, &conversation, "Informe «final» 2026.pdf").await;
+
+    let address = location(
+        &app.get(format!("/attachments/{informe}/download"))
+            .acting_as(&luis)
+            .await,
+    );
+
+    assert!(address.contains("X-Amz-Expires=3600"), "{address}");
+    assert!(address.contains("response-content-disposition=attachment"), "{address}");
+    // filename*=UTF-8''Informe%20%C2%ABfinal%C2%BB%202026.pdf, encoded once more as a query value.
+    assert!(
+        address.contains("UTF-8%27%27Informe%2520%25C2%25ABfinal%25C2%25BB%25202026.pdf"),
+        "{address}"
+    );
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_12_8_others_cannot_open_or_download_a_file(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let admin = support::admin().await?;
+    let informe = sent_file(&app, &ana, &conversation, "informe.pdf").await;
+
+    for url in [
+        format!("/attachments/{informe}"),
+        format!("/attachments/{informe}/download"),
+    ] {
+        app.get(&url).acting_as(&admin).await.assert_not_found();
+        app.get(&url).await.assert_redirect_to("/login");
+    }
+    app.get(format!("/attachments/{}", i64::MAX))
+        .acting_as(&ana)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_12_8_a_pending_file_is_only_for_whoever_uploaded_it(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, luis, conversation) = pair().await?;
+    let pending = upload(&app, &ana, &conversation, "borrador.pdf", "%PDF").await;
+
+    app.get(format!("/attachments/{pending}"))
+        .acting_as(&ana)
+        .await
+        .assert_redirect();
+    app.get(format!("/attachments/{pending}"))
+        .acting_as(&luis)
+        .await
+        .assert_not_found();
+    app.get(format!("/attachments/{pending}/download"))
+        .acting_as(&luis)
+        .await
+        .assert_not_found();
+
+    Ok(())
+}

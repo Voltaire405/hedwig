@@ -26,7 +26,7 @@ pub struct MessageSent {
 }
 
 impl MessageSent {
-    pub fn new(conversation: &Conversation, sender: &User, body: &str, thread: Option<ThreadActivity>) -> Self {
+    pub fn new(conversation: &Conversation, sender: &User, body: Option<&str>, thread: Option<ThreadActivity>) -> Self {
         Self {
             conversation_id: conversation.id,
             sender_id: sender.id,

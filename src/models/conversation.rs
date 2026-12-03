@@ -1,6 +1,6 @@
 use laravel::auth::{Access, policy};
 use laravel::db;
-use laravel::model::{create, model, update};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
 use laravel::time::Timestamp;
 
 use crate::models::User;
@@ -14,6 +14,11 @@ pub struct Conversation {
     pub second_user_last_read_message_id: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub first_user: BelongsTo<User>,
+    #[belongs_to]
+    pub second_user: BelongsTo<User>,
 }
 
 impl Conversation {
@@ -72,7 +77,7 @@ pub struct ConversationSummary {
     pub id: i64,
     pub participant_id: i64,
     pub participant_name: String,
-    pub last_body: String,
+    pub last_body: Option<String>,
     pub last_user_id: i64,
     pub last_sent_at: Timestamp,
     pub unread: i64,
@@ -129,5 +134,19 @@ impl ConversationPolicy {
         } else {
             Access::deny_as_not_found()
         }
+    }
+}
+
+// Prefer `Conversation::between` with real Usuarios: it keeps the pair's order that the unique index
+// relies on, which this factory doesn't.
+#[factory(Conversation)]
+pub struct ConversationFactory;
+
+impl ConversationFactory {
+    fn definition(_: &mut Faker) -> impl IntoCreate<Conversation> {
+        create!(Conversation {
+            first_user: User::factory(),
+            second_user: User::factory(),
+        })
     }
 }

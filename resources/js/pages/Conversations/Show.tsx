@@ -91,6 +91,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
         `${conversation.viewer_id}:${conversation.id}`,
         `/conversations/${conversation.id}/messages`,
         {
+            attachmentsUrl: `/conversations/${conversation.id}/attachments`,
             onRejected: useCallback((body: string, error: string) => composer.current?.restore(body, error), []),
         },
     );
@@ -272,9 +273,9 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                         onArrowUpWhenEmpty={() =>
                             [...(list.current?.querySelectorAll<HTMLElement>('[data-message]') ?? [])].at(-1)?.focus()
                         }
-                        onSend={(body) => {
+                        onSend={(body, files) => {
                             typing.onSend();
-                            outbox.send(body);
+                            outbox.send(body, files);
                         }}
                         above={
                             <p aria-live="polite" className="h-4 text-xs text-zinc-500">
@@ -320,7 +321,10 @@ function ThreadPanel({
     const outbox = useOutbox(
         `${conversation.viewer_id}:${conversation.id}:${thread.parent.id}`,
         `/conversations/${conversation.id}/messages/${thread.parent.id}/replies`,
-        { onRejected: useCallback((body: string, error: string) => composer.current?.restore(body, error), []) },
+        {
+            attachmentsUrl: `/conversations/${conversation.id}/attachments`,
+            onRejected: useCallback((body: string, error: string) => composer.current?.restore(body, error), []),
+        },
     );
 
     return (
@@ -371,9 +375,9 @@ function ThreadPanel({
                 placeholder="Responder…"
                 autoFocus
                 onDraftChange={typing.onDraftChange}
-                onSend={(body) => {
+                onSend={(body, files) => {
                     typing.onSend();
-                    outbox.send(body);
+                    outbox.send(body, files);
                 }}
                 above={
                     <p aria-live="polite" className="h-4 text-xs text-zinc-500">
