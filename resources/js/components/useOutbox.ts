@@ -41,8 +41,8 @@ function changeMessage(key: string, clientId: string, update: (message: Outgoing
     );
 }
 
-export function useOutbox(userId: number, conversationId: number, { onRejected }: Callbacks) {
-    const key = `${userId}:${conversationId}`;
+// `key` must name the Usuario as well as the place the Mensaje goes to.
+export function useOutbox(key: string, url: string, { onRejected }: Callbacks) {
     const outgoing = useSyncExternalStore(subscribe, () => outboxes.get(key) ?? empty);
 
     const deliver = useCallback(
@@ -54,7 +54,7 @@ export function useOutbox(userId: number, conversationId: number, { onRejected }
             };
 
             router.post(
-                `/conversations/${conversationId}/messages`,
+                url,
                 { body: message.body, client_id: message.client_id },
                 {
                     preserveScroll: true,
@@ -71,7 +71,7 @@ export function useOutbox(userId: number, conversationId: number, { onRejected }
                 },
             );
         },
-        [conversationId, key, onRejected],
+        [key, onRejected, url],
     );
 
     const send = useCallback(

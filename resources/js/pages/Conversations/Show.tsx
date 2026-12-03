@@ -1,37 +1,27 @@
-import { usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Link, usePage } from '@inertiajs/react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import Composer, { type ComposerHandle } from '@/components/Composer';
+import { MessageItem, OutgoingItem, type Message, type Participant } from '@/components/MessageItem';
 import { useOutbox } from '@/components/useOutbox';
 import { useTypingIndicator } from '@/components/useTypingIndicator';
 import AppLayout from '@/layouts/AppLayout';
 
-type Participant = { id: number; name: string; email: string };
-type Message = { id: number; body: string; sender: Participant; sent_at: string };
+type Thread = { parent: Message; replies: Message[] };
 
 type Props = {
     conversation: { id: number; viewer_id: number };
     participant: Participant;
     messages: Message[];
     has_older: boolean;
+    thread: Thread | null;
 };
 
 type History = { messages: Message[]; has_older: boolean };
 
 const LOAD_OLDER_THRESHOLD = 100;
-const MAX_MESSAGE_LENGTH = 4000;
 
-// Counted by code point, as the server's length rule does; the textarea's own `maxLength` counts
-// UTF-16 units and would stop an emoji-heavy Mensaje short of the limit.
-function fitToLimit(field: HTMLTextAreaElement) {
-    const characters = [...field.value];
-    if (characters.length > MAX_MESSAGE_LENGTH) {
-        field.value = characters.slice(0, MAX_MESSAGE_LENGTH).join('');
-    }
-
-    return Math.min(characters.length, MAX_MESSAGE_LENGTH);
-}
-
-const sentAt = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
+const replyTime = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
 
 function mergeById(current: Message[], incoming: Message[]) {
     const byId = new Map(current.map((message) => [message.id, message]));
@@ -42,18 +32,20 @@ function mergeById(current: Message[], incoming: Message[]) {
     return [...byId.values()].sort((a, b) => a.id - b.id);
 }
 
-function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-        event.preventDefault();
-        event.currentTarget.form?.requestSubmit();
-    }
+function threadHref(conversationId: number, messageId?: number) {
+    return messageId === undefined
+        ? `/conversations/${conversationId}`
+        : `/conversations/${conversationId}?thread=${messageId}`;
 }
+
+// Opening or closing a Hilo only swaps the panel; the Conversación and its loaded history stay put.
+const threadVisit = { preserveState: true, preserveScroll: true, only: ['thread'] };
 
 export default function Show(props: Props) {
     return <ConversationView key={props.conversation.id} {...props} />;
 }
 
-function ConversationView({ conversation, participant, messages: recent, has_older }: Props) {
+function ConversationView({ conversation, participant, messages: recent, has_older, thread }: Props) {
     const list = useRef<HTMLOListElement>(null);
     // Each visit only brings the latest batch, so once a Mensaje is sent the oldest one in it falls
     // out; keeping every batch received avoids a gap between the loaded history and the latest batch.
@@ -68,40 +60,14 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     const lastIncomingMessageId = messages.findLast((message) => message.sender.id === participant.id)?.id;
     const typing = useTypingIndicator(conversation.id, conversation.viewer_id, participant.id, lastIncomingMessageId);
     const myName = usePage().props.auth.user?.name;
-    const bodyField = useRef<HTMLTextAreaElement>(null);
-    const [rejection, setRejection] = useState<string>();
-    const [length, setLength] = useState(0);
-    const outbox = useOutbox(conversation.viewer_id, conversation.id, {
-        // A rejected Mensaje would fail again unchanged, so its text goes back to be corrected.
-        onRejected: useCallback((body: string, error: string) => {
-            if (bodyField.current) {
-                const draft = bodyField.current.value;
-                bodyField.current.value = draft.trim() === '' ? body : `${body}\n${draft}`;
-                setLength(fitToLimit(bodyField.current));
-            }
-            setRejection(error);
-        }, []),
-    });
-
-    const changeDraft = (field: HTMLTextAreaElement) => {
-        setLength(fitToLimit(field));
-        typing.onDraftChange(field.value);
-    };
-
-    const submit = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const body = bodyField.current?.value ?? '';
-        if (body.trim() === '') {
-            return;
-        }
-        setRejection(undefined);
-        typing.onSend();
-        outbox.send(body);
-        if (bodyField.current) {
-            bodyField.current.value = '';
-        }
-        setLength(0);
-    };
+    const composer = useRef<ComposerHandle>(null);
+    const outbox = useOutbox(
+        `${conversation.viewer_id}:${conversation.id}`,
+        `/conversations/${conversation.id}/messages`,
+        {
+            onRejected: useCallback((body: string, error: string) => composer.current?.restore(body, error), []),
+        },
+    );
 
     useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
 
@@ -148,86 +114,116 @@ function ConversationView({ conversation, participant, messages: recent, has_old
 
     return (
         <AppLayout title={participant.name}>
-            <div className="flex h-full flex-col gap-4">
-                {loadingOlder && <p className="text-center text-xs text-zinc-500">Cargando Mensajes anteriores…</p>}
-                <ol
-                    ref={list}
-                    onScroll={(event) => {
-                        if (event.currentTarget.scrollTop < LOAD_OLDER_THRESHOLD) {
-                            void loadOlder();
-                        }
-                    }}
-                    className="flex flex-1 flex-col gap-3 overflow-y-auto"
-                >
-                    {messages.length === 0 && outbox.outgoing.length === 0 && (
-                        <li className="text-sm text-zinc-600">Aún no hay Mensajes. Escribe el primero.</li>
-                    )}
-                    {messages.map((message) => (
-                        <li key={message.id} className="flex flex-col">
-                            <p className="text-sm">
-                                <span className="font-semibold">{message.sender.name}</span>{' '}
-                                <time dateTime={message.sent_at} className="text-xs text-zinc-500">
-                                    {sentAt.format(new Date(message.sent_at))}
-                                </time>
-                            </p>
-                            <p className="text-sm break-words whitespace-pre-wrap">{message.body}</p>
-                        </li>
-                    ))}
-                    {outbox.outgoing.map((message) => (
-                        <li key={message.client_id} className="flex flex-col">
-                            <p className="text-sm">
-                                <span className="font-semibold">{myName}</span>{' '}
-                                {message.failed ? (
-                                    <span className="text-xs text-red-600">
-                                        No enviado.{' '}
-                                        <button
-                                            type="button"
-                                            onClick={() => outbox.retry(message)}
-                                            className="font-medium underline"
-                                        >
-                                            Reintentar
-                                        </button>
-                                    </span>
-                                ) : (
-                                    <span className="text-xs text-zinc-500">Enviando…</span>
-                                )}
-                            </p>
-                            <p
-                                className={`text-sm break-words whitespace-pre-wrap ${message.failed ? 'text-zinc-500' : ''}`}
-                            >
-                                {message.body}
-                            </p>
-                        </li>
-                    ))}
-                </ol>
+            <div className="flex h-full gap-6">
+                <div className={`min-w-0 flex-1 flex-col gap-4 ${thread ? 'hidden md:flex' : 'flex'}`}>
+                    {loadingOlder && <p className="text-center text-xs text-zinc-500">Cargando Mensajes anteriores…</p>}
+                    <ol
+                        ref={list}
+                        onScroll={(event) => {
+                            if (event.currentTarget.scrollTop < LOAD_OLDER_THRESHOLD) {
+                                void loadOlder();
+                            }
+                        }}
+                        className="flex flex-1 flex-col gap-3 overflow-y-auto"
+                    >
+                        {messages.length === 0 && outbox.outgoing.length === 0 && (
+                            <li className="text-sm text-zinc-600">Aún no hay Mensajes. Escribe el primero.</li>
+                        )}
+                        {messages.map((message) => (
+                            <MessageItem key={message.id} message={message}>
+                                <Link
+                                    href={threadHref(conversation.id, message.id)}
+                                    {...threadVisit}
+                                    className="self-start text-xs font-medium text-brand-700 hover:underline"
+                                >
+                                    {message.thread
+                                        ? `${message.thread.replies} ${message.thread.replies === 1 ? 'respuesta' : 'respuestas'} · última ${replyTime.format(new Date(message.thread.last_reply_at))}`
+                                        : 'Responder'}
+                                </Link>
+                            </MessageItem>
+                        ))}
+                        {outbox.outgoing.map((message) => (
+                            <OutgoingItem
+                                key={message.client_id}
+                                message={message}
+                                sender={myName}
+                                onRetry={() => outbox.retry(message)}
+                            />
+                        ))}
+                    </ol>
 
-                <form onSubmit={submit} className="flex flex-col gap-1">
-                    <p aria-live="polite" className="h-4 text-xs text-zinc-500">
-                        {typing.otherIsTyping && `${participant.name} está escribiendo…`}
-                    </p>
-                    <label htmlFor="body" className="sr-only">
-                        Mensaje para {participant.name}
-                    </label>
-                    <textarea
-                        ref={bodyField}
+                    <Composer
+                        ref={composer}
                         id="body"
-                        name="body"
-                        rows={2}
-                        required
-                        autoFocus
-                        onKeyDown={sendOnEnter}
-                        onChange={(event) => changeDraft(event.currentTarget)}
+                        label={`Mensaje para ${participant.name}`}
                         placeholder={`Enviar un mensaje a ${participant.name}`}
-                        className="w-full resize-none rounded-md border border-zinc-300 px-3 py-2 text-sm"
+                        autoFocus
+                        onDraftChange={typing.onDraftChange}
+                        onSend={(body) => {
+                            typing.onSend();
+                            outbox.send(body);
+                        }}
+                        above={
+                            <p aria-live="polite" className="h-4 text-xs text-zinc-500">
+                                {typing.otherIsTyping && `${participant.name} está escribiendo…`}
+                            </p>
+                        }
                     />
-                    {length > 0 && (
-                        <p className="text-right text-xs text-zinc-500">
-                            {length} / {MAX_MESSAGE_LENGTH}
-                        </p>
-                    )}
-                    {rejection && <p className="text-sm text-red-600">{rejection}</p>}
-                </form>
+                </div>
+
+                {thread && <ThreadPanel key={thread.parent.id} conversation={conversation} thread={thread} />}
             </div>
         </AppLayout>
+    );
+}
+
+function ThreadPanel({ conversation, thread }: { conversation: Props['conversation']; thread: Thread }) {
+    const myName = usePage().props.auth.user?.name;
+    const composer = useRef<ComposerHandle>(null);
+    const outbox = useOutbox(
+        `${conversation.viewer_id}:${conversation.id}:${thread.parent.id}`,
+        `/conversations/${conversation.id}/messages/${thread.parent.id}/replies`,
+        { onRejected: useCallback((body: string, error: string) => composer.current?.restore(body, error), []) },
+    );
+
+    return (
+        <aside
+            aria-label="Hilo"
+            className="flex min-w-0 flex-1 flex-col gap-4 md:max-w-md md:border-l md:border-zinc-200 md:pl-6"
+        >
+            <header className="flex items-center justify-between">
+                <h2 className="font-bold">Hilo</h2>
+                <Link
+                    href={threadHref(conversation.id)}
+                    {...threadVisit}
+                    className="text-sm text-zinc-600 hover:underline"
+                >
+                    Cerrar
+                </Link>
+            </header>
+            <ol className="flex flex-1 flex-col gap-3 overflow-y-auto">
+                <MessageItem message={thread.parent} />
+                <li aria-hidden className="border-t border-zinc-200" />
+                {thread.replies.map((reply) => (
+                    <MessageItem key={reply.id} message={reply} />
+                ))}
+                {outbox.outgoing.map((message) => (
+                    <OutgoingItem
+                        key={message.client_id}
+                        message={message}
+                        sender={myName}
+                        onRetry={() => outbox.retry(message)}
+                    />
+                ))}
+            </ol>
+            <Composer
+                ref={composer}
+                id="reply-body"
+                label="Respuesta en el Hilo"
+                placeholder="Responder…"
+                autoFocus
+                onSend={outbox.send}
+            />
+        </aside>
     );
 }

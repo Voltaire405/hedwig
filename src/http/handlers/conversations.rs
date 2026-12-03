@@ -6,7 +6,7 @@ use serde_json::json;
 
 use crate::events::MessageSent;
 use crate::http::handlers::messages;
-use crate::models::{Conversation, ConversationPolicy, ConversationSummary, User};
+use crate::models::{Conversation, ConversationPolicy, ConversationSummary, Message, User};
 
 const EXCERPT_LENGTH: usize = 100;
 
@@ -15,6 +15,11 @@ const EXCERPT_LENGTH: usize = 100;
 pub struct StoreConversation {
     #[validate(required, exists(User::id).message("Ese Usuario no existe."))]
     user_id: i64,
+}
+
+#[laravel::query]
+pub struct OpenThread {
+    thread: Option<i64>,
 }
 
 #[derive(Serialize)]
@@ -87,8 +92,22 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<StoreConversat
     Ok(redirect!(show, &conversation))
 }
 
-pub async fn show(user: Authenticated<User>, mut conversation: Conversation) -> laravel::Result<Page> {
+pub async fn show(
+    user: Authenticated<User>,
+    mut conversation: Conversation,
+    Query(open): Query<OpenThread>,
+) -> laravel::Result<Page> {
     user.authorize(ConversationPolicy::view, &conversation).await?;
+    let thread = match open.thread {
+        Some(id) => {
+            let parent = Message::find_or_fail(id).await?;
+            if !parent.starts_thread_in(&conversation) {
+                return Err(laravel::abort(404));
+            }
+            Some(messages::Thread::of(&parent).await?)
+        }
+        None => None,
+    };
     conversation.mark_read_by(&user).await?;
     let participant = User::find_or_fail(conversation.other_participant_id(&user)).await?;
     let history = messages::History::ending_before(&conversation, None).await?;
@@ -100,6 +119,7 @@ pub async fn show(user: Authenticated<User>, mut conversation: Conversation) -> 
             participant => Participant::from(&participant),
             messages => inertia::live(history.messages, new_message_listeners(&user)?),
             has_older => history.has_older,
+            thread => thread,
             conversations => live_list(&user).await?,
         },
     ))

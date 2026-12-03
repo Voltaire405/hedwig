@@ -1,7 +1,7 @@
 use laravel::auth::{Auth, Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{conversations, home, messages, password, registration, session, users};
+use crate::http::handlers::{conversations, home, messages, password, registration, replies, session, users};
 use crate::http::middleware::{redirect_if_users_exist, redirect_to_registration_without_users};
 use crate::models::User;
 
@@ -27,6 +27,10 @@ pub fn routes(route: &mut Router) {
             route.get("/conversations/{conversation}", conversations::show);
             route.get("/conversations/{conversation}/messages", messages::index);
             route.post("/conversations/{conversation}/messages", messages::store);
+            route.post(
+                "/conversations/{conversation}/messages/{message}/replies",
+                replies::store,
+            );
             route.get("/users", users::index);
             route.get("/users/create", users::create);
             route.post("/users", users::store);
