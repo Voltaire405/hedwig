@@ -24,8 +24,14 @@ _Avoid_: usuario normal, usuario estándar
 
 **Conversación**:
 Intercambio de Mensajes entre dos Usuarios, o de un Usuario consigo mismo. Hay una sola por pareja de Usuarios.
-_Avoid_: chat, mensaje directo, hilo
+_Avoid_: chat, mensaje directo
 
 **Mensaje**:
 Texto que un Usuario envía en una Conversación.
 _Avoid_: DM
+
+**Hilo**:
+Las Respuestas a un Mensaje de una Conversación. Cada Mensaje tiene como máximo uno, y una Respuesta no inicia otro.
+
+**Respuesta**:
+Mensaje enviado dentro de un Hilo; aparece solo en su Hilo, no entre los Mensajes de la Conversación.
