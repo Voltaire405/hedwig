@@ -55,8 +55,35 @@ impl Attachment {
         format!("attachments/{}/{}", self.conversation_id, laravel::str::uuid())
     }
 
+    // Needs `Attachment::message` loaded. A Nota de audio has no name of its own, so it takes the
+    // moment it was sent, in UTC, the only time zone Hedwig knows.
+    pub fn download_name(&self) -> String {
+        match (self.kind, self.message.as_ref()) {
+            (Kind::VoiceNote, Some(message)) => format!(
+                "Nota de audio {}{}",
+                message.created_at.format("%Y-%m-%d %H.%M"),
+                audio_extension(&self.content_type)
+            ),
+            _ => self.name.clone(),
+        }
+    }
+
     pub async fn temporary_url(&self, disposition: Disposition<'_>) -> laravel::Result<String> {
         bucket::temporary_url(&self.path, DIRECT_ADDRESS_LIFETIME, &self.content_type, disposition).await
+    }
+}
+
+// The browser records a Nota de audio as WebM with Opus or as MP4 with AAC, and labels it with codecs.
+fn audio_extension(content_type: &str) -> &'static str {
+    let essence = content_type.split(';').next().unwrap_or_default().trim();
+    match essence {
+        "audio/webm" => ".webm",
+        "audio/ogg" => ".ogg",
+        "audio/mp4" | "audio/x-m4a" => ".m4a",
+        "audio/aac" => ".aac",
+        "audio/mpeg" => ".mp3",
+        "audio/wav" | "audio/x-wav" | "audio/wave" => ".wav",
+        _ => "",
     }
 }
 

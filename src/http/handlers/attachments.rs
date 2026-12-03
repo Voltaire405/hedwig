@@ -12,12 +12,22 @@ const UPLOAD_WINDOW_MINUTES: i64 = 30;
 #[laravel::input]
 #[validate(authorize(ConversationPolicy::view, route("conversation")))]
 pub struct StoreAttachment {
+    #[validate(required, label = "clase")]
+    kind: Kind,
     #[validate(required, max_length(255), label = "nombre")]
     name: String,
     #[validate(required, max_length(255), label = "tipo")]
     content_type: String,
     #[validate(required, min_value(1).message("El Archivo está vacío."), label = "tamaño")]
     size: i64,
+    #[validate(
+        required_if(kind, "voice_note").message("Falta la duración de la Nota de audio."),
+        prohibited_unless(kind, "voice_note"),
+        min_value(1).message("La Nota de audio está vacía."),
+        max_value(900_000).message("Una Nota de audio dura como máximo 15 minutos."),
+        label = "duración",
+    )]
+    duration_ms: Option<i32>,
 }
 
 #[derive(Serialize)]
@@ -36,11 +46,12 @@ pub async fn store(
     let attachment = create!(Attachment {
         conversation_id: conversation.id,
         user_id: user.id,
-        kind: Kind::File,
+        kind: input.kind,
         path: Attachment::new_pending_path(&conversation),
         name: input.name,
         content_type: input.content_type,
         size: input.size,
+        duration_ms: input.duration_ms,
     })
     .await?;
     // The URL only has to be valid when the PUT starts, which leaves time to queue a 1 GB upload.

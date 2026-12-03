@@ -2,6 +2,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 
 import { AttachmentView } from '@/components/AttachmentView';
 import Avatar from '@/components/Avatar';
+import { minutesAndSeconds } from '@/components/duration';
 import { fileSize } from '@/components/fileSize';
 import type { Outgoing } from '@/components/useOutbox';
 
@@ -132,10 +133,12 @@ export function OutgoingItem({
                 )}
                 {message.uploads.length > 0 && (
                     <ul className="mt-1 flex max-w-sm flex-col gap-1 text-xs text-zinc-500">
-                        {message.uploads.map(({ file, progress }, index) => (
+                        {message.uploads.map(({ file, kind, durationMs, progress }, index) => (
                             <li key={`${index}-${file.name}`} className="flex flex-col gap-0.5">
                                 <span className="truncate" title={file.name}>
-                                    {file.name} · {fileSize(file.size)}
+                                    {kind === 'voice_note'
+                                        ? `Nota de audio (${minutesAndSeconds(durationMs ?? 0)})`
+                                        : `${file.name} · ${fileSize(file.size)}`}
                                 </span>
                                 {!message.failed && (
                                     <progress

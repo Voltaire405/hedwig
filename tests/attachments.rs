@@ -27,7 +27,7 @@ async fn sign(app: &Application, user: &User, conversation: &Conversation, name:
     let response = app
         .post(attachments_url(conversation))
         .acting_as(user)
-        .json(json!({ "name": name, "content_type": "application/pdf", "size": size }))
+        .json(json!({ "kind": "file", "name": name, "content_type": "application/pdf", "size": size }))
         .await;
     response.assert_created();
     let id = response.json()["id"].as_i64().expect("the signed Archivo's id");
@@ -56,7 +56,7 @@ async fn a_participant_gets_an_upload_url_for_a_file(app: Application) -> larave
     let response = app
         .post(attachments_url(&conversation))
         .acting_as(&ana)
-        .json(json!({ "name": "informe.pdf", "content_type": "application/pdf", "size": 2048 }))
+        .json(json!({ "kind": "file", "name": "informe.pdf", "content_type": "application/pdf", "size": 2048 }))
         .await;
 
     response.assert_created();
@@ -76,7 +76,7 @@ async fn hu_12_8_only_participants_get_an_upload_url(app: Application) -> larave
 
     app.post(attachments_url(&conversation))
         .acting_as(&admin)
-        .json(json!({ "name": "informe.pdf", "content_type": "application/pdf", "size": 2048 }))
+        .json(json!({ "kind": "file", "name": "informe.pdf", "content_type": "application/pdf", "size": 2048 }))
         .await
         .assert_not_found();
 
@@ -445,7 +445,9 @@ async fn hu_10_9_a_file_of_any_type_goes_with_its_text(app: Application) -> lara
     let signed = app
         .post(attachments_url(&conversation))
         .acting_as(&ana)
-        .json(json!({ "name": "instalador.exe", "content_type": "application/x-msdownload", "size": 2 }))
+        .json(
+            json!({ "kind": "file", "name": "instalador.exe", "content_type": "application/x-msdownload", "size": 2 }),
+        )
         .await;
     signed.assert_created();
     let id = signed.json()["id"].as_i64().expect("the signed Archivo's id");
