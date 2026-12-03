@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { CloseIcon } from '@/components/icons';
 import Composer, { type ComposerHandle } from '@/components/Composer';
 import { MessageItem, OutgoingItem, type Message, type Participant } from '@/components/MessageItem';
+import { threadHref } from '@/components/threadHref';
 import { type MessageSent } from '@/components/useMessageNotices';
 import { useOutbox } from '@/components/useOutbox';
 import { useTypingIndicator } from '@/components/useTypingIndicator';
@@ -35,12 +36,6 @@ function mergeById(current: Message[], incoming: Message[]) {
     }
 
     return [...byId.values()].sort((a, b) => a.id - b.id);
-}
-
-function threadHref(conversationId: number, messageId?: number) {
-    return messageId === undefined
-        ? `/conversations/${conversationId}`
-        : `/conversations/${conversationId}?thread=${messageId}`;
 }
 
 // Arrow keys move between Mensajes, as in Slack, so the reply shortcut works without a mouse.

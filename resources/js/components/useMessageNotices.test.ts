@@ -91,7 +91,7 @@ describe('useMessageNotices', () => {
         expect(shown).toHaveLength(0);
     });
 
-    it('HU-09 (2): a reply gets a notice like a Mensaje', () => {
+    it('HU-09 (2): a Respuesta gets a notice like a Mensaje', () => {
         renderHook(() => useMessageNotices());
 
         arrives({
@@ -114,7 +114,7 @@ describe('useMessageNotices', () => {
         expect(shown[0].close).toHaveBeenCalledOnce();
     });
 
-    it('HU-09 (4): clicking a reply notice also opens its Hilo', () => {
+    it('HU-09 (4): clicking the notice of a Respuesta also opens its Hilo', () => {
         renderHook(() => useMessageNotices());
         arrives({ ...luisWrites, thread: { parent_id: 3, replies: 1, last_reply_at: '2026-12-03T10:00:00Z' } });
 
