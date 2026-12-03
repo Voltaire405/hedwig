@@ -3,6 +3,8 @@ import { createInertiaApp, router } from '@inertiajs/react';
 import { echo } from '@inertiajs/react/echo';
 import { configureEcho } from '@laravel/echo-react';
 
+import { liveOptions } from './live';
+
 // Registered before createInertiaApp so it runs ahead of Inertia's own popstate listener, which
 // would otherwise swap the page before a guard could keep it. A page vetoes the swap by
 // preventing `hedwig:popstate`.
@@ -20,7 +22,7 @@ configureEcho({
 });
 
 void createInertiaApp({
-    live: echo(),
+    live: echo(liveOptions),
     serverHead: true,
     progress: {
         color: '#F53003',
