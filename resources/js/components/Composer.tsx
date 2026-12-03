@@ -18,6 +18,7 @@ type Props = {
     placeholder: string;
     onSend: (body: string) => void;
     onDraftChange?: (text: string) => void;
+    onArrowUpWhenEmpty?: () => void;
     above?: ReactNode;
     autoFocus?: boolean;
     ref?: Ref<ComposerHandle>;
@@ -41,7 +42,17 @@ function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
     }
 }
 
-export default function Composer({ id, label, placeholder, onSend, onDraftChange, above, autoFocus, ref }: Props) {
+export default function Composer({
+    id,
+    label,
+    placeholder,
+    onSend,
+    onDraftChange,
+    onArrowUpWhenEmpty,
+    above,
+    autoFocus,
+    ref,
+}: Props) {
     const field = useRef<HTMLTextAreaElement>(null);
     const [length, setLength] = useState(0);
     const [rejection, setRejection] = useState<string>();
@@ -89,7 +100,14 @@ export default function Composer({ id, label, placeholder, onSend, onDraftChange
                 rows={2}
                 required
                 autoFocus={autoFocus}
-                onKeyDown={sendOnEnter}
+                onKeyDown={(event) => {
+                    if (event.key === 'ArrowUp' && event.currentTarget.value === '' && onArrowUpWhenEmpty) {
+                        event.preventDefault();
+                        onArrowUpWhenEmpty();
+                        return;
+                    }
+                    sendOnEnter(event);
+                }}
                 onChange={(event) => {
                     setLength(fitToLimit(event.currentTarget));
                     onDraftChange?.(event.currentTarget.value);

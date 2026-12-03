@@ -1,5 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import Composer, { type ComposerHandle } from '@/components/Composer';
 import { MessageItem, OutgoingItem, type Message, type Participant } from '@/components/MessageItem';
@@ -36,6 +36,20 @@ function threadHref(conversationId: number, messageId?: number) {
     return messageId === undefined
         ? `/conversations/${conversationId}`
         : `/conversations/${conversationId}?thread=${messageId}`;
+}
+
+// Arrow keys move between Mensajes, as in Slack, so the reply shortcut works without a mouse.
+function moveBetweenMessages(event: KeyboardEvent<HTMLOListElement>) {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+        return;
+    }
+    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-message]')];
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    const next = items[index + (event.key === 'ArrowUp' ? -1 : 1)];
+    if (index !== -1 && next) {
+        event.preventDefault();
+        next.focus();
+    }
 }
 
 // Opening or closing a Hilo only swaps the panel; the Conversación and its loaded history stay put.
@@ -124,22 +138,27 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                                 void loadOlder();
                             }
                         }}
-                        className="flex flex-1 flex-col gap-3 overflow-y-auto"
+                        onKeyDown={moveBetweenMessages}
+                        className="flex flex-1 flex-col gap-1 overflow-y-auto pt-4"
                     >
                         {messages.length === 0 && outbox.outgoing.length === 0 && (
                             <li className="text-sm text-zinc-600">Aún no hay Mensajes. Escribe el primero.</li>
                         )}
                         {messages.map((message) => (
-                            <MessageItem key={message.id} message={message}>
-                                <Link
-                                    href={threadHref(conversation.id, message.id)}
-                                    {...threadVisit}
-                                    className="self-start text-xs font-medium text-brand-700 hover:underline"
-                                >
-                                    {message.thread
-                                        ? `${message.thread.replies} ${message.thread.replies === 1 ? 'respuesta' : 'respuestas'} · última ${replyTime.format(new Date(message.thread.last_reply_at))}`
-                                        : 'Responder'}
-                                </Link>
+                            <MessageItem
+                                key={message.id}
+                                message={message}
+                                onReply={() => router.visit(threadHref(conversation.id, message.id), threadVisit)}
+                            >
+                                {message.thread && (
+                                    <Link
+                                        href={threadHref(conversation.id, message.id)}
+                                        {...threadVisit}
+                                        className="self-start text-xs font-medium text-brand-700 hover:underline"
+                                    >
+                                        {`${message.thread.replies} ${message.thread.replies === 1 ? 'respuesta' : 'respuestas'} · última ${replyTime.format(new Date(message.thread.last_reply_at))}`}
+                                    </Link>
+                                )}
                             </MessageItem>
                         ))}
                         {outbox.outgoing.map((message) => (
@@ -159,6 +178,9 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                         placeholder={`Enviar un mensaje a ${participant.name}`}
                         autoFocus
                         onDraftChange={typing.onDraftChange}
+                        onArrowUpWhenEmpty={() =>
+                            [...(list.current?.querySelectorAll<HTMLElement>('[data-message]') ?? [])].at(-1)?.focus()
+                        }
                         onSend={(body) => {
                             typing.onSend();
                             outbox.send(body);

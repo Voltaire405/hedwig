@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 
 import type { Outgoing } from '@/components/useOutbox';
 
@@ -14,9 +14,43 @@ export type Message = {
 
 export const sentAt = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
 
-export function MessageItem({ message, children }: { message: Message; children?: ReactNode }) {
+type Props = { message: Message; onReply?: () => void; children?: ReactNode };
+
+function replyOnT(event: KeyboardEvent<HTMLLIElement>, onReply?: () => void) {
+    if (onReply && event.target === event.currentTarget && event.key.toLowerCase() === 't') {
+        event.preventDefault();
+        onReply();
+    }
+}
+
+export function MessageItem({ message, onReply, children }: Props) {
     return (
-        <li className="flex flex-col">
+        <li
+            data-message
+            tabIndex={onReply ? -1 : undefined}
+            onKeyDown={(event) => replyOnT(event, onReply)}
+            className="group relative -mx-2 flex flex-col rounded-md px-2 py-1 hover:bg-zinc-50 focus:outline-none focus-within:bg-zinc-100"
+        >
+            {onReply && (
+                <div className="absolute -top-4 right-2 z-10 hidden rounded-lg border border-zinc-200 bg-white p-0.5 shadow-sm group-focus-within:flex group-hover:flex">
+                    <button
+                        type="button"
+                        onClick={onReply}
+                        aria-label="Responder en hilo"
+                        aria-keyshortcuts="T"
+                        className="peer rounded-md p-1.5 text-zinc-700 hover:bg-zinc-100"
+                    >
+                        <ReplyIcon />
+                    </button>
+                    <span
+                        role="tooltip"
+                        className="pointer-events-none absolute right-0 bottom-full mb-2 hidden flex-col items-center gap-1 rounded-lg bg-zinc-900 px-3 py-2 text-sm font-semibold whitespace-nowrap text-white peer-hover:flex peer-focus-visible:flex"
+                    >
+                        Responder en hilo
+                        <kbd className="rounded bg-white/15 px-1.5 font-sans text-xs">T</kbd>
+                    </span>
+                </div>
+            )}
             <p className="text-sm">
                 <span className="font-semibold">{message.sender.name}</span>{' '}
                 <time dateTime={message.sent_at} className="text-xs text-zinc-500">
@@ -57,5 +91,14 @@ export function OutgoingItem({
                 {message.body}
             </p>
         </li>
+    );
+}
+
+function ReplyIcon() {
+    return (
+        <svg aria-hidden viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="size-5">
+            <path d="M10 3.5c-3.9 0-7 2.6-7 5.9 0 1.6.8 3.1 2 4.1l-.6 2.9 3.1-1.5c.8.3 1.6.4 2.5.4 3.9 0 7-2.6 7-5.9s-3.1-5.9-7-5.9Z" />
+            <path d="M7 8.5h6M7 11h4" strokeLinecap="round" />
+        </svg>
     );
 }
