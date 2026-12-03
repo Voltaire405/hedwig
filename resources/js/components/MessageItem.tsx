@@ -4,7 +4,8 @@ import Avatar from '@/components/Avatar';
 import type { Outgoing } from '@/components/useOutbox';
 
 export type Participant = { id: number; name: string; email: string };
-export type ThreadSummary = { parent_id: number; replies: number; last_reply_at: string };
+export type ThreadActivity = { parent_id: number; replies: number; last_reply_at: string };
+export type ThreadSummary = ThreadActivity & { unread: boolean };
 export type Message = {
     id: number;
     body: string;

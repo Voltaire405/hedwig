@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import { CloseIcon } from '@/components/icons';
 import Composer, { type ComposerHandle } from '@/components/Composer';
@@ -8,13 +8,13 @@ import {
     OutgoingItem,
     type Message,
     type Participant,
-    type ThreadSummary,
+    type ThreadActivity,
 } from '@/components/MessageItem';
 import { useOutbox } from '@/components/useOutbox';
 import { useTypingIndicator } from '@/components/useTypingIndicator';
 import AppLayout from '@/layouts/AppLayout';
 
-type Thread = { parent: Message; replies: Message[] };
+type Thread = { parent: Message; replies: Message[]; first_unread_reply_id: number | null };
 
 type Props = {
     conversation: { id: number; viewer_id: number };
@@ -26,9 +26,12 @@ type Props = {
 
 type History = { messages: Message[]; has_older: boolean };
 
-type MessageSent = { conversation_id: number; thread?: ThreadSummary };
+type MessageSent = { conversation_id: number; sender_id: number; thread?: ThreadActivity };
 
 const LOAD_OLDER_THRESHOLD = 100;
+
+// The `md` breakpoint, from which the Hilo sits beside the Conversación instead of covering it.
+const sideBySide = () => window.matchMedia('(min-width: 768px)');
 
 const replyTime = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -62,7 +65,7 @@ function moveBetweenMessages(event: KeyboardEvent<HTMLOListElement>) {
 }
 
 // Opening or closing a Hilo only swaps the panel; the Conversación and its loaded history stay put.
-const threadVisit = { preserveState: true, preserveScroll: true, only: ['thread'] };
+const threadVisit = { preserveState: true, preserveScroll: true, only: ['thread', 'conversations'] };
 
 export default function Show(props: Props) {
     return <ConversationView key={props.conversation.id} {...props} />;
@@ -80,6 +83,9 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     // the reader back where they were, or at the latest Mensaje when the page opened on the Hilo.
     const lastScrollTop = useRef<number | null>(null);
     const threadOpen = thread !== null;
+    const openThreadId = thread?.parent.id;
+    const openThreadIdRef = useRef(openThreadId);
+    openThreadIdRef.current = openThreadId;
     // Scroll events outrun re-renders, so the state alone would let the same batch be requested twice.
     const requestingOlder = useRef(false);
     const lastMessageId = messages.at(-1)?.id;
@@ -103,17 +109,65 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     useEffect(
         () =>
             router.on('live', (event) => {
-                const { conversation_id, thread: summary } = event.detail.payload as MessageSent;
-                if (conversation_id === conversation.id && summary) {
-                    setMessages((current) =>
-                        current.map((message) =>
-                            message.id === summary.parent_id ? { ...message, thread: summary } : message,
-                        ),
-                    );
+                const { conversation_id, sender_id, thread: activity } = event.detail.payload as MessageSent;
+                if (conversation_id !== conversation.id || !activity) {
+                    return;
+                }
+                const unreadNow =
+                    sender_id !== conversation.viewer_id && openThreadIdRef.current !== activity.parent_id;
+                setMessages((current) =>
+                    current.map((message) =>
+                        message.id === activity.parent_id
+                            ? { ...message, thread: { ...activity, unread: unreadNow || !!message.thread?.unread } }
+                            : message,
+                    ),
+                );
+            }),
+        [conversation.id, conversation.viewer_id],
+    );
+
+    // Opening a Hilo reloads only the Hilo, so the Mensaje under it would keep showing «Sin leer».
+    useEffect(() => {
+        if (openThreadId === undefined) {
+            return;
+        }
+        setMessages((current) =>
+            current.map((message) =>
+                message.id === openThreadId && message.thread
+                    ? { ...message, thread: { ...message.thread, unread: false } }
+                    : message,
+            ),
+        );
+    }, [openThreadId]);
+
+    // The server marks the Conversación read beside an open Hilo only when told it is on screen.
+    useEffect(
+        () =>
+            router.on('before', (event) => {
+                if (sideBySide().matches && event.detail.visit.url.pathname === `/conversations/${conversation.id}`) {
+                    event.detail.visit.headers['X-Conversation-Visible'] = '1';
                 }
             }),
         [conversation.id],
     );
+
+    // A page that loads on the Hilo, or a window widened past the breakpoint, puts the Conversación
+    // on screen without any request, so one is made to mark it read.
+    useEffect(() => {
+        if (!threadOpen) {
+            return;
+        }
+        const query = sideBySide();
+        const markReadWhenBeside = () => {
+            if (query.matches) {
+                router.reload({ only: ['conversations'] });
+            }
+        };
+        markReadWhenBeside();
+        query.addEventListener('change', markReadWhenBeside);
+
+        return () => query.removeEventListener('change', markReadWhenBeside);
+    }, [threadOpen]);
 
     useEffect(() => {
         list.current?.scrollTo({ top: list.current.scrollHeight });
@@ -196,6 +250,11 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                                         className="self-start text-xs font-medium text-brand-700 hover:underline"
                                     >
                                         {`${message.thread.replies} ${message.thread.replies === 1 ? 'respuesta' : 'respuestas'} · última ${replyTime.format(new Date(message.thread.last_reply_at))}`}
+                                        {message.thread.unread && (
+                                            <span className="ml-2 rounded-full bg-brand-700 px-2 py-0.5 text-white">
+                                                Sin leer
+                                            </span>
+                                        )}
                                     </Link>
                                 )}
                             </MessageItem>
@@ -240,6 +299,8 @@ function ConversationView({ conversation, participant, messages: recent, has_old
 
 function ThreadPanel({ conversation, thread }: { conversation: Props['conversation']; thread: Thread }) {
     const myName = usePage().props.auth.user?.name;
+    // Fixed when the Hilo opens: Respuestas that arrive while it is open are read already.
+    const [firstUnreadReplyId] = useState(thread.first_unread_reply_id);
     const composer = useRef<ComposerHandle>(null);
     const outbox = useOutbox(
         `${conversation.viewer_id}:${conversation.id}:${thread.parent.id}`,
@@ -268,7 +329,16 @@ function ThreadPanel({ conversation, thread }: { conversation: Props['conversati
                 <MessageItem message={thread.parent} />
                 <li aria-hidden className="border-t border-zinc-200" />
                 {thread.replies.map((reply) => (
-                    <MessageItem key={reply.id} message={reply} />
+                    <Fragment key={reply.id}>
+                        {reply.id === firstUnreadReplyId && (
+                            <li className="flex items-center gap-2 text-xs font-semibold text-red-600">
+                                <span className="h-px flex-1 bg-red-300" />
+                                Nuevo
+                                <span className="h-px flex-1 bg-red-300" />
+                            </li>
+                        )}
+                        <MessageItem message={reply} />
+                    </Fragment>
                 ))}
                 {outbox.outgoing.map((message) => (
                     <OutgoingItem

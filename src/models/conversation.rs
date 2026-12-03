@@ -32,10 +32,11 @@ impl Conversation {
 
     pub async fn mark_read_by(&mut self, user: &User) -> laravel::Result<()> {
         let conversation_id = self.id;
-        let last = db::query!("SELECT MAX(id) FROM messages WHERE conversation_id = {conversation_id}")
-            .scalar::<Option<i64>>()
-            .await?
-            .flatten();
+        let last =
+            db::query!("SELECT MAX(id) FROM messages WHERE conversation_id = {conversation_id} AND parent_id IS NULL")
+                .scalar::<Option<i64>>()
+                .await?
+                .flatten();
 
         // Both columns name the same User in a Conversation with oneself; updating both is harmless.
         if user.id == self.first_user_id {
@@ -91,10 +92,18 @@ impl ConversationSummary {
                     last.created_at AS last_sent_at,
                     (SELECT COUNT(*) FROM messages unread
                       WHERE unread.conversation_id = c.id
+                        AND unread.parent_id IS NULL
                         AND unread.user_id <> {me}
                         AND unread.id > COALESCE(CASE WHEN c.first_user_id = {me}
                                                       THEN c.first_user_last_read_message_id
                                                       ELSE c.second_user_last_read_message_id END, 0)
+                    ) + (SELECT COUNT(*) FROM messages reply
+                           LEFT JOIN thread_reads seen
+                             ON seen.message_id = reply.parent_id AND seen.user_id = {me}
+                          WHERE reply.conversation_id = c.id
+                            AND reply.parent_id IS NOT NULL
+                            AND reply.user_id <> {me}
+                            AND reply.id > COALESCE(seen.last_read_reply_id, 0)
                     ) AS unread
                FROM conversations c
                JOIN LATERAL (SELECT id, body, user_id, created_at FROM messages

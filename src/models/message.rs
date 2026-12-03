@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::model::{BelongsTo, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
@@ -24,5 +25,31 @@ impl Message {
     // don't nest.
     pub fn starts_thread_in(&self, conversation: &Conversation) -> bool {
         self.conversation_id == conversation.id && self.parent_id.is_none()
+    }
+
+    pub async fn last_reply_read_by(&self, user: &User) -> laravel::Result<i64> {
+        let (me, parent) = (user.id, self.id);
+
+        Ok(
+            db::query!("SELECT last_read_reply_id FROM thread_reads WHERE user_id = {me} AND message_id = {parent}")
+                .scalar::<i64>()
+                .await?
+                .unwrap_or(0),
+        )
+    }
+
+    pub async fn mark_thread_read_by(&self, user: &User) -> laravel::Result<()> {
+        let (me, parent) = (user.id, self.id);
+        // GREATEST keeps a slower request that saw fewer Respuestas from moving the mark back.
+        db::query!(
+            "INSERT INTO thread_reads (user_id, message_id, last_read_reply_id, created_at, updated_at)
+             SELECT {me}, {parent}, COALESCE(MAX(id), 0), NOW(), NOW() FROM messages WHERE parent_id = {parent}
+             ON CONFLICT (user_id, message_id) DO UPDATE
+                SET last_read_reply_id = GREATEST(thread_reads.last_read_reply_id, EXCLUDED.last_read_reply_id),
+                    updated_at = NOW()"
+        )
+        .statement()
+        .await?;
+        Ok(())
     }
 }

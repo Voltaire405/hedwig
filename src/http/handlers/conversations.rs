@@ -9,6 +9,7 @@ use crate::http::handlers::messages;
 use crate::models::{Conversation, ConversationPolicy, ConversationSummary, Message, User};
 
 const EXCERPT_LENGTH: usize = 100;
+const CONVERSATION_VISIBLE: &str = "x-conversation-visible";
 
 #[laravel::input]
 #[validate(anyone)]
@@ -96,6 +97,7 @@ pub async fn show(
     user: Authenticated<User>,
     mut conversation: Conversation,
     Query(open): Query<OpenThread>,
+    request: Request,
 ) -> laravel::Result<Page> {
     user.authorize(ConversationPolicy::view, &conversation).await?;
     let thread = match open.thread {
@@ -104,13 +106,19 @@ pub async fn show(
             if !parent.starts_thread_in(&conversation) {
                 return Err(laravel::abort(404));
             }
-            Some(messages::Thread::of(&parent).await?)
+            let thread = messages::Thread::of(&parent, &user).await?;
+            parent.mark_thread_read_by(&user).await?;
+            Some(thread)
         }
         None => None,
     };
-    conversation.mark_read_by(&user).await?;
+    // On a narrow screen the Hilo covers the Conversación, and only the browser knows the screen;
+    // a page load without the header, such as a refresh, has not shown the Conversación yet.
+    if thread.is_none() || request.header(CONVERSATION_VISIBLE).is_some() {
+        conversation.mark_read_by(&user).await?;
+    }
     let participant = User::find_or_fail(conversation.other_participant_id(&user)).await?;
-    let history = messages::History::ending_before(&conversation, None).await?;
+    let history = messages::History::ending_before(&conversation, &user, None).await?;
 
     Ok(inertia::render(
         "Conversations/Show",

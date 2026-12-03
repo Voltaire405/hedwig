@@ -51,7 +51,7 @@ async fn hu_04_4_sending_a_message_notifies_both_participants(app: Application) 
             format!("private-users.{}", luis.id),
         ];
         expected.sort();
-        channels == expected && event.payload == json!({ "conversation_id": conversation.id })
+        channels == expected && event.payload == json!({ "conversation_id": conversation.id, "sender_id": ana.id })
     });
 
     Ok(())

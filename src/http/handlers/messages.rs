@@ -50,27 +50,57 @@ impl MessageView {
     }
 }
 
+// What every participant sees of a Hilo alike, so a single notice can carry it to both.
 #[derive(Serialize, db::FromRow)]
-pub struct ThreadSummary {
+pub struct ThreadActivity {
     parent_id: i64,
     replies: i64,
     last_reply_at: Timestamp,
 }
 
-impl ThreadSummary {
-    async fn for_messages(messages: &[Message]) -> laravel::Result<Vec<Self>> {
-        let ids: Vec<i64> = messages.iter().map(|message| message.id).collect();
-
+impl ThreadActivity {
+    async fn of(parent: &Message) -> laravel::Result<Option<Self>> {
         db::table("messages")
             .select((
                 col("parent_id"),
                 col("*").count().alias("replies"),
                 col("created_at").max().alias("last_reply_at"),
             ))
-            .filter(col("parent_id").is_in(&ids))
+            .filter(col("parent_id").eq(parent.id))
             .group_by(["parent_id"])
-            .get()
+            .first()
             .await
+    }
+}
+
+#[derive(Serialize, db::FromRow)]
+pub struct ThreadSummary {
+    parent_id: i64,
+    replies: i64,
+    last_reply_at: Timestamp,
+    unread: bool,
+}
+
+impl ThreadSummary {
+    async fn for_messages(messages: &[Message], viewer: &User) -> laravel::Result<Vec<Self>> {
+        if messages.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ids: Vec<i64> = messages.iter().map(|message| message.id).collect();
+        let me = viewer.id;
+
+        db::query!(
+            "SELECT reply.parent_id,
+                    COUNT(*) AS replies,
+                    MAX(reply.created_at) AS last_reply_at,
+                    BOOL_OR(reply.user_id <> {me} AND reply.id > COALESCE(seen.last_read_reply_id, 0)) AS unread
+               FROM messages reply
+               LEFT JOIN thread_reads seen ON seen.message_id = reply.parent_id AND seen.user_id = {me}
+              WHERE reply.parent_id IN ({...ids})
+              GROUP BY reply.parent_id"
+        )
+        .select_as::<Self>()
+        .await
     }
 }
 
@@ -78,23 +108,31 @@ impl ThreadSummary {
 pub struct Thread {
     parent: MessageView,
     replies: Vec<MessageView>,
+    first_unread_reply_id: Option<i64>,
 }
 
 impl Thread {
-    pub async fn of(parent: &Message) -> laravel::Result<Self> {
+    // Reads the Hilo as the viewer left it, so call it before marking the Hilo read.
+    pub async fn of(parent: &Message, viewer: &User) -> laravel::Result<Self> {
+        let last_read = parent.last_reply_read_by(viewer).await?;
         let mut messages = Message::query()
             .filter(Message::id.eq(parent.id) | Message::parent_id.eq(parent.id))
             .with(Message::user)
             .order_by(col("id"))
             .get()
             .await?
-            .into_iter()
-            .map(|message| MessageView::new(message, None));
+            .into_iter();
         let parent = messages.next().ok_or_else(|| laravel::abort(404))?;
+        let replies: Vec<Message> = messages.collect();
+        let first_unread_reply_id = replies
+            .iter()
+            .find(|reply| reply.user_id != viewer.id && reply.id > last_read)
+            .map(|reply| reply.id);
 
         Ok(Self {
-            parent,
-            replies: messages.collect(),
+            parent: MessageView::new(parent, None),
+            replies: replies.into_iter().map(|reply| MessageView::new(reply, None)).collect(),
+            first_unread_reply_id,
         })
     }
 }
@@ -107,7 +145,11 @@ pub struct History {
 
 impl History {
     // Paging by id rather than offset keeps batches from shifting while new Mensajes arrive.
-    pub async fn ending_before(conversation: &Conversation, before: Option<i64>) -> laravel::Result<Self> {
+    pub async fn ending_before(
+        conversation: &Conversation,
+        viewer: &User,
+        before: Option<i64>,
+    ) -> laravel::Result<Self> {
         let mut query =
             Message::query().filter(Message::conversation_id.eq(conversation.id) & Message::parent_id.is_null());
         if let Some(before) = before {
@@ -122,7 +164,7 @@ impl History {
         let has_older = messages.len() as u64 > MESSAGES_PER_BATCH;
         messages.truncate(MESSAGES_PER_BATCH as usize);
         messages.reverse();
-        let mut threads = ThreadSummary::for_messages(&messages).await?;
+        let mut threads = ThreadSummary::for_messages(&messages, viewer).await?;
 
         Ok(Self {
             has_older,
@@ -147,7 +189,7 @@ pub async fn index(
 ) -> laravel::Result<Json<History>> {
     user.authorize(ConversationPolicy::view, &conversation).await?;
 
-    Ok(Json(History::ending_before(&conversation, cursor.before).await?))
+    Ok(Json(History::ending_before(&conversation, &user, cursor.before).await?))
 }
 
 pub async fn store(
@@ -182,8 +224,8 @@ pub async fn deliver(
         Err(error) => return Err(error),
     }
     let thread = match parent {
-        Some(parent) => ThreadSummary::for_messages(std::slice::from_ref(parent)).await?.pop(),
+        Some(parent) => ThreadActivity::of(parent).await?,
         None => None,
     };
-    MessageSent::new(conversation, thread).dispatch().await
+    MessageSent::new(conversation, user, thread).dispatch().await
 }
