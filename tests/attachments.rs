@@ -1,6 +1,7 @@
 use app::models::{Attachment, Conversation, Message, User};
 use laravel::model::create;
 use laravel::storage;
+use laravel::stream::TryStreamExt;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -206,6 +207,101 @@ async fn hu_02_7_retrying_a_message_with_files_does_not_duplicate_it(app: Applic
     }
 
     assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_10_a_sent_file_moves_to_a_key_the_upload_url_never_covered(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let pending = sign(&app, &ana, &conversation, "informe.pdf", 8).await;
+    storage::put(&pending.path, "%PDF-1.7").await?;
+    assert!(pending.path.starts_with(&format!("uploads/{}/", conversation.id)));
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with(&[pending.id]))
+        .await
+        .assert_redirect();
+
+    let sent = Attachment::find_or_fail(pending.id).await?;
+    assert!(sent.path.starts_with(&format!("attachments/{}/", conversation.id)));
+    assert_ne!(sent.path.rsplit('/').next(), pending.path.rsplit('/').next());
+    disk.assert_contents(&sent.path, "%PDF-1.7").await;
+    disk.assert_missing(&pending.path).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_10_replacing_the_upload_after_sending_leaves_the_sent_file_alone(
+    app: Application,
+) -> laravel::Result<()> {
+    let disk = storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let pending = sign(&app, &ana, &conversation, "informe.pdf", 8).await;
+    storage::put(&pending.path, "%PDF-1.7").await?;
+    let message = message_with(&[pending.id]);
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message.clone())
+        .await
+        .assert_redirect();
+    let sent_path = Attachment::find_or_fail(pending.id).await?.path;
+
+    storage::put(&pending.path, "EVIL-BYTES!").await?;
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message)
+        .await
+        .assert_redirect();
+
+    assert_eq!(Attachment::find_or_fail(pending.id).await?.path, sent_path);
+    disk.assert_contents(&sent_path, "%PDF-1.7").await;
+    disk.assert_contents(&pending.path, "EVIL-BYTES!").await;
+    assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_5_a_failed_send_leaves_every_file_pending_so_a_retry_still_works(
+    app: Application,
+) -> laravel::Result<()> {
+    let disk = storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let whole = sign(&app, &ana, &conversation, "anexo.pdf", 8).await;
+    storage::put(&whole.path, "%PDF-1.7").await?;
+    let cut = sign(&app, &ana, &conversation, "informe.pdf", 8).await;
+    storage::put(&cut.path, "%PDF").await?;
+    let message = json!({
+        "body": "Te mando los dos",
+        "attachment_ids": [whole.id, cut.id],
+        "client_id": laravel::str::uuid().to_string(),
+    });
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message.clone())
+        .await
+        .assert_invalid(&["attachment_ids"]);
+
+    assert_eq!(Attachment::find_or_fail(whole.id).await?.path, whole.path);
+    disk.assert_exists(&whole.path).await;
+    let finals: Vec<String> = storage::all_files("attachments")?.try_collect().await?;
+    assert!(finals.is_empty());
+
+    storage::put(&cut.path, "%PDF-1.7").await?;
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message)
+        .await
+        .assert_redirect();
+
+    for pending in [&whole, &cut] {
+        let sent = Attachment::find_or_fail(pending.id).await?;
+        assert!(sent.path.starts_with("attachments/"));
+        disk.assert_exists(&sent.path).await;
+        disk.assert_missing(&pending.path).await;
+    }
     Ok(())
 }
 
