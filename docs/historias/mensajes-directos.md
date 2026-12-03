@@ -15,10 +15,13 @@
 | HU-03 | Indicador «está escribiendo» | Usuario | Proceso |
 | HU-06 | Respuestas en Hilos | Usuario | Proceso |
 | HU-08 | Activación de avisos del navegador | Usuario | Proceso |
+| HU-10 | Envío de Archivos | Usuario | Proceso |
+| HU-11 | Grabación de Notas de audio | Usuario | Proceso |
 | HU-04 | Consulta de una Conversación | Usuario | Salida |
 | HU-05 | Lista de Conversaciones | Usuario | Salida |
 | HU-07 | Consulta de un Hilo | Usuario | Salida |
 | HU-09 | Avisos de Mensajes nuevos | Usuario | Salida |
+| HU-12 | Consulta y descarga de Archivos y Notas de audio | Usuario | Salida |
 
 ## Prerrequisitos
 
@@ -56,8 +59,8 @@
 **Criterios de aceptación:**
 
 1. Dado que el Usuario escribió un texto en una Conversación, cuando lo envía, entonces el Mensaje aparece al final de la Conversación y el campo de escritura queda vacío.
-2. Un Mensaje tiene entre 1 y 4000 caracteres; no se puede enviar uno vacío ni uno con solo espacios o saltos de línea.
-3. Un Mensaje es solo texto: se muestra tal como se escribió, conservando sus saltos de línea.
+2. Un Mensaje lleva texto, Archivos (HU-10) o una Nota de audio (HU-11), y no se puede enviar uno sin ninguno de ellos. El texto, si lo hay, tiene entre 1 y 4000 caracteres. Un texto con solo espacios o saltos de línea cuenta como vacío.
+3. El texto de un Mensaje se muestra tal como se escribió, conservando sus saltos de línea, sin formato.
 4. Un Usuario solo puede enviar Mensajes en Conversaciones de las que es participante.
 5. Un Mensaje enviado no se puede editar ni eliminar.
 6. Dado que un Mensaje no se pudo enviar, cuando falla, entonces aparece marcado como No enviado, sin perder su texto, y el remitente puede reintentar el envío. El Mensaje No enviado sigue ahí, con su reintento, si el remitente va a otra Conversación y vuelve; se pierde si recarga la página o cierra Hedwig.
@@ -79,6 +82,7 @@
 3. El indicador solo se muestra en esa Conversación; lo ve únicamente el otro participante.
 4. En una Conversación consigo mismo no se muestra el indicador.
 5. Dado que el otro participante está escribiendo una Respuesta en un Hilo (HU-06), cuando el Usuario tiene ese Hilo abierto, entonces ve el indicador en el Hilo, no en la Conversación. Las reglas de (2) y (4) se aplican igual.
+6. Dado que el otro participante está grabando una Nota de audio (HU-11), cuando el Usuario tiene abierta la Conversación, o el Hilo si la Nota de audio es una Respuesta, entonces ve «<nombre> está grabando una nota de audio…» sin recargar. El indicador desaparece cuando el otro participante detiene o cancela la grabación. Las reglas de (3), (4) y (5) se aplican igual.
 
 ### HU-06: Respuestas en Hilos
 
@@ -114,6 +118,47 @@
 6. Los avisos se desactivan quitando el permiso en el navegador; Hedwig no tiene una opción propia para desactivarlos.
 7. Dado que el Usuario activó los avisos en un navegador, cuando inicia sesión en otro, entonces ve la invitación otra vez, porque el permiso se da en cada navegador.
 8. Si el navegador del Usuario no admite notificaciones, Hedwig no muestra ni la invitación ni el aviso de bloqueo, y funciona igual, sin avisos.
+
+### HU-10: Envío de Archivos
+
+**Como:** Usuario.
+
+**Quiero:** adjuntar Archivos a un Mensaje o a una Respuesta.
+
+**Para:** pasarle documentos, imágenes o vídeos a otro Usuario sin salir de Hedwig.
+
+**Criterios de aceptación:**
+
+1. Dado que el Usuario tiene abierta una Conversación o un Hilo, cuando añade Archivos con el selector de archivos, arrastrándolos o pegándolos, entonces los ve junto al campo de escritura, cada uno con su nombre y su tamaño, antes de enviar.
+2. Antes de enviar, el Usuario puede quitar cualquiera de los Archivos añadidos, y puede acompañarlos de un texto o enviarlos sin texto (HU-02 (2)).
+3. Dado que el Usuario envía un Mensaje con Archivos, cuando lo envía, entonces el Mensaje aparece al final de la Conversación, o del Hilo si es una Respuesta, con el avance del envío de cada Archivo, y el campo de escritura queda vacío.
+4. Mientras los Archivos se envían, el remitente puede cancelar el envío: el Mensaje desaparece y el destinatario no lo recibe.
+5. El destinatario recibe el Mensaje solo cuando todos sus Archivos llegaron a Hedwig.
+6. Si el envío falla, el Mensaje queda No enviado con su texto y sus Archivos, y se reintenta según HU-02 (6, 7).
+7. Un Mensaje o una Respuesta llevan como máximo 10 Archivos. Si el Usuario intenta añadir más, no se añaden y se le indica que el máximo es 10.
+8. Cada Archivo pesa como máximo 1 GB. Uno más grande no se añade y se le indica al Usuario que supera ese máximo.
+9. Se puede enviar un Archivo de cualquier tipo, porque solo los empleados con cuenta acceden a Hedwig.
+10. Un Archivo enviado conserva su nombre original y no se puede eliminar ni reemplazar, igual que el Mensaje que lo lleva (HU-02 (5)).
+
+### HU-11: Grabación de Notas de audio
+
+**Como:** Usuario.
+
+**Quiero:** grabar una Nota de audio en una Conversación o en un Hilo y enviarla.
+
+**Para:** explicar algo de viva voz cuando escribirlo me tomaría más tiempo.
+
+**Criterios de aceptación:**
+
+1. Dado que el Usuario tiene abierta una Conversación o un Hilo, cuando empieza a grabar, entonces Hedwig graba con el micrófono y muestra el tiempo transcurrido.
+2. Mientras graba, el Usuario puede cancelar la grabación: se descarta y no se envía nada.
+3. Dado que el Usuario detiene la grabación, entonces la Nota de audio queda junto al campo de escritura, con su duración. Allí puede escucharla antes de enviarla o descartarla.
+4. Una Nota de audio dura como máximo 15 minutos. Al llegar al máximo, la grabación se detiene y queda como en (3).
+5. Una Nota de audio se envía sola, sin texto ni Archivos (HU-02 (2)).
+6. Dado que el Usuario envía la Nota de audio, entonces aparece al final de la Conversación, o del Hilo si es una Respuesta. El avance del envío, la cancelación y el reintento si falla son los de los Archivos (HU-10 (3, 4, 5, 6)).
+7. El navegador pide permiso para usar el micrófono solo cuando el Usuario empieza a grabar por primera vez; Hedwig nunca lo pide por su cuenta.
+8. Dado que el Usuario bloqueó el micrófono para Hedwig, cuando intenta grabar, entonces ve que el micrófono está bloqueado y que se habilita desde la configuración del navegador.
+9. Si el navegador o el equipo del Usuario no permiten grabar audio, no se muestra la opción de grabar. Hedwig funciona igual en lo demás.
 
 ## Salida
 
@@ -157,6 +202,7 @@
 12. Dado que el Usuario tiene Mensajes o Respuestas No leídos en alguna Conversación, cuando ve la navegación, entonces los enlaces «Inicio» y «Mensajes directos» muestran un punto rojo, sin número, también si está en una de esas secciones.
 13. Dado que el Usuario no tiene nada No leído, cuando ve la navegación, entonces ninguno de los dos enlaces muestra el punto.
 14. El punto aparece y desaparece sin recargar en cualquier pantalla de Hedwig con la sesión iniciada; ante un Mensaje o una Respuesta nuevos del otro participante, aparece en menos de 5 segundos. Si el Usuario lee lo pendiente en otra pestaña o en otro dispositivo, las demás ponen el punto al día cuando navega en ellas o cuando se envía otro Mensaje o Respuesta en sus Conversaciones.
+15. Si el último Mensaje o la última Respuesta no tienen texto, el extracto (2) depende de lo que lleven: con un solo Archivo, su nombre, por ejemplo «informe.pdf»; con varios Archivos, el nombre del primero y cuántos más, por ejemplo «informe.pdf y 2 archivos más»; con una Nota de audio, «Nota de audio» con su duración, por ejemplo «Nota de audio (0:42)». Si tienen texto, el extracto es el texto, aunque también lleven Archivos.
 
 ### HU-07: Consulta de un Hilo
 
@@ -195,13 +241,37 @@
 6. Cada Conversación tiene como máximo un aviso: el de un Mensaje o una Respuesta nuevos reemplaza al anterior de la misma Conversación.
 7. El Usuario recibe un solo aviso por Mensaje aunque tenga varias pestañas de Hedwig abiertas.
 8. Los Mensajes del propio Usuario no generan aviso, tampoco en la Conversación consigo mismo.
+9. Si el Mensaje o la Respuesta no tienen texto, el aviso muestra, en lugar del comienzo del texto (3), el mismo extracto que la lista de Conversaciones (HU-05 (15)).
+
+### HU-12: Consulta y descarga de Archivos y Notas de audio
+
+**Como:** Usuario.
+
+**Quiero:** ver, escuchar y descargar los Archivos y las Notas de audio de mis Conversaciones e Hilos.
+
+**Para:** revisar lo que me enviaron sin salir de Hedwig y guardar en mi equipo lo que necesito.
+
+**Criterios de aceptación:**
+
+1. Dado que un Mensaje o una Respuesta llevan Archivos, cuando el Usuario los ve en la Conversación o en el Hilo, entonces ve cada Archivo bajo el texto, si lo hay, en el orden en que se añadieron.
+2. Las imágenes se ven dentro del Mensaje en tamaño reducido. Al pulsar una, se ve ampliada en pantalla.
+3. Al pulsar un PDF, se abre dentro de Hedwig y el Usuario puede recorrer sus páginas.
+4. Los vídeos y los archivos de audio se reproducen dentro del Mensaje.
+5. Una Nota de audio se muestra con su duración y se reproduce dentro del Mensaje. Mientras suena, el Usuario puede pausarla y moverse a otro punto.
+6. Los demás Archivos, y los que el navegador no sabe mostrar ni reproducir, se muestran con su nombre, su tipo y su tamaño, listos para descargar.
+7. Cualquier Archivo y cualquier Nota de audio se pueden descargar. El Archivo se descarga con su nombre original (HU-10 (10)).
+8. Solo los participantes de la Conversación pueden ver, reproducir o descargar sus Archivos y Notas de audio, igual que sus Mensajes (HU-04 (5)). Un enlace de descarga que abre otro Usuario, o alguien sin sesión iniciada, no da acceso al contenido.
 
 ## Fuera de alcance
 
 - Editar o eliminar Mensajes enviados (HU-02 (5)).
 - Confirmación de lectura para el remitente.
 - Buscar texto dentro de los Mensajes: solo se busca a qué Usuario escribirle (HU-01).
-- Mensajes que no sean texto: adjuntos, imágenes, formato enriquecido.
+- Formato enriquecido en el texto de los Mensajes (HU-02 (3)).
+- Eliminar o reemplazar un Archivo ya enviado (HU-10 (10)).
+- Enviar un archivo de audio existente como Nota de audio: se envía como Archivo (HU-11).
+- Una galería o lista de todos los Archivos de una Conversación.
+- Buscar Archivos por nombre o contenido.
 - Conversaciones de grupo: una Conversación es entre dos Usuarios o de un Usuario consigo mismo.
 - Sonidos al recibir un Mensaje: el aviso del navegador (HU-09) basta.
 - Avisos sin ninguna pestaña de Hedwig abierta: HU-09 avisa solo a quien tiene Hedwig abierto en otra pestaña o en segundo plano.
@@ -229,12 +299,21 @@
 - El plazo de 5 segundos del aviso es el mismo de HU-04 (4) (HU-09 (1)).
 - El extracto del aviso tiene la misma longitud que el de la lista (HU-09 (3)).
 - El aviso se queda hasta que el Usuario lo cierra o hace clic, o hasta que el navegador lo retira; Hedwig no lo quita al abrir la Conversación por otro camino (HU-09).
+- El indicador de grabación desaparece al detener la grabación, no al enviar la Nota de audio, y su texto exacto (HU-03 (6)).
+- Si se intenta añadir de una vez más Archivos de los que caben, no se añade ninguno, y el texto exacto de los avisos de máximo (HU-10 (7, 8)).
+- El texto o los Archivos que había en el campo de escritura se quedan ahí, sin enviarse, al enviar una Nota de audio (HU-11 (5)).
+- Salir de la Conversación o del Hilo mientras se graba, o con una Nota de audio sin enviar, la descarta (HU-11).
+- El «primer» Archivo del extracto es el primero en el orden en que se añadieron, y la duración se escribe en minutos y segundos (HU-05 (15)).
+- Una Nota de audio se descarga con un nombre que lleva su fecha y hora de envío (HU-12 (7)).
+- La imagen ampliada y el PDF se cierran volviendo a la Conversación o al Hilo donde estaba el Usuario (HU-12 (2, 3)).
 
 ## Términos nuevos
 
 | Término | Definición | HU |
 |---|---|---|
 | Conversación | Intercambio de Mensajes entre dos Usuarios, o de un Usuario consigo mismo. Hay una sola por pareja de Usuarios | HU-01, HU-02, HU-03, HU-04, HU-05, HU-06, HU-07 |
-| Mensaje | Texto que un Usuario envía en una Conversación | HU-01, HU-02, HU-03, HU-04, HU-05, HU-06, HU-07 |
+| Mensaje | Texto, Archivos o una Nota de audio que un Usuario envía en una Conversación | HU-01, HU-02, HU-03, HU-04, HU-05, HU-06, HU-07, HU-10, HU-11, HU-12 |
 | Hilo | Las Respuestas a un Mensaje de una Conversación. Cada Mensaje tiene como máximo uno, y una Respuesta no inicia otro | HU-03, HU-05, HU-06, HU-07 |
 | Respuesta | Mensaje enviado dentro de un Hilo; aparece solo en su Hilo, no entre los Mensajes de la Conversación | HU-03, HU-05, HU-06, HU-07 |
+| Archivo | Archivo que un Usuario adjunta a un Mensaje o una Respuesta | HU-02, HU-05, HU-09, HU-10, HU-12 |
+| Nota de audio | Audio que un Usuario graba en Hedwig y envía como Mensaje o Respuesta, sin texto ni Archivos | HU-02, HU-03, HU-05, HU-09, HU-11, HU-12 |
