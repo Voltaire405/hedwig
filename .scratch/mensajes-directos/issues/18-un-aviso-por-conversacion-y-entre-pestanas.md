@@ -11,3 +11,7 @@
 - [ ] Verificación manual con dos pestañas de Hedwig del mismo Usuario: una a la vista, ninguna a la vista y varios Mensajes seguidos de la misma Conversación
 - [ ] Comprobaciones locales en verde y la app arranca
 - [ ] Los criterios HU citados pasan
+
+## Comments
+
+- Heredado de la revisión del ticket 17: reintentar un Mensaje ya guardado vuelve a emitir el evento, así que quien lo recibe con Hedwig fuera de la vista puede tener dos avisos del mismo Mensaje. Comprobarlo junto con HU-09 (6, 7).
