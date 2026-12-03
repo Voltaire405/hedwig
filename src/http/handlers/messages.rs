@@ -248,7 +248,7 @@ pub async fn deliver(
     parent: Option<&Message>,
     input: StoreMessage,
 ) -> laravel::Result<()> {
-    db::transaction(async |_| {
+    let delivered = db::transaction(async |_| {
         // Locking first makes a simultaneous retry wait here and then find the Mensaje already stored.
         let attachments = Attachment::query()
             .filter(Attachment::id.is_in(&input.attachment_ids))
@@ -256,38 +256,23 @@ pub async fn deliver(
             .get()
             .await?;
         if is_already_delivered(user, input.client_id).await? {
-            return Ok(());
+            return Ok(None);
         }
-        check_sendable(&attachments, &input.attachment_ids, user, conversation).await?;
+        check_sendable(&attachments, &input.attachment_ids, user, conversation)?;
 
-        // A savepoint, so a retry that loses the race to the unique index leaves the transaction usable.
-        let created = db::transaction(async |_| {
-            create!(Message {
-                conversation_id: conversation.id,
-                user_id: user.id,
-                parent_id: parent.map(|parent| parent.id),
-                body: input.body.clone(),
-                client_id: Some(input.client_id),
-            })
-            .await
-        })
-        .await;
-        let message = match created {
-            Ok(message) => message,
-            Err(error) if db::is_unique_violation(&error) => return Ok(()),
-            Err(error) => return Err(error),
-        };
-        for mut attachment in attachments {
-            let position = input.attachment_ids.iter().position(|id| *id == attachment.id);
-            update!(attachment {
-                message_id: Some(message.id),
-                position: position.map(|position| position as i32),
-            })
-            .await?;
+        // Boxed because inlined, these futures grow the request's stack past the 2 MB of a test thread.
+        let copies = Box::pin(copy_to_final_keys(&attachments)).await?;
+        let stored = Box::pin(store_message(user, conversation, parent, &input, attachments, &copies)).await;
+        if !matches!(stored, Ok(true)) {
+            discard(copies.iter().map(|copy| &copy.final_path)).await;
         }
-        Ok(())
+        Ok(stored?.then_some(copies))
     })
     .await?;
+
+    if let Some(copies) = delivered {
+        discard(copies.iter().map(|copy| &copy.pending_path)).await;
+    }
 
     // A retry of a Mensaje already stored broadcasts again, because the first broadcast may be what
     // failed. The participants' reload shows it once, but one out of view can get its notice twice.
@@ -300,6 +285,44 @@ pub async fn deliver(
         .await
 }
 
+// False when a retry that lost the race to the unique index found the Mensaje already stored.
+async fn store_message(
+    user: &User,
+    conversation: &Conversation,
+    parent: Option<&Message>,
+    input: &StoreMessage,
+    attachments: Vec<Attachment>,
+    copies: &[Copy],
+) -> laravel::Result<bool> {
+    // A savepoint, so a retry that loses the race to the unique index leaves the transaction usable.
+    let created = db::transaction(async |_| {
+        create!(Message {
+            conversation_id: conversation.id,
+            user_id: user.id,
+            parent_id: parent.map(|parent| parent.id),
+            body: input.body.clone(),
+            client_id: Some(input.client_id),
+        })
+        .await
+    })
+    .await;
+    let message = match created {
+        Ok(message) => message,
+        Err(error) if db::is_unique_violation(&error) => return Ok(false),
+        Err(error) => return Err(error),
+    };
+    for (mut attachment, copy) in attachments.into_iter().zip(copies) {
+        let position = input.attachment_ids.iter().position(|id| *id == attachment.id);
+        update!(attachment {
+            message_id: Some(message.id),
+            position: position.map(|position| position as i32),
+            path: copy.final_path.clone(),
+        })
+        .await?;
+    }
+    Ok(true)
+}
+
 async fn is_already_delivered(user: &User, client_id: Uuid) -> laravel::Result<bool> {
     Message::query()
         .filter(Message::user_id.eq(user.id) & Message::client_id.eq(client_id))
@@ -307,9 +330,8 @@ async fn is_already_delivered(user: &User, client_id: Uuid) -> laravel::Result<b
         .await
 }
 
-// Only the sender's own pending Archivos of this Conversación can go out, and only once their bytes
-// reached the bucket whole, so the other participant never receives a Mensaje with a missing Archivo.
-async fn check_sendable(
+// Only the sender's own pending Archivos of this Conversación can go out.
+fn check_sendable(
     attachments: &[Attachment],
     requested: &[i64],
     user: &User,
@@ -324,16 +346,54 @@ async fn check_sendable(
     if !all_found || !all_pending_here {
         invalid!(attachment_ids => "Uno de los Archivos no se puede enviar.");
     }
+    Ok(())
+}
 
+struct Copy {
+    pending_path: String,
+    final_path: String,
+}
+
+// Only copies, and the pending object stays until the Mensaje is stored: a failure anywhere
+// before that leaves every Archivo pending and intact, so the sender's retry finds them as they
+// were. A move here would leave the object at a key no row records once the transaction rolls back.
+// The copy must also arrive whole, so the other participant never receives a Mensaje with a missing Archivo.
+async fn copy_to_final_keys(attachments: &[Attachment]) -> laravel::Result<Vec<Copy>> {
+    let mut copies: Vec<Copy> = Vec::with_capacity(attachments.len());
     for attachment in attachments {
-        let arrived = match storage::metadata(&attachment.path).await {
-            Ok(metadata) => i64::try_from(metadata.size).is_ok_and(|size| size == attachment.size),
-            Err(error) if error.is::<storage::NotFound>() => false,
-            Err(error) => return Err(error),
-        };
-        if !arrived {
-            invalid!(attachment_ids => format!("«{}» no terminó de subirse. Vuelve a intentarlo.", attachment.name));
+        copies.push(Copy {
+            pending_path: attachment.path.clone(),
+            final_path: attachment.new_final_path(),
+        });
+        let copy = copies.last().expect("the copy just pushed");
+        if let Err(error) = copy_whole(attachment, copy).await {
+            discard(copies.iter().map(|copy| &copy.final_path)).await;
+            return Err(error);
         }
     }
+    Ok(copies)
+}
+
+async fn copy_whole(attachment: &Attachment, copy: &Copy) -> laravel::Result<()> {
+    let arrived = match storage::copy(&copy.pending_path, &copy.final_path).await {
+        Ok(()) => {
+            let metadata = storage::metadata(&copy.final_path).await?;
+            i64::try_from(metadata.size).is_ok_and(|size| size == attachment.size)
+        }
+        Err(error) if error.is::<storage::NotFound>() => false,
+        Err(error) => return Err(error),
+    };
+    if !arrived {
+        invalid!(attachment_ids => format!("«{}» no terminó de subirse. Vuelve a intentarlo.", attachment.name));
+    }
     Ok(())
+}
+
+// Leftovers are only storage waste, never a reason to fail a send or to leave the Mensaje unannounced.
+async fn discard(paths: impl Iterator<Item = &String>) {
+    for path in paths {
+        if let Err(error) = storage::delete(path).await {
+            tracing::warn!(%path, %error, "couldn't delete a leftover object");
+        }
+    }
 }
