@@ -29,7 +29,7 @@ export function MessageItem({ message, onReply, children }: Props) {
             data-message
             tabIndex={onReply ? -1 : undefined}
             onKeyDown={(event) => replyOnT(event, onReply)}
-            className="group relative -mx-2 flex flex-col rounded-md px-2 py-1 hover:bg-zinc-50 focus:outline-none focus-within:bg-zinc-100"
+            className="group relative flex min-w-0 flex-col rounded-md px-2 py-1 hover:bg-zinc-50 focus:outline-none focus-within:bg-zinc-100"
         >
             {onReply && (
                 <div className="absolute -top-4 right-2 z-10 hidden rounded-lg border border-zinc-200 bg-white p-0.5 shadow-sm group-focus-within:flex group-hover:flex">

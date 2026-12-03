@@ -25,3 +25,11 @@
     --color-brand-900: oklch(0.26 0.09 15.4);
     --color-brand-950: oklch(0.18 0.06 15.4);
 }
+
+@utility scrollbar-none {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}

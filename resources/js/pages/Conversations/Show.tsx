@@ -178,7 +178,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                             }
                         }}
                         onKeyDown={moveBetweenMessages}
-                        className="flex flex-1 flex-col gap-1 overflow-y-auto pt-4"
+                        className="scrollbar-none flex min-w-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto pt-4"
                     >
                         {messages.length === 0 && outbox.outgoing.length === 0 && (
                             <li className="text-sm text-zinc-600">Aún no hay Mensajes. Escribe el primero.</li>
@@ -264,7 +264,7 @@ function ThreadPanel({ conversation, thread }: { conversation: Props['conversati
                     <CloseIcon />
                 </Link>
             </header>
-            <ol className="flex flex-1 flex-col gap-3 overflow-y-auto">
+            <ol className="scrollbar-none flex min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto">
                 <MessageItem message={thread.parent} />
                 <li aria-hidden className="border-t border-zinc-200" />
                 {thread.replies.map((reply) => (

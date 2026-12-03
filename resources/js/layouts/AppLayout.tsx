@@ -77,7 +77,9 @@ export default function AppLayout({ title, children }: Props) {
                                 <header className="flex h-12 shrink-0 items-center border-b border-zinc-200 px-4 md:h-14 md:px-6">
                                     <h1 className="truncate text-lg font-bold">{title}</h1>
                                 </header>
-                                <main className="flex-1 overflow-y-auto px-4 py-6 md:px-6 md:py-8">{children}</main>
+                                <main className="scrollbar-none min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-6 md:px-6 md:py-8">
+                                    {children}
+                                </main>
                             </div>
                         </div>
                     </div>
