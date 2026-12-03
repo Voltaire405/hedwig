@@ -71,12 +71,12 @@
 **Criterios de aceptación:**
 
 1. Dado que una persona no ha iniciado sesión, cuando intenta abrir cualquier dirección de Hedwig, exista o no, distinta del inicio de sesión y del registro de HU-01, entonces se le lleva al inicio de sesión.
-2. Dado que el email y la contraseña son correctos, cuando inicia sesión, entonces vuelve a la página que había pedido o, si no pidió ninguna, a la página principal.
+2. Dado que el email y la contraseña son correctos, cuando inicia sesión, entonces vuelve a la página que había pedido o, si no pidió ninguna, a Inicio.
 3. Dado que el email o la contraseña son incorrectos, cuando intenta iniciar sesión, entonces ve el mensaje «Las credenciales no son válidas», sin indicar cuál de los dos falló, para no revelar qué emails tienen cuenta.
 4. Tras 5 intentos fallidos con el mismo email dentro de 1 minuto, los siguientes intentos con ese email se rechazan durante 1 minuto, indicando cuánto falta para poder reintentar. Pasado ese minuto, vuelve a haber 5 intentos.
 5. El Usuario puede marcar «Recordarme» para que su sesión siga abierta en ese navegador aunque lo cierre.
-6. Dado que un Usuario ya ha iniciado sesión, cuando abre la página de inicio de sesión, entonces se le lleva a la página principal.
-7. El email y la contraseña son obligatorios; un email con formato no válido se trata como credenciales no válidas (HU-03 (3)).
+6. Dado que un Usuario ya ha iniciado sesión, cuando abre la página de inicio de sesión, entonces se le lleva a Inicio.
+7. El email y la contraseña son obligatorios; un email con formato no válido se trata como credenciales no válidas (3).
 
 ### HU-04: Cierre de sesión
 
@@ -122,14 +122,14 @@
 - Listar, editar o desactivar Usuarios.
 - Restringir los emails a un dominio de la empresa: las cuentas las crea el Administrador, que ya controla quién entra.
 - Cambio obligatorio de contraseña en el primer inicio de sesión: se decidió que sea opcional (HU-05).
-- El contenido de la página principal: lo definirán las historias de mensajería.
+- El contenido de Inicio: lo definen las historias de mensajería (`mensajes-directos.md` HU-05 (8)).
 
 ## Supuestos
 
 - Tras registrarse, el primer Administrador entra directamente sin iniciar sesión (HU-01).
 - «Contraseña segura» significa 16 caracteres aleatorios que cumplen la regla de HU-01 (4) (HU-02).
 - El texto exacto del mensaje de credenciales no válidas (HU-03).
-- Quien ya tiene sesión y abre el inicio de sesión va a la página principal (HU-03).
+- Quien ya tiene sesión y abre el inicio de sesión va a Inicio (HU-03).
 - Cambiar la contraseña exige indicar la actual, para que nadie con acceso momentáneo a una sesión abierta pueda cambiarla (HU-05).
 - Tras cerrar sesión, al volver atrás la barra de direcciones puede seguir mostrando la dirección anterior mientras se ve el inicio de sesión (HU-04).
 - Una contraseña actual incorrecta solo cuenta como intento fallido cuando el resto del formulario es válido (HU-05).
