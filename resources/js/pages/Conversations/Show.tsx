@@ -91,7 +91,12 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     const lastMessageId = messages.at(-1)?.id;
     const firstMessageId = messages.at(0)?.id;
     const lastIncomingMessageId = messages.findLast((message) => message.sender.id === participant.id)?.id;
-    const typing = useTypingIndicator(conversation.id, conversation.viewer_id, participant.id, lastIncomingMessageId);
+    const typing = useTypingIndicator({
+        conversationId: conversation.id,
+        me: conversation.viewer_id,
+        other: participant.id,
+        lastIncomingMessageId,
+    });
     const myName = usePage().props.auth.user?.name;
     const composer = useRef<ComposerHandle>(null);
     const outbox = useOutbox(
@@ -291,13 +296,35 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                     />
                 </div>
 
-                {thread && <ThreadPanel key={thread.parent.id} conversation={conversation} thread={thread} />}
+                {thread && (
+                    <ThreadPanel
+                        key={thread.parent.id}
+                        conversation={conversation}
+                        participant={participant}
+                        thread={thread}
+                    />
+                )}
             </div>
         </AppLayout>
     );
 }
 
-function ThreadPanel({ conversation, thread }: { conversation: Props['conversation']; thread: Thread }) {
+function ThreadPanel({
+    conversation,
+    participant,
+    thread,
+}: {
+    conversation: Props['conversation'];
+    participant: Participant;
+    thread: Thread;
+}) {
+    const typing = useTypingIndicator({
+        conversationId: conversation.id,
+        me: conversation.viewer_id,
+        other: participant.id,
+        threadId: thread.parent.id,
+        lastIncomingMessageId: thread.replies.findLast((reply) => reply.sender.id === participant.id)?.id,
+    });
     const myName = usePage().props.auth.user?.name;
     // Fixed when the Hilo opens: Respuestas that arrive while it is open are read already.
     const [firstUnreadReplyId] = useState(thread.first_unread_reply_id);
@@ -355,7 +382,16 @@ function ThreadPanel({ conversation, thread }: { conversation: Props['conversati
                 label="Respuesta en el Hilo"
                 placeholder="Responder…"
                 autoFocus
-                onSend={outbox.send}
+                onDraftChange={typing.onDraftChange}
+                onSend={(body) => {
+                    typing.onSend();
+                    outbox.send(body);
+                }}
+                above={
+                    <p aria-live="polite" className="h-4 text-xs text-zinc-500">
+                        {typing.otherIsTyping && `${participant.name} está escribiendo…`}
+                    </p>
+                }
             />
         </aside>
     );

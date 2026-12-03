@@ -8,10 +8,14 @@ const REPEAT_MS = 2000;
 // arrives, such as when the other tab closes mid-sentence.
 const STALE_MS = SILENCE_MS + REPEAT_MS;
 
-type Typing = { typing: boolean; user_id: number };
+// `thread` names the Hilo being written in, or null for the Conversación itself.
+type Typing = { typing: boolean; user_id: number; thread: number | null };
 
-export function useTypingIndicator(conversationId: number, me: number, other: number, lastIncomingMessageId?: number) {
+type Options = { conversationId: number; me: number; other: number; threadId?: number; lastIncomingMessageId?: number };
+
+export function useTypingIndicator({ conversationId, me, other, threadId, lastIncomingMessageId }: Options) {
     const enabled = me !== other;
+    const thread = threadId ?? null;
     const { channel } = useEcho(`conversations.${conversationId}`);
     const [otherIsTyping, setOtherIsTyping] = useState(false);
     const stale = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -21,8 +25,9 @@ export function useTypingIndicator(conversationId: number, me: number, other: nu
     useEffect(() => {
         const subscription = enabled ? channel() : null;
         // The sender's own other tabs are on the channel too, so only the other participant counts.
-        const listener = ({ typing, user_id }: Typing) => {
-            if (user_id !== other) {
+        const listener = (signal: Typing) => {
+            const { typing, user_id } = signal;
+            if (user_id !== other || signal.thread !== thread) {
                 return;
             }
             clearTimeout(stale.current);
@@ -37,7 +42,7 @@ export function useTypingIndicator(conversationId: number, me: number, other: nu
             subscription?.stopListeningForWhisper('typing', listener);
             clearTimeout(stale.current);
         };
-    }, [channel, enabled, other]);
+    }, [channel, enabled, other, thread]);
 
     useEffect(() => {
         clearTimeout(stale.current);
@@ -47,10 +52,10 @@ export function useTypingIndicator(conversationId: number, me: number, other: nu
     const whisper = useCallback(
         (typing: boolean) => {
             if (enabled) {
-                channel()?.whisper('typing', { typing, user_id: me } satisfies Typing);
+                channel()?.whisper('typing', { typing, user_id: me, thread } satisfies Typing);
             }
         },
-        [channel, enabled, me],
+        [channel, enabled, me, thread],
     );
 
     const stopTyping = useCallback(() => {
@@ -75,7 +80,18 @@ export function useTypingIndicator(conversationId: number, me: number, other: nu
         [stopTyping, whisper],
     );
 
-    useEffect(() => () => clearTimeout(silence.current), []);
+    // Closing the Hilo mid-sentence must clear the indicator now, not when it goes stale on the other side.
+    const stopTypingRef = useRef(stopTyping);
+    stopTypingRef.current = stopTyping;
+    useEffect(
+        () => () => {
+            if (lastSent.current > 0) {
+                stopTypingRef.current();
+            }
+            clearTimeout(silence.current);
+        },
+        [],
+    );
 
     return { otherIsTyping: enabled && otherIsTyping, onDraftChange, onSend: stopTyping };
 }
