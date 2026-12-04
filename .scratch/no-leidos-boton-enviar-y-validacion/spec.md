@@ -19,13 +19,15 @@ See the **Intención** of `docs/historias/mensajes-directos.md` and `docs/histor
 
 - **HU files:** `docs/historias/mensajes-directos.md`, `docs/historias/autenticacion.md`
 - **Delivers:**
-  - `mensajes-directos.md` HU-02 (10), HU-04 (6, 7), HU-07 (5), HU-11 (11)
+  - `mensajes-directos.md` HU-02 (10), HU-04 (6, 7, 8), HU-07 (5, 9), HU-11 (11)
   - `autenticacion.md` HU-06 (all)
 
 ## Implementation Decisions
 
-- **Conversación page payload.** It gains `first_unread_message_id` (nullable). This is the oldest Mensaje sent by the other participant after the viewer's read mark, read **before** the Conversación is marked read. Like the Hilo payload, it is captured once on page load and kept for as long as the page stays open, so Mensajes that arrive in real time are never highlighted (`mensajes-directos.md` HU-05 (4)).
+- **Conversación page payload.** It gains `first_unread_message_id` (nullable). This is the oldest Mensaje sent by the other participant after the viewer's read mark, read **before** the Conversación is marked read. Like the Hilo payload, it is captured once on page load and kept for as long as the page stays open.
 - **What counts as unread on screen.** A Mensaje or Respuesta is shown as unread when its id is at or after the first unread id and it was sent by the other participant. The Hilo derives this from the existing `first_unread_reply_id`; the server is not changed for the Hilo.
+- **Arrivals while the page stays open** (`mensajes-directos.md` HU-04 (8), HU-05 (4), HU-07 (9)). Only the ones that arrive out of sight are marked. The client decides this when the live event arrives, because only it knows whether the list is in view: the tab is hidden or, for the Conversación, a Hilo covers it. The ids that show up afterwards are added to the mark. The server is not changed.
+- **Browser Back.** Going back to a Conversación without an open Hilo requests its Mensajes again, because history restores the old list.
 - **When the first unread Mensaje is older than the loaded page.** If that Mensaje is not among the recent Mensajes on screen, the divider appears once scrolling back loads it. The highlight applies to every loaded Mensaje that counts as unread.
 - **Shared presentation.**
   - Divider line: `bg-brand-300`. Label «Nuevo»: `text-brand-600`.
