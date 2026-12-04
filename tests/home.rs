@@ -44,7 +44,13 @@ async fn hu_03_1_a_guest_opening_a_missing_address_is_sent_to_the_login(app: App
 async fn a_user_opening_a_missing_address_gets_not_found(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
-    app.get("/no-existe").acting_as(&user).await.assert_not_found();
+    app.get("/no-existe")
+        .acting_as(&user)
+        .await
+        .assert_not_found()
+        .assert_inertia()
+        .component("Error")
+        .equals("error.status", 404);
 
     Ok(())
 }

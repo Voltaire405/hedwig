@@ -32,7 +32,13 @@ async fn hu_02_1_an_administrador_sees_the_account_form(app: Application) -> lar
 async fn hu_02_1_an_empleado_cannot_open_the_account_form(app: Application) -> laravel::Result<()> {
     let employee = User::factory().create().await?;
 
-    app.get("/users/create").acting_as(&employee).await.assert_forbidden();
+    app.get("/users/create")
+        .acting_as(&employee)
+        .await
+        .assert_forbidden()
+        .assert_inertia()
+        .component("Error")
+        .equals("error.status", 403);
 
     Ok(())
 }
