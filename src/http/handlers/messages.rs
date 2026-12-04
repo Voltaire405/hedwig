@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use crate::http::handlers::conversations::{self, Participant};
 use crate::models::delivery::{self, Outgoing};
-use crate::models::{Attachment, AttachmentKind, Conversation, ConversationPolicy, Message, User};
+use crate::models::{AttachmentView, Conversation, ConversationPolicy, Message, User};
 
 #[laravel::input]
 #[validate(authorize(ConversationPolicy::view, route("conversation")))]
@@ -60,34 +60,6 @@ impl MessageView {
             attachments: message.attachments.iter().map(AttachmentView::from).collect(),
             body: message.body,
             thread,
-        }
-    }
-}
-
-#[derive(Serialize)]
-pub struct AttachmentView {
-    id: i64,
-    kind: AttachmentKind,
-    name: String,
-    content_type: String,
-    size: i64,
-    duration_ms: Option<i32>,
-    url: String,
-    download_url: String,
-}
-
-// Relative, so the links keep the session of whichever origin the page was opened on.
-impl From<&Attachment> for AttachmentView {
-    fn from(attachment: &Attachment) -> Self {
-        Self {
-            id: attachment.id,
-            kind: attachment.kind,
-            name: attachment.name.clone(),
-            content_type: attachment.content_type.clone(),
-            size: attachment.size,
-            duration_ms: attachment.duration_ms,
-            url: format!("/attachments/{}", attachment.id),
-            download_url: format!("/attachments/{}/download", attachment.id),
         }
     }
 }

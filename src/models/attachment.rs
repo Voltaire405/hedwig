@@ -73,9 +73,27 @@ impl Attachment {
         })
     }
 
+    pub fn excerpt_of(attachments: &[Self]) -> String {
+        match attachments {
+            [] => String::new(),
+            [note] if note.kind == AttachmentKind::VoiceNote => {
+                format!("Nota de audio ({})", minutes_and_seconds(note.duration_ms.unwrap_or(0)))
+            }
+            [only] => only.name.clone(),
+            [first, rest @ ..] if rest.len() == 1 => format!("{} y 1 archivo más", first.name),
+            [first, rest @ ..] => format!("{} y {} archivos más", first.name, rest.len()),
+        }
+    }
+
     pub async fn temporary_url(&self, disposition: Disposition<'_>) -> laravel::Result<String> {
         bucket::temporary_url(&self.path, DIRECT_ADDRESS_LIFETIME, &self.content_type, disposition).await
     }
+}
+
+// m:ss, with the seconds cut rather than rounded, as a media player counts them.
+fn minutes_and_seconds(duration_ms: i32) -> String {
+    let seconds = duration_ms / 1000;
+    format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 
 fn local_minute(moment: Timestamp, time_zone: Option<&str>) -> String {
@@ -96,6 +114,34 @@ fn audio_extension(content_type: &str) -> &'static str {
         "audio/mpeg" => ".mp3",
         "audio/wav" | "audio/x-wav" | "audio/wave" => ".wav",
         _ => "",
+    }
+}
+
+#[derive(Serialize)]
+pub struct AttachmentView {
+    id: i64,
+    kind: AttachmentKind,
+    name: String,
+    content_type: String,
+    size: i64,
+    duration_ms: Option<i32>,
+    url: String,
+    download_url: String,
+}
+
+// Relative, so the links keep the session of whichever origin the page was opened on.
+impl From<&Attachment> for AttachmentView {
+    fn from(attachment: &Attachment) -> Self {
+        Self {
+            id: attachment.id,
+            kind: attachment.kind,
+            name: attachment.name.clone(),
+            content_type: attachment.content_type.clone(),
+            size: attachment.size,
+            duration_ms: attachment.duration_ms,
+            url: format!("/attachments/{}", attachment.id),
+            download_url: format!("/attachments/{}/download", attachment.id),
+        }
     }
 }
 

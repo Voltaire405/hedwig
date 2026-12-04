@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::models::{Attachment, AttachmentKind, Conversation, User};
+use crate::models::{Attachment, Conversation, User};
 
 const EXCERPT_LENGTH: usize = 100;
 
@@ -38,7 +38,7 @@ impl Message {
     pub fn excerpt(body: Option<&str>, attachments: &[Attachment]) -> String {
         match body.filter(|text| !text.is_empty()) {
             Some(text) => text.chars().take(EXCERPT_LENGTH).collect(),
-            None => attachments_excerpt(attachments),
+            None => Attachment::excerpt_of(attachments),
         }
     }
 
@@ -95,23 +95,5 @@ impl ThreadActivity {
             .group_by(["parent_id"])
             .first()
             .await
-    }
-}
-
-// m:ss, with the seconds cut rather than rounded, as a media player counts them.
-fn minutes_and_seconds(duration_ms: i32) -> String {
-    let seconds = duration_ms / 1000;
-    format!("{}:{:02}", seconds / 60, seconds % 60)
-}
-
-fn attachments_excerpt(attachments: &[Attachment]) -> String {
-    match attachments {
-        [] => String::new(),
-        [note] if note.kind == AttachmentKind::VoiceNote => {
-            format!("Nota de audio ({})", minutes_and_seconds(note.duration_ms.unwrap_or(0)))
-        }
-        [only] => only.name.clone(),
-        [first, rest @ ..] if rest.len() == 1 => format!("{} y 1 archivo más", first.name),
-        [first, rest @ ..] => format!("{} y {} archivos más", first.name, rest.len()),
     }
 }
