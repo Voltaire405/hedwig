@@ -64,6 +64,7 @@ services:
 
     queue:
         <<: *app
+        exclude_from_hc: true
         command: ['queue:work']
         environment:
             <<: *env
@@ -89,6 +90,7 @@ services:
 
     scheduler:
         <<: *app
+        exclude_from_hc: true
         command: ['schedule:work']
         environment:
             <<: *env
