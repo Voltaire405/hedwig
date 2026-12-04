@@ -108,15 +108,9 @@ Las cifras medidas, el tamaño de servidor que se deduce de ellas y cómo repeti
 
 ### Despliegue en Coolify
 
-`docker-compose.coolify.yaml` levanta los cinco procesos en un único recurso de Coolify con la imagen del release, así que el servidor no compila. Las migraciones corren antes que la web, la cola y el scheduler. Lleva `exclude_from_hc`, una clave propia de Coolify, así que `docker compose` en local la rechaza.
+`docker-compose.coolify.yaml` levanta los cinco procesos en una única Aplicación de Coolify con la imagen del release, así que el servidor no compila. Las migraciones corren antes que la web, la cola y el scheduler. Lleva `exclude_from_hc`, una clave propia de Coolify, así que `docker compose` en local la rechaza.
 
-1. **Recurso**: crea una aplicación desde el repositorio con el build pack *Docker Compose* y `/docker-compose.coolify.yaml` como archivo.
-2. **Base de datos**: crea Postgres (y Redis, si lo usas) como recursos de Coolify en el mismo proyecto y activa *Connect to Predefined Network* en la aplicación. Pon su URL interna en `DATABASE_URL`.
-3. **Dominios**: asigna a `web` el dominio de la app con el puerto 8000 (`https://hedwig.ejemplo.com:8000`) y a `reverb` el de WebSockets con el 8080 (`https://ws.hedwig.ejemplo.com:8080`). Traefik termina el TLS, y la app confía en él porque llega desde una red privada de Docker.
-4. **Variables**: Coolify lista las que usa el compose. Son obligatorias `HEDWIG_VERSION` (la versión a desplegar, como `0.1.0`), `APP_KEY` (genérala con `cargo run -- key:generate --show`), `APP_URL`, `DATABASE_URL`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `VITE_REVERB_HOST` (el dominio de `reverb`, sin esquema) y las `AWS_*` de R2.
-5. **R2**: añade el dominio de la app a `AllowedOrigins` en el CORS del bucket de producción.
-
-El compose ya limita CPU y memoria por servicio y da a la cola y al scheduler un pool de base de datos menor que el de la web. Para actualizar, cambia `HEDWIG_VERSION` y vuelve a desplegar.
+Los pasos en orden, las variables (`HEDWIG_VERSION` hay que crearla a mano), qué hace el plugin y qué la interfaz, cómo comprobar un despliegue y los síntomas conocidos están en [`docs/infraestructura/despliegue-coolify.md`](docs/infraestructura/despliegue-coolify.md). Para actualizar, cambia `HEDWIG_VERSION` y vuelve a desplegar.
 
 ## Versiones
 
