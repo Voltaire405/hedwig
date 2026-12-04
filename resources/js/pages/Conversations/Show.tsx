@@ -32,12 +32,41 @@ const sideBySide = () => window.matchMedia('(min-width: 768px)');
 
 const replyTime = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
 
-function activityNotice(typing: ReturnType<typeof useTypingIndicator>, name: string) {
+type Typing = ReturnType<typeof useTypingIndicator>;
+
+function activityNotice(typing: Typing, name: string) {
     if (typing.otherIsRecording) {
         return `${name} está grabando una nota de audio…`;
     }
 
     return typing.otherIsTyping && `${name} está escribiendo…`;
+}
+
+// The Conversación and the Hilo each have their own Composer and outbox, wired the same way.
+function useComposerOutbox(conversationId: number, key: string, url: string, typing: Typing, participantName: string) {
+    const composer = useRef<ComposerHandle>(null);
+    const drop = useFileDrop((files) => composer.current?.addFiles(files));
+    const outbox = useOutbox(key, url, {
+        attachmentsUrl: `/conversations/${conversationId}/attachments`,
+        onRejected: useCallback((body: string, error: string) => composer.current?.restore(body, error), []),
+    });
+    const composerProps = {
+        ref: composer,
+        onDraftChange: typing.onDraftChange,
+        onRecordingChange: typing.onRecordingChange,
+        onSend: (body: string, files: File[]) => {
+            typing.onSend();
+            outbox.send(body, files);
+        },
+        onSendVoiceNote: outbox.sendVoiceNote,
+        above: (
+            <p aria-live="polite" className="h-4 text-xs text-zinc-500">
+                {activityNotice(typing, participantName)}
+            </p>
+        ),
+    };
+
+    return { drop, outbox, composerProps };
 }
 
 function mergeById(current: Message[], incoming: Message[]) {
@@ -97,15 +126,12 @@ function ConversationView({ conversation, participant, messages: recent, has_old
         lastIncomingMessageId,
     });
     const myName = usePage().props.auth.user?.name;
-    const composer = useRef<ComposerHandle>(null);
-    const drop = useFileDrop((files) => composer.current?.addFiles(files));
-    const outbox = useOutbox(
+    const { drop, outbox, composerProps } = useComposerOutbox(
+        conversation.id,
         `${conversation.viewer_id}:${conversation.id}`,
         `/conversations/${conversation.id}/messages`,
-        {
-            attachmentsUrl: `/conversations/${conversation.id}/attachments`,
-            onRejected: useCallback((body: string, error: string) => composer.current?.restore(body, error), []),
-        },
+        typing,
+        participant.name,
     );
 
     useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
@@ -274,25 +300,13 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                     </ol>
 
                     <Composer
-                        ref={composer}
+                        {...composerProps}
                         id="body"
                         label={`Mensaje para ${participant.name}`}
                         placeholder={`Enviar un mensaje a ${participant.name}`}
                         autoFocus
-                        onDraftChange={typing.onDraftChange}
-                        onRecordingChange={typing.onRecordingChange}
                         onArrowUpWhenEmpty={() =>
                             [...(list.current?.querySelectorAll<HTMLElement>('[data-message]') ?? [])].at(-1)?.focus()
-                        }
-                        onSend={(body, files) => {
-                            typing.onSend();
-                            outbox.send(body, files);
-                        }}
-                        onSendVoiceNote={outbox.sendVoiceNote}
-                        above={
-                            <p aria-live="polite" className="h-4 text-xs text-zinc-500">
-                                {activityNotice(typing, participant.name)}
-                            </p>
                         }
                     />
                 </div>
@@ -329,15 +343,12 @@ function ThreadPanel({
     const myName = usePage().props.auth.user?.name;
     // Fixed when the Hilo opens: Respuestas that arrive while it is open are read already.
     const [firstUnreadReplyId] = useState(thread.first_unread_reply_id);
-    const composer = useRef<ComposerHandle>(null);
-    const drop = useFileDrop((files) => composer.current?.addFiles(files));
-    const outbox = useOutbox(
+    const { drop, outbox, composerProps } = useComposerOutbox(
+        conversation.id,
         `${conversation.viewer_id}:${conversation.id}:${thread.parent.id}`,
         `/conversations/${conversation.id}/messages/${thread.parent.id}/replies`,
-        {
-            attachmentsUrl: `/conversations/${conversation.id}/attachments`,
-            onRejected: useCallback((body: string, error: string) => composer.current?.restore(body, error), []),
-        },
+        typing,
+        participant.name,
     );
 
     return (
@@ -378,23 +389,11 @@ function ThreadPanel({
                 ))}
             </ol>
             <Composer
-                ref={composer}
+                {...composerProps}
                 id="reply-body"
                 label="Respuesta en el Hilo"
                 placeholder="Responder…"
                 autoFocus
-                onDraftChange={typing.onDraftChange}
-                onRecordingChange={typing.onRecordingChange}
-                onSend={(body, files) => {
-                    typing.onSend();
-                    outbox.send(body, files);
-                }}
-                onSendVoiceNote={outbox.sendVoiceNote}
-                above={
-                    <p aria-live="polite" className="h-4 text-xs text-zinc-500">
-                        {activityNotice(typing, participant.name)}
-                    </p>
-                }
             />
         </aside>
     );
