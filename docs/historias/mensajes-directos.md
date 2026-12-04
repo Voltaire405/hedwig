@@ -17,7 +17,7 @@
 | HU-08 | Activación de avisos del navegador | Usuario | Proceso | 8/8 |
 | HU-10 | Envío de Archivos | Usuario | Proceso | 11/11 |
 | HU-11 | Grabación de Notas de audio | Usuario | Proceso | 11/11 |
-| HU-04 | Consulta de una Conversación | Usuario | Salida | 8/8 |
+| HU-04 | Consulta de una Conversación | Usuario | Salida | 0/9 |
 | HU-05 | Lista de Conversaciones | Usuario | Salida | 15/15 |
 | HU-07 | Consulta de un Hilo | Usuario | Salida | 9/9 |
 | HU-09 | Avisos de Mensajes nuevos | Usuario | Salida | 6/9 |
@@ -177,14 +177,15 @@
 
 **Criterios de aceptación:**
 
-1. [x] Dado que el Usuario abre una Conversación, cuando se muestra, entonces ve sus Mensajes más recientes, ordenados del más antiguo al más reciente, cada uno con el nombre de quien lo envió y su fecha y hora de envío.
-2. [x] Dado que el Usuario sube en la Conversación, cuando llega a los Mensajes más antiguos que tiene a la vista, entonces se cargan los anteriores, hasta el primer Mensaje de la Conversación.
-3. [x] Los Mensajes se conservan indefinidamente.
-4. [x] Dado que el otro participante envía un Mensaje, cuando el Usuario tiene la Conversación abierta, entonces el Mensaje aparece en ella sin recargar, en menos de 5 segundos.
-5. [x] Solo los participantes de una Conversación pueden verla; ningún otro Usuario, tampoco un Administrador, puede ver sus Mensajes.
-6. [x] Dado que la Conversación tiene Mensajes No leídos (HU-05 (3)), cuando el Usuario la abre, entonces una línea «Nuevo» aparece antes del primer Mensaje No leído, y los Mensajes No leídos se ven resaltados para distinguirlos de los ya leídos.
-7. [x] La línea «Nuevo» y el resaltado se muestran en el tono rosado de Hedwig, y se mantienen mientras la Conversación sigue abierta; desaparecen cuando el Usuario sale de ella.
-8. [x] Dado que la Conversación sigue abierta y le llegaron Mensajes que quedaron No leídos (HU-05 (4)), cuando el Usuario vuelve a verla, entonces esos Mensajes se ven resaltados como en (7), además de los que ya lo estaban. La línea «Nuevo» que ya hubiera no se mueve; si no había, aparece antes del primero de ellos.
+1. [ ] Dado que el Usuario abre una Conversación, cuando se muestra, entonces ve sus Mensajes más recientes, ordenados del más antiguo al más reciente, cada uno con el nombre de quien lo envió y su fecha y hora de envío.
+2. [ ] Dado que el Usuario sube en la Conversación, cuando llega a los Mensajes más antiguos que tiene a la vista, entonces se cargan los anteriores, hasta el primer Mensaje de la Conversación.
+3. [ ] Los Mensajes se conservan indefinidamente.
+4. [ ] Dado que el otro participante envía un Mensaje, cuando el Usuario tiene la Conversación abierta, entonces el Mensaje aparece en ella sin recargar, en menos de 5 segundos.
+5. [ ] Solo los participantes de una Conversación pueden verla; ningún otro Usuario, tampoco un Administrador, puede ver sus Mensajes.
+6. [ ] Dado que la Conversación tiene Mensajes No leídos (HU-05 (3)), cuando el Usuario la abre, entonces una línea «Nuevo» aparece antes del primer Mensaje No leído, y los Mensajes No leídos se ven resaltados para distinguirlos de los ya leídos.
+7. [ ] La línea «Nuevo» y el resaltado se muestran en el tono rosado de Hedwig, y se mantienen mientras la Conversación sigue abierta; desaparecen cuando el Usuario sale de ella.
+8. [ ] Dado que la Conversación sigue abierta y le llegaron Mensajes que quedaron No leídos (HU-05 (4)), cuando el Usuario vuelve a verla, entonces esos Mensajes se ven resaltados como en (7), además de los que ya lo estaban. La línea «Nuevo» que ya hubiera no se mueve; si no había, aparece antes del primero de ellos.
+9. [ ] Dado que el Usuario salió de una Conversación, cuando vuelve a ella con «Atrás» del navegador, entonces la ve como si la abriera (1, 6): con los Mensajes que llegaron mientras tanto, que pasan a Leídos (HU-05 (3)) y se marcan con la línea «Nuevo» y el resaltado.
 
 ### HU-05: Lista de Conversaciones
 
@@ -341,6 +342,8 @@ Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) 
 
 **Resumen:** 107 criterios: 104 cumplen, 0 parciales, 3 no cumplen, 0 no verificables. HU-04 (8), HU-07 (2, 9) y HU-12 (3) cuentan como cumplidos por la prueba manual del Responsable, con los huecos anotados en su fila.
 
+HU-04 se enmendó después de esta verificación con el criterio 9, que resuelve el defecto de «Atrás» sospechado abajo. Sus filas describen la versión anterior y queda pendiente de verificar de nuevo.
+
 | HU | Criterio | Estado | Evidencia u observación |
 |---|---|---|---|
 | HU-01 | 1 | Cumple | `tests/conversations.rs` `hu_01_1_*`; Chrome: cada resultado con nombre y email |
@@ -453,5 +456,4 @@ Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) 
 
 ### Defectos sospechados, sin reproducir
 
-- HU-04 (1), HU-05 (3): volver con «Atrás» a una Conversación de la que se había salido muestra los Mensajes de antes: lo llegado después no aparece y sigue No leído hasta abrirla otra vez. Lo anota el ticket 05; no se reprodujo aquí. Ningún criterio dice qué muestra «Atrás».
 - HU-04 (2), HU-04 (8): si llegan más de 50 Mensajes sin estar a la vista, la Conversación deja un hueco hasta que se vuelve a abrir. Lo anota el ticket 05, por lectura del código; no se reprodujo.

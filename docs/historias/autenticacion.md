@@ -12,9 +12,9 @@
 |---|---|---|---|---|
 | HU-01 | Registro del primer Administrador | Persona que pone en marcha Hedwig | Entrada | 7/7 |
 | HU-02 | Creación de cuentas de Usuario | Administrador | Entrada | 11/11 |
-| HU-03 | Inicio de sesión | Usuario | Proceso | 7/7 |
-| HU-04 | Cierre de sesión | Usuario | Proceso | 5/5 |
-| HU-05 | Cambio de contraseña | Usuario | Proceso | 9/9 |
+| HU-03 | Inicio de sesión | Usuario | Proceso | 0/8 |
+| HU-04 | Cierre de sesión | Usuario | Proceso | 0/5 |
+| HU-05 | Cambio de contraseña | Usuario | Proceso | 0/9 |
 | HU-06 | Avisos de validación en formularios | Usuario | Proceso | 7/7 |
 
 ## Entrada
@@ -71,13 +71,14 @@
 
 **Criterios de aceptación:**
 
-1. [x] Dado que una persona no ha iniciado sesión, cuando intenta abrir cualquier dirección de Hedwig, exista o no, distinta del inicio de sesión y del registro de HU-01, entonces se le lleva al inicio de sesión.
-2. [x] Dado que el email y la contraseña son correctos, cuando inicia sesión, entonces vuelve a la página que había pedido o, si no pidió ninguna, a Inicio.
-3. [x] Dado que el email o la contraseña son incorrectos, cuando intenta iniciar sesión, entonces ve el mensaje «Las credenciales no son válidas», sin indicar cuál de los dos falló, para no revelar qué emails tienen cuenta.
-4. [x] Tras 5 intentos fallidos con el mismo email dentro de 1 minuto, los siguientes intentos con ese email se rechazan durante 1 minuto, indicando cuánto falta para poder reintentar. Pasado ese minuto, vuelve a haber 5 intentos.
-5. [x] El Usuario puede marcar «Recordarme» para que su sesión siga abierta en ese navegador aunque lo cierre.
-6. [x] Dado que un Usuario ya ha iniciado sesión, cuando abre la página de inicio de sesión, entonces se le lleva a Inicio.
-7. [x] El email y la contraseña son obligatorios; un email con formato no válido se trata como credenciales no válidas (3).
+1. [ ] Dado que una persona no ha iniciado sesión, cuando intenta abrir cualquier dirección de Hedwig, exista o no, distinta del inicio de sesión y del registro de HU-01, entonces se le lleva al inicio de sesión.
+2. [ ] Dado que el email y la contraseña son correctos, cuando inicia sesión, entonces vuelve a la página que había pedido o, si no pidió ninguna, a Inicio.
+3. [ ] Dado que el email o la contraseña son incorrectos, cuando intenta iniciar sesión, entonces ve el mensaje «Las credenciales no son válidas», sin indicar cuál de los dos falló, para no revelar qué emails tienen cuenta.
+4. [ ] Tras 5 intentos fallidos con el mismo email dentro de 1 minuto, los siguientes intentos con ese email se rechazan durante 1 minuto, indicando cuánto falta para poder reintentar. Pasado ese minuto, vuelve a haber 5 intentos.
+5. [ ] El Usuario puede marcar «Recordarme» para que su sesión siga abierta en ese navegador aunque lo cierre.
+6. [ ] Dado que un Usuario ya ha iniciado sesión, cuando abre la página de inicio de sesión, entonces se le lleva a Inicio.
+7. [ ] El email y la contraseña son obligatorios; un email con formato no válido se trata como credenciales no válidas (3).
+8. [ ] Dado que la página que había pedido no es accesible para el Usuario que inicia sesión, por ejemplo la Conversación de otro Usuario, cuando inicia sesión, entonces va a Inicio en lugar de a esa página (2), para no mostrarle un error ni revelar que esa dirección existe.
 
 ### HU-04: Cierre de sesión
 
@@ -89,11 +90,11 @@
 
 **Criterios de aceptación:**
 
-1. [x] Dado que el Usuario ha iniciado sesión, cuando cierra sesión, entonces se le lleva al inicio de sesión.
-2. [x] Tras cerrar sesión, abrir cualquier página de Hedwig lleva al inicio de sesión, aunque se hubiera marcado «Recordarme» (HU-03 (5)).
-3. [x] El Usuario puede cerrar sesión desde cualquier página de Hedwig con la sesión iniciada.
-4. [x] Cerrar sesión desactiva el «Recordarme» del Usuario en todos sus navegadores; sus otras sesiones abiertas siguen.
-5. [x] Tras cerrar sesión, volver atrás en el navegador no muestra el contenido visto con la sesión abierta, sino que lleva al inicio de sesión.
+1. [ ] Dado que el Usuario ha iniciado sesión, cuando cierra sesión, entonces se le lleva al inicio de sesión.
+2. [ ] Tras cerrar sesión, abrir cualquier página de Hedwig lleva al inicio de sesión, aunque se hubiera marcado «Recordarme» (HU-03 (5)).
+3. [ ] El Usuario puede cerrar sesión desde cualquier página de Hedwig con la sesión iniciada, incluida la página de error que ve al abrir una dirección que no existe o que no puede ver. Esa página se muestra dentro de Hedwig, con su navegación y el menú de la cuenta, para que el Usuario no quede sin salida.
+4. [ ] Cerrar sesión desactiva el «Recordarme» del Usuario en todos sus navegadores; sus otras sesiones abiertas siguen.
+5. [ ] Tras cerrar sesión, volver atrás en el navegador no muestra el contenido visto con la sesión abierta, sino que lleva al inicio de sesión.
 
 ### HU-05: Cambio de contraseña
 
@@ -105,15 +106,15 @@
 
 **Criterios de aceptación:**
 
-1. [x] El cambio es opcional: el Usuario puede seguir usando la contraseña generada en HU-02 sin cambiarla.
-2. [x] Para cambiarla, el Usuario indica su contraseña actual, la nueva y la confirmación de la nueva.
-3. [x] Dado que la contraseña actual es incorrecta, cuando intenta cambiarla, entonces la contraseña no cambia y se le informa.
-4. [x] La nueva contraseña cumple la regla de HU-01 (4).
-5. [x] Dado que los datos son válidos, cuando confirma el cambio, entonces a partir de ese momento solo la nueva contraseña permite iniciar sesión.
-6. [x] El Usuario puede ir a cambiar su contraseña desde cualquier página de Hedwig con la sesión iniciada.
-7. [x] Dado que los datos son válidos, cuando confirma el cambio, entonces se cierran sus sesiones en los demás dispositivos y la actual sigue abierta.
-8. [x] La nueva contraseña debe ser distinta de la actual.
-9. [x] Tras 5 contraseñas actuales incorrectas dentro de 1 minuto, el cambio de contraseña se rechaza durante 1 minuto, indicando cuánto falta para poder reintentar (la misma regla de HU-03 (4)).
+1. [ ] El cambio es opcional: el Usuario puede seguir usando la contraseña generada en HU-02 sin cambiarla.
+2. [ ] Para cambiarla, el Usuario indica su contraseña actual, la nueva y la confirmación de la nueva.
+3. [ ] Dado que la contraseña actual es incorrecta, cuando intenta cambiarla, entonces la contraseña no cambia y se le informa.
+4. [ ] La nueva contraseña cumple la regla de HU-01 (4).
+5. [ ] Dado que los datos son válidos, cuando confirma el cambio, entonces a partir de ese momento solo la nueva contraseña permite iniciar sesión.
+6. [ ] El Usuario puede ir a cambiar su contraseña desde cualquier página de Hedwig con la sesión iniciada, incluida la página de error (HU-04 (3)).
+7. [ ] Dado que los datos son válidos, cuando confirma el cambio, entonces se cierran sus sesiones en los demás dispositivos y la actual sigue abierta.
+8. [ ] La nueva contraseña debe ser distinta de la actual.
+9. [ ] Tras 5 contraseñas actuales incorrectas dentro de 1 minuto, el cambio de contraseña se rechaza durante 1 minuto, indicando cuánto falta para poder reintentar (la misma regla de HU-03 (4)).
 
 ### HU-06: Avisos de validación en formularios
 
@@ -170,6 +171,8 @@ Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) 
 
 **Resumen:** 46 criterios: 46 cumplen, 0 parciales, 0 no cumplen, 0 no verificables.
 
+HU-03, HU-04 y HU-05 se enmendaron después de esta verificación, para resolver los HU gaps que encontró. Sus filas describen la versión anterior y quedan pendientes de verificar de nuevo, con el criterio nuevo HU-03 (8).
+
 | HU | Criterio | Estado | Evidencia u observación |
 |---|---|---|---|
 | HU-01 | 1 | Cumple | `tests/registration.rs` `hu_01_1_*` |
@@ -219,7 +222,3 @@ Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) 
 | HU-06 | 6 | Cumple | `Composer.test.tsx` «HU-02 (10), autenticacion HU-06 (6)» |
 | HU-06 | 7 | Cumple | `hu_06_7_*` en `tests/registration.rs` y `password.rs`; `ValidatedForm.test.tsx` HU-06 (4, 7) |
 
-### HU gaps
-
-- HU-04 (3) y HU-05 (6) dicen «cualquier página de Hedwig con la sesión iniciada». La página de error (404, 403) no tiene el menú de la cuenta, así que desde ella no se puede cerrar sesión ni cambiar la contraseña. Falta decidir si esa página cuenta.
-- HU-03 (2) devuelve a la página pedida aunque fuera la Conversación de otro Usuario: Ana cerró sesión, «Atrás» pidió su Conversación sin sesión, y el Administrador que entró después en ese navegador llegó a ella y vio un 404. Ningún criterio dice qué pasa cuando la página pedida no es accesible para quien inicia sesión.
