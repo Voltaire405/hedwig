@@ -39,27 +39,16 @@ function Presentation({ attachment, onUnshowable }: { attachment: Attachment; on
     if (type === 'application/pdf') {
         return <PdfCard attachment={attachment} />;
     }
-    if (type.startsWith('video/') && browserPlays('video', type)) {
+    const Media = mediaElement(type);
+    if (Media && browserPlays(Media, type)) {
         return (
-            <video
+            <Media
                 src={attachment.url}
                 aria-label={attachment.name}
                 controls
                 preload="metadata"
                 onError={onUnshowable}
-                className="max-h-80 max-w-full rounded-md bg-black sm:max-w-md"
-            />
-        );
-    }
-    if (type.startsWith('audio/') && browserPlays('audio', type)) {
-        return (
-            <audio
-                src={attachment.url}
-                aria-label={attachment.name}
-                controls
-                preload="metadata"
-                onError={onUnshowable}
-                className="w-full max-w-sm"
+                className={mediaClass[Media]}
             />
         );
     }
@@ -67,7 +56,22 @@ function Presentation({ attachment, onUnshowable }: { attachment: Attachment; on
     return <Card attachment={attachment} />;
 }
 
-function browserPlays(element: 'video' | 'audio', type: string) {
+type MediaElement = 'video' | 'audio';
+
+const mediaClass: Record<MediaElement, string> = {
+    video: 'max-h-80 max-w-full rounded-md bg-black sm:max-w-md',
+    audio: 'w-full max-w-sm',
+};
+
+function mediaElement(type: string): MediaElement | null {
+    if (type.startsWith('video/')) {
+        return 'video';
+    }
+
+    return type.startsWith('audio/') ? 'audio' : null;
+}
+
+function browserPlays(element: MediaElement, type: string) {
     return document.createElement(element).canPlayType(type) !== '';
 }
 
