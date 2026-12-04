@@ -18,6 +18,7 @@ convenciones:
 
 ## 2026-12-04
 
+- **check** · El workflow `Release` rechaza un tag que no sea `vMAJOR.MINOR.PATCH` igual a la versión de `Cargo.toml`, y publica la imagen en GHCR compilada en un runner nativo por arquitectura: una release publica solo la versión que declara, y Rust emulado con QEMU tarda horas.
 - **test** · Props y flash se leen con `prop()` y `flash()`: indexar el JSON devuelve `null` también si no existen.
 - **check** · `scripts/test-check.sh` prohíbe indexar props y flash y exige un `component()` por página: la revisión no detectó ninguno de los dos casos.
 - **check** · `test-check.sh` corre en `pre-commit` y CI: una regla que no corre sola se olvida.
