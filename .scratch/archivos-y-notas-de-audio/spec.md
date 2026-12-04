@@ -76,6 +76,7 @@ Todas van dentro del grupo `Authenticate`.
   - Una regla en la validación exige texto o al menos un Archivo, y que una Nota de audio vaya sola, sin texto ni otros Archivos (HU-02 (2), HU-11 (5)).
 - **`messages::deliver`**, una función de dominio fuera del handler:
   1. **Sin transacción:** si ya hay un Mensaje del remitente con ese `client_id` (HU-02 (7)), responde con él. Si no, comprueba que cada Archivo pedido es del propio Usuario, de esta Conversación y está pendiente.
+  Desde la copia del paso 2 hasta el borrado de los pendientes, la entrega corre en una tarea independiente de la petición (`laravel::task::spawn`), y el handler espera su resultado. Si la petición se descarta, por el tiempo límite de la ruta o porque el cliente se desconecta, la tarea termina igual: guarda el Mensaje o borra sus copias. `messages::store` y `replies::store` tienen un `Timeout` de 10 minutos, porque la copia de 1 GB dentro de R2 tarda entre 26 y 35 s y el límite por defecto es de 30 s.
   2. **Sin transacción:** copia cada objeto, en paralelo, de su clave pendiente a su clave final con `storage::copy`, y comprueba con `storage::metadata` en la clave final que existe y que su tamaño coincide con el registrado (HU-10 (5)).
   3. **En una transacción corta:**
      - bloquea con `FOR UPDATE` los Archivos y repite las comprobaciones del paso 1;
@@ -85,7 +86,7 @@ Todas van dentro del grupo `Authenticate`.
 
   **Errores por Archivo:** cada Archivo rechazado da su error en `attachment_ids.<índice>`, para que el cliente vuelva a subir solo esos (HU-10 (6)).
 
-  **Por qué copiar y no mover dentro de la transacción:** la transacción no retiene una conexión mientras R2 copia hasta 10 GB, y un rollback no deja objetos en claves que ninguna fila registra.
+  **Por qué copiar y no mover dentro de la transacción:** la transacción no retiene una conexión mientras R2 copia hasta 10 GB, y un rollback no deja objetos en claves que ninguna fila registra. La tarea independiente extiende esa garantía a una petición cortada a mitad del envío.
 
 - **`attachments::show`** autoriza que quien pide sea participante de la Conversación del Archivo, que no debe estar pendiente salvo para quien lo subió. Después redirige a `storage::temporary_url(path, 60 minutos)` con `Content-Disposition: inline` y el `content_type` guardado (HU-12 (8)). Así funcionan la imagen reducida y la ampliada, el PDF en el iframe, el vídeo y el audio.
 - **`attachment_downloads::show`** aplica la misma autorización y redirige a una URL temporal de 60 minutos con `Content-Disposition: attachment`.
