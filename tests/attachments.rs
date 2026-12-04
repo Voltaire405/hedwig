@@ -8,48 +8,9 @@ use serde_json::json;
 
 mod support;
 
+use support::{attachments_url, message_with, messages_url, pair, pdf, sign, upload};
+
 const GIGABYTE: i64 = 1024 * 1024 * 1024;
-
-async fn pair() -> laravel::Result<(User, User, Conversation)> {
-    let ana = create!(User::factory() { name: "Ana Pérez", email: "ana@hedwig.test" }).await?;
-    let luis = create!(User::factory() { name: "Luis Gómez", email: "luis@hedwig.test" }).await?;
-    let conversation = Conversation::between(&ana, &luis).await?;
-
-    Ok((ana, luis, conversation))
-}
-
-fn attachments_url(conversation: &Conversation) -> String {
-    format!("/conversations/{}/attachments", conversation.id)
-}
-
-fn messages_url(conversation: &Conversation) -> String {
-    format!("/conversations/{}/messages", conversation.id)
-}
-
-async fn sign(app: &Application, user: &User, conversation: &Conversation, name: &str, size: usize) -> Attachment {
-    let response = app
-        .post(attachments_url(conversation))
-        .acting_as(user)
-        .json(json!({ "kind": "file", "name": name, "content_type": "application/pdf", "size": size }))
-        .await;
-    response.assert_created();
-    let id = response.json()["id"].as_i64().expect("the signed Archivo's id");
-
-    Attachment::find_or_fail(id).await.expect("the pending Archivo")
-}
-
-// The browser PUTs the bytes straight to the bucket; here they go to the fake disk at the signed key.
-async fn upload(app: &Application, user: &User, conversation: &Conversation, name: &str, contents: &str) -> i64 {
-    let attachment = sign(app, user, conversation, name, contents.len()).await;
-    storage::put(&attachment.path, contents).await.expect("the upload");
-
-    attachment.id
-}
-
-// Like the browser, which sends the empty text field along with the Archivos.
-fn message_with(ids: &[i64]) -> serde_json::Value {
-    json!({ "body": "", "attachment_ids": ids, "client_id": laravel::str::uuid().to_string() })
-}
 
 #[laravel::test]
 async fn a_participant_gets_an_upload_url_for_a_file(app: Application) -> laravel::Result<()> {
@@ -140,7 +101,7 @@ async fn hu_02_2_a_message_can_carry_files_without_text(app: Application) -> lar
 
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .json(message_with(&[anexo, informe]))
+        .json(message_with("", &[anexo, informe]))
         .await
         .assert_redirect_to(format!("/conversations/{}", conversation.id));
 
@@ -170,11 +131,11 @@ async fn hu_02_2_a_message_can_carry_files_without_text(app: Application) -> lar
 async fn hu_10_5_a_file_that_never_arrived_is_not_sent(app: Application) -> laravel::Result<()> {
     storage::fake("s3")?;
     let (ana, _, conversation) = pair().await?;
-    let missing = sign(&app, &ana, &conversation, "informe.pdf", 8).await;
+    let missing = sign(&app, &ana, &conversation, pdf("informe.pdf", 8)).await;
 
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .json(message_with(&[missing.id]))
+        .json(message_with("", &[missing.id]))
         .await
         .assert_invalid(&["attachment_ids"]);
 
@@ -188,7 +149,7 @@ async fn hu_10_5_a_file_that_arrived_incomplete_is_not_sent(app: Application) ->
     storage::fake("s3")?;
     let (ana, _, conversation) = pair().await?;
     let whole = upload(&app, &ana, &conversation, "anexo.pdf", "%PDF-1.7").await;
-    let cut = sign(&app, &ana, &conversation, "informe.pdf", 8).await;
+    let cut = sign(&app, &ana, &conversation, pdf("informe.pdf", 8)).await;
     storage::put(&cut.path, "%PDF").await?;
 
     app.post(messages_url(&conversation))
@@ -213,7 +174,7 @@ async fn hu_10_10_someone_elses_file_cannot_be_sent(app: Application) -> laravel
     let sent = upload(&app, &ana, &conversation, "enviado.pdf", "%PDF").await;
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .json(message_with(&[sent]))
+        .json(message_with("", &[sent]))
         .await
         .assert_redirect();
 
@@ -230,7 +191,7 @@ async fn hu_10_10_someone_elses_file_cannot_be_sent(app: Application) -> laravel
     ] {
         app.post(messages_url(&conversation))
             .acting_as(&ana)
-            .json(message_with(&ids))
+            .json(message_with("", &ids))
             .await
             .assert_invalid(&["attachment_ids"]);
     }
@@ -250,7 +211,7 @@ async fn hu_10_7_a_message_carries_at_most_10_files(app: Application) -> laravel
 
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .json(message_with(&ids))
+        .json(message_with("", &ids))
         .await
         .assert_invalid(&["attachment_ids"])
         .assert_invalid_messages(&[("attachment_ids", "Un Mensaje lleva como máximo 10 Archivos.")]);
@@ -258,7 +219,7 @@ async fn hu_10_7_a_message_carries_at_most_10_files(app: Application) -> laravel
 
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .json(message_with(&ids[..10]))
+        .json(message_with("", &ids[..10]))
         .await
         .assert_redirect_to(format!("/conversations/{}", conversation.id));
     assert_eq!(Message::query().count().await?, 1);
@@ -285,7 +246,7 @@ async fn hu_10_7_a_reply_carries_at_most_10_files(app: Application) -> laravel::
         conversation.id, parent.id
     ))
     .acting_as(&luis)
-    .json(message_with(&ids))
+    .json(message_with("", &ids))
     .await
     .assert_invalid(&["attachment_ids"]);
 
@@ -298,7 +259,7 @@ async fn hu_02_7_retrying_a_message_with_files_does_not_duplicate_it(app: Applic
     storage::fake("s3")?;
     let (ana, _, conversation) = pair().await?;
     let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
-    let message = message_with(&[informe]);
+    let message = message_with("", &[informe]);
 
     for _ in 0..2 {
         app.post(messages_url(&conversation))
@@ -316,13 +277,13 @@ async fn hu_02_7_retrying_a_message_with_files_does_not_duplicate_it(app: Applic
 async fn hu_10_10_a_sent_file_moves_to_a_key_the_upload_url_never_covered(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("s3")?;
     let (ana, _, conversation) = pair().await?;
-    let pending = sign(&app, &ana, &conversation, "informe.pdf", 8).await;
+    let pending = sign(&app, &ana, &conversation, pdf("informe.pdf", 8)).await;
     storage::put(&pending.path, "%PDF-1.7").await?;
     assert!(pending.path.starts_with(&format!("uploads/{}/", conversation.id)));
 
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .json(message_with(&[pending.id]))
+        .json(message_with("", &[pending.id]))
         .await
         .assert_redirect();
 
@@ -340,9 +301,9 @@ async fn hu_10_10_replacing_the_upload_after_sending_leaves_the_sent_file_alone(
 ) -> laravel::Result<()> {
     let disk = storage::fake("s3")?;
     let (ana, _, conversation) = pair().await?;
-    let pending = sign(&app, &ana, &conversation, "informe.pdf", 8).await;
+    let pending = sign(&app, &ana, &conversation, pdf("informe.pdf", 8)).await;
     storage::put(&pending.path, "%PDF-1.7").await?;
-    let message = message_with(&[pending.id]);
+    let message = message_with("", &[pending.id]);
     app.post(messages_url(&conversation))
         .acting_as(&ana)
         .json(message.clone())
@@ -370,9 +331,9 @@ async fn hu_10_5_a_failed_send_leaves_every_file_pending_so_a_retry_still_works(
 ) -> laravel::Result<()> {
     let disk = storage::fake("s3")?;
     let (ana, _, conversation) = pair().await?;
-    let whole = sign(&app, &ana, &conversation, "anexo.pdf", 8).await;
+    let whole = sign(&app, &ana, &conversation, pdf("anexo.pdf", 8)).await;
     storage::put(&whole.path, "%PDF-1.7").await?;
-    let cut = sign(&app, &ana, &conversation, "informe.pdf", 8).await;
+    let cut = sign(&app, &ana, &conversation, pdf("informe.pdf", 8)).await;
     storage::put(&cut.path, "%PDF").await?;
     let message = json!({
         "body": "Te mando los dos",
@@ -424,7 +385,7 @@ async fn hu_06_5_a_reply_can_carry_files(app: Application) -> laravel::Result<()
         conversation.id, parent.id
     ))
     .acting_as(&luis)
-    .json(message_with(&[informe]))
+    .json(message_with("", &[informe]))
     .await
     .assert_redirect();
 
@@ -442,7 +403,7 @@ async fn sent_file(app: &Application, sender: &User, conversation: &Conversation
     let id = upload(app, sender, conversation, name, "%PDF-1.7").await;
     app.post(messages_url(conversation))
         .acting_as(sender)
-        .json(message_with(&[id]))
+        .json(message_with("", &[id]))
         .await
         .assert_redirect();
 
