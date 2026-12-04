@@ -67,6 +67,7 @@
 7. El destinatario no recibe un Mensaje que no llegó a Hedwig mientras el reintento no tenga éxito. Si llegó aunque el remitente lo vea como No enviado, el reintento no lo duplica, porque desde el navegador no se puede saber si llegó.
 8. Mientras el Usuario escribe un Mensaje, ve cuántos caracteres lleva y el máximo de 4000, y no puede escribir más de 4000.
 9. El remitente puede descartar un Mensaje o una Respuesta No enviados (6): desaparecen de su Conversación o de su Hilo y ya no se reintentan. Si llegaron a Hedwig de todos modos (7), antes o después de descartarlos, el destinatario los recibe y el remitente los ve al recargar.
+10. El Usuario envía un Mensaje o una Respuesta con la tecla Enter o con el botón «Enviar», que está siempre visible junto al campo de escritura de la Conversación y del Hilo. Mientras no haya nada que enviar (2), el botón está inactivo y Enter no hace nada ni muestra ningún aviso.
 
 ### HU-03: Indicador «está escribiendo»
 
@@ -180,6 +181,8 @@
 3. Los Mensajes se conservan indefinidamente.
 4. Dado que el otro participante envía un Mensaje, cuando el Usuario tiene la Conversación abierta, entonces el Mensaje aparece en ella sin recargar, en menos de 5 segundos.
 5. Solo los participantes de una Conversación pueden verla; ningún otro Usuario, tampoco un Administrador, puede ver sus Mensajes.
+6. Dado que la Conversación tiene Mensajes No leídos (HU-05 (3)), cuando el Usuario la abre, entonces una línea «Nuevo» aparece antes del primer Mensaje No leído, y los Mensajes No leídos se ven resaltados para distinguirlos de los ya leídos.
+7. La línea «Nuevo» y el resaltado se muestran en el tono rosado de Hedwig, y se mantienen mientras la Conversación sigue abierta; desaparecen cuando el Usuario sale de ella.
 
 ### HU-05: Lista de Conversaciones
 
@@ -221,7 +224,7 @@
 2. Dado que el Usuario abre el Hilo, cuando se muestra, entonces lo ve al lado de la Conversación, que sigue a la vista; en una pantalla estrecha, como la de un móvil, donde no caben lado a lado, el Hilo ocupa toda la pantalla. Arriba está el Mensaje que lo inició y debajo sus Respuestas, de la más antigua a la más reciente, cada una con el nombre de quien la envió y su fecha y hora de envío.
 3. El Usuario puede cerrar el Hilo y seguir en la Conversación.
 4. Si el Hilo tiene Respuestas No leídas (HU-05 (10)), bajo el Mensaje se muestra «Sin leer», sin indicar cuántas son.
-5. Dado que el Hilo tiene Respuestas No leídas, cuando el Usuario lo abre, entonces una línea «Nuevo» aparece antes de la primera Respuesta No leída.
+5. Dado que el Hilo tiene Respuestas No leídas, cuando el Usuario lo abre, entonces una línea «Nuevo» aparece antes de la primera Respuesta No leída, y las Respuestas No leídas se ven resaltadas, con el tono y la duración de HU-04 (6, 7).
 6. Dado que el otro participante envía una Respuesta, cuando el Usuario tiene ese Hilo abierto, entonces la Respuesta aparece en él sin recargar, en menos de 5 segundos.
 7. Dado que el otro participante envía una Respuesta, cuando el Usuario tiene la Conversación abierta y ese Hilo cerrado, entonces el número de Respuestas, la hora de la última y «Sin leer» se actualizan bajo el Mensaje sin recargar.
 8. Solo los participantes de la Conversación pueden ver sus Hilos, igual que sus Mensajes (HU-04 (5)).
@@ -314,6 +317,9 @@
 - El texto exacto del aviso de micrófono que no se pudo usar (HU-11 (10)).
 - En una tanda de Archivos, los vacíos y los de más de 1 GB se apartan primero, cada uno con su aviso, y el tope de 10 se aplica al resto; si el resto no cabe, no se añade ninguno (HU-10 (7, 8, 11)).
 - La imagen ampliada y el PDF se cierran volviendo a la Conversación o al Hilo donde estaba el Usuario (HU-12 (2, 3)).
+- Shift+Enter inserta un salto de línea en el campo de escritura (HU-02 (10)).
+- Los Mensajes que llegan con la Conversación abierta y a la vista no se resaltan, porque no cuentan como No leídos (HU-04 (6), HU-05 (4)).
+- El tono exacto del rosado de Hedwig se decide al construirlo (HU-04 (7)).
 
 ## Términos nuevos
 
