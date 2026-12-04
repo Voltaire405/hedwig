@@ -21,13 +21,23 @@ type Session = {
     startedAt: number;
     durationMs: number | null;
     cancelled: boolean;
-    timers: ReturnType<typeof setTimeout>[];
+    tick?: ReturnType<typeof setInterval>;
+    limit?: ReturnType<typeof setTimeout>;
 };
+
+function clearTick(session: Session) {
+    clearInterval(session.tick);
+}
+
+function clearLimit(session: Session) {
+    clearTimeout(session.limit);
+}
 
 // The duration comes from the clock rather than from the recording, which Chrome saves without one.
 function endClock(session: Session) {
     session.durationMs ??= Math.min(Date.now() - session.startedAt, MAX_VOICE_NOTE_MS);
-    session.timers.forEach(clearTimeout);
+    clearTick(session);
+    clearLimit(session);
 }
 
 function canRecord() {
@@ -49,7 +59,6 @@ export function useVoiceRecorder() {
     const session = useRef<Session | null>(null);
     const starting = useRef(false);
     const mounted = useRef(true);
-    const noteUrl = useRef<string | null>(null);
 
     const stop = useCallback(() => {
         const current = session.current;
@@ -80,9 +89,6 @@ export function useVoiceRecorder() {
         try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         } catch (error) {
-            if (!mounted.current) {
-                return;
-            }
             if (error instanceof DOMException && error.name === 'NotFoundError') {
                 setMicrophone('unsupported');
             } else if (error instanceof DOMException && error.name === 'NotAllowedError' && (await isDenied())) {
@@ -106,7 +112,6 @@ export function useVoiceRecorder() {
             startedAt: Date.now(),
             durationMs: null,
             cancelled: false,
-            timers: [],
         };
         session.current = current;
         recorder.ondataavailable = (event) => chunks.push(event.data);
@@ -115,36 +120,37 @@ export function useVoiceRecorder() {
             endClock(current);
             stream.getTracks().forEach((track) => track.stop());
             session.current = null;
-            if (current.cancelled || !mounted.current) {
+            if (current.cancelled) {
                 setRecording({ status: 'idle' });
                 return;
             }
             const blob = new Blob(chunks, { type: recorder.mimeType });
-            noteUrl.current = URL.createObjectURL(blob);
             setRecording({
                 status: 'recorded',
                 note: { blob, durationMs: current.durationMs ?? 0 },
-                url: noteUrl.current,
+                url: URL.createObjectURL(blob),
             });
         };
         recorder.start();
         setRecording({ status: 'recording', elapsedMs: 0 });
-        current.timers.push(
-            setInterval(
-                () => setRecording({ status: 'recording', elapsedMs: Date.now() - current.startedAt }),
-                TICK_MS,
-            ),
-            setTimeout(stop, MAX_VOICE_NOTE_MS),
+        current.tick = setInterval(
+            () => setRecording({ status: 'recording', elapsedMs: Date.now() - current.startedAt }),
+            TICK_MS,
         );
+        current.limit = setTimeout(stop, MAX_VOICE_NOTE_MS);
     }, [stop]);
 
-    const discard = useCallback(() => {
-        if (noteUrl.current) {
-            URL.revokeObjectURL(noteUrl.current);
-            noteUrl.current = null;
+    const discard = useCallback(() => setRecording({ status: 'idle' }), []);
+
+    // Discarding the Nota de audio, or leaving, frees what the browser keeps for its preview.
+    useEffect(() => {
+        if (recording.status !== 'recorded') {
+            return;
         }
-        setRecording({ status: 'idle' });
-    }, []);
+        const { url } = recording;
+
+        return () => URL.revokeObjectURL(url);
+    }, [recording]);
 
     useEffect(() => {
         setMicrophone(canRecord() ? 'ready' : 'unsupported');
@@ -175,9 +181,6 @@ export function useVoiceRecorder() {
         return () => {
             mounted.current = false;
             cancel();
-            if (noteUrl.current) {
-                URL.revokeObjectURL(noteUrl.current);
-            }
         };
     }, [cancel]);
 
