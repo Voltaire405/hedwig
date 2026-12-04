@@ -65,6 +65,10 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 User stories (HU) in `docs/historias/` are the source of truth for how the system should behave: specs, tickets, code and tests answer to them, cite them and never restate them. They change only through the `elicitar-historias` skill, where the user approves each change; skills call it when an HU is missing or has a gap. See `docs/agents/user-stories.md`.
 
+### Harness notes
+
+`docs/notes/HARNESS.md` records why the checks, hooks, skills and test conventions are as they are. Read it before changing one of them or when a past mistake recurs, and add a line there for each change, following its front matter.
+
 ## Local test environment
 
 The local database is a disposable test environment: agents may create users, Conversaciones, Mensajes and any other fixtures they need to verify a change, in the browser included. Keep reusable fixtures in seeders under `database/seeders/` rather than ad-hoc SQL.

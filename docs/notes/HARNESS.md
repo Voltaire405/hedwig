@@ -1,0 +1,25 @@
+---
+title: Ajustes del harness
+description: Cambios al entorno de trabajo de los agentes (checks, hooks, skills, configuración, convenciones de test). Consultar al montar el harness de otro proyecto o al corregir o prevenir un fallo parecido en este.
+formato: "- **<área>** · <qué se ajustó>: <por qué>."
+areas:
+  test: convención o hueco de cobertura en los tests
+  check: comprobación automática (script, pre-commit, CI)
+  hook: restricción sobre las herramientas del agente
+  skill: instrucciones y punteros para agentes
+  config: configuración de Claude Code
+  limite: lo que un ajuste no cubre
+convenciones:
+  - Una línea por ajuste, con el qué y el porqué; el cómo está en el código.
+  - Agrupados por fecha (AAAA-MM-DD), la más reciente arriba.
+  - La marca (local) señala lo que vive fuera de git y hay que recrear en cada máquina o proyecto.
+  - La marca (sin verificar) señala lo que aún no se ha visto funcionar; quitarla al comprobarlo.
+---
+
+## 2026-12-04
+
+- **test** · La página `Error` se aserta en 404 y 403: comprobar solo el status no detecta que deje de renderizarse.
+- **test** · Props y flash se leen con accesores que distinguen ausente de `null`: indexar el JSON daba por buena una prop inexistente.
+- **hook** · (local) `~/.claude/hooks/fff_only.py` rechaza `grep`, `rg` y `find` dentro del repo: la regla escrita de usar `fff-mcp` no se cumplía.
+- **limite** · El hook deja pasar tuberías y rutas externas, y se esquiva con `xargs`: previene despistes, no es una barrera.
+- **config** · (local, sin verificar) Habilitado el plugin `mtt-05-productivity-skills`: `/retro` depende de su skill `writing-for-agents`.
