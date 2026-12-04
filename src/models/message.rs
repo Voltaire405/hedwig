@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::models::{Attachment, Conversation, Kind, User};
+use crate::models::{Attachment, AttachmentKind, Conversation, User};
 
 const EXCERPT_LENGTH: usize = 100;
 
@@ -30,7 +30,7 @@ impl Message {
         attachments.order_by(Attachment::position)
     }
 
-    pub fn shown_with() -> impl IntoEager<Self> {
+    pub fn sender_and_attachments() -> impl IntoEager<Self> {
         (Self::user, Self::attachments.query(Self::in_listed_order))
     }
 
@@ -107,7 +107,7 @@ fn minutes_and_seconds(duration_ms: i32) -> String {
 fn attachments_excerpt(attachments: &[Attachment]) -> String {
     match attachments {
         [] => String::new(),
-        [note] if note.kind == Kind::VoiceNote => {
+        [note] if note.kind == AttachmentKind::VoiceNote => {
             format!("Nota de audio ({})", minutes_and_seconds(note.duration_ms.unwrap_or(0)))
         }
         [only] => only.name.clone(),

@@ -7,7 +7,7 @@ use laravel::validation::{InvalidInput, invalid};
 use std::convert::Infallible;
 
 use crate::events::MessageSent;
-use crate::models::{Attachment, Conversation, Kind, Message, ThreadActivity, User};
+use crate::models::{Attachment, AttachmentKind, Conversation, Message, ThreadActivity, User};
 
 // As many as a Mensaje carries, so all its Archivos go to the bucket at once.
 const MAX_ATTACHMENTS: usize = 10;
@@ -216,7 +216,9 @@ fn refuse_any(refusals: InvalidInput) -> laravel::Result<()> {
 }
 
 fn check_voice_note_goes_alone(attachments: &[Attachment], body: Option<&str>) -> laravel::Result<()> {
-    let carries_voice_note = attachments.iter().any(|attachment| attachment.kind == Kind::VoiceNote);
+    let carries_voice_note = attachments
+        .iter()
+        .any(|attachment| attachment.kind == AttachmentKind::VoiceNote);
     let has_text = body.is_some_and(|text| !text.trim().is_empty());
     if carries_voice_note && (has_text || attachments.len() > 1) {
         invalid!(attachment_ids => "Una Nota de audio se envía sola, sin texto ni Archivos.");

@@ -1,5 +1,5 @@
 use app::events::MessageSent;
-use app::models::{Attachment, Conversation, Kind, User};
+use app::models::{Attachment, AttachmentKind, Conversation, User};
 use laravel::broadcast;
 use laravel::model::create;
 use laravel::storage;
@@ -26,7 +26,7 @@ async fn hu_11_4_a_voice_note_of_up_to_15_minutes_gets_an_upload_url(app: Applic
     response.assert_created();
     let id = response.json()["id"].as_i64().expect("the signed Nota de audio's id");
     let signed = Attachment::find_or_fail(id).await?;
-    assert_eq!(signed.kind, Kind::VoiceNote);
+    assert_eq!(signed.kind, AttachmentKind::VoiceNote);
     assert_eq!(signed.duration_ms, Some(FIFTEEN_MINUTES_MS as i32));
     assert_eq!(signed.content_type, "audio/webm;codecs=opus");
     Ok(())

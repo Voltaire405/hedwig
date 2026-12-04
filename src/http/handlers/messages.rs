@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use crate::http::handlers::conversations::{self, Participant};
 use crate::models::delivery::{self, Outgoing};
-use crate::models::{Attachment, Conversation, ConversationPolicy, Kind, Message, User};
+use crate::models::{Attachment, AttachmentKind, Conversation, ConversationPolicy, Message, User};
 
 #[laravel::input]
 #[validate(authorize(ConversationPolicy::view, route("conversation")))]
@@ -67,7 +67,7 @@ impl MessageView {
 #[derive(Serialize)]
 pub struct AttachmentView {
     id: i64,
-    kind: Kind,
+    kind: AttachmentKind,
     name: String,
     content_type: String,
     size: i64,
@@ -136,7 +136,7 @@ impl Thread {
         let last_read = parent.last_reply_read_by(viewer).await?;
         let mut messages = Message::query()
             .filter(Message::id.eq(parent.id) | Message::parent_id.eq(parent.id))
-            .with(Message::shown_with())
+            .with(Message::sender_and_attachments())
             .order_by(col("id"))
             .get()
             .await?
@@ -175,7 +175,7 @@ impl History {
             query = query.filter(Message::id.lt(before));
         }
         let mut messages = query
-            .with(Message::shown_with())
+            .with(Message::sender_and_attachments())
             .order_by(col("id").desc())
             .limit(MESSAGES_PER_BATCH + 1)
             .get()

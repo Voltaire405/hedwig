@@ -7,7 +7,7 @@ use laravel::config::filesystems::DiskConfig;
 
 pub enum Disposition<'a> {
     Inline,
-    Attachment { name: &'a str },
+    Download { name: &'a str },
 }
 
 // `storage::temporary_url` can't sign the S3 response headers, and without them the bucket would
@@ -59,7 +59,7 @@ pub async fn temporary_url(
 impl Disposition<'_> {
     // RFC 6266: an ASCII `filename` for every browser and the exact UTF-8 name in `filename*`.
     fn header_value(&self) -> String {
-        let Self::Attachment { name } = self else {
+        let Self::Download { name } = self else {
             return "inline".to_owned();
         };
         let fallback: String = name
