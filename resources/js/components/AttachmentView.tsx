@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { lightAction, textAction } from '@/components/actions';
 import { fileSize } from '@/components/fileSize';
 import type { Attachment } from '@/components/MessageItem';
 import { VoiceNotePlayer } from '@/components/VoiceNotePlayer';
@@ -108,7 +109,7 @@ function PdfCard({ attachment }: { attachment: Attachment }) {
                     type="button"
                     onClick={() => setOpen(true)}
                     aria-label={`Abrir ${attachment.name}`}
-                    className={`${actionShape} ${lightAction}`}
+                    className={`${textAction} ${lightAction}`}
                 >
                     Abrir
                 </button>
@@ -185,9 +186,6 @@ function Panel({
     );
 }
 
-const actionShape = 'rounded-md px-2 py-1 text-xs font-medium';
-const lightAction = 'text-zinc-700 hover:bg-zinc-100';
-
 function Card({ attachment, children }: { attachment: Attachment; children?: ReactNode }) {
     return (
         <div className="flex max-w-sm items-center gap-3 rounded-md border border-zinc-200 bg-white px-3 py-2">
@@ -219,7 +217,7 @@ function DownloadLink({ attachment, className = lightAction }: { attachment: Att
         <a
             href={downloadHref(attachment)}
             aria-label={`Descargar ${attachment.name}`}
-            className={`${actionShape} ${className}`}
+            className={`${textAction} ${className}`}
         >
             Descargar
         </a>
