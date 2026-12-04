@@ -15,11 +15,11 @@ El navegador sube cada Archivo y cada Nota de audio directamente a un bucket pri
 
 - **HU file:** `docs/historias/mensajes-directos.md`
 - **Delivers:**
-  - `HU-02 (2, 3)`, enmendados;
+  - `HU-02 (2, 3)`, enmendados, y `HU-02 (9)`;
   - `HU-03 (6)`;
   - `HU-05 (15)`;
   - `HU-09 (9)`;
-  - `HU-10 (all)`;
+  - `HU-10 (all)`, con el criterio 11 añadido;
   - `HU-11 (all)`;
   - `HU-12 (all)`, con el criterio 8 enmendado.
 - **Se apoya en**, sin cambiar su comportamiento: `HU-02 (4, 5, 6, 7)`, `HU-04 (3, 5)`, `HU-06 (5)`.
@@ -84,7 +84,7 @@ Todas van dentro del grupo `Authenticate`.
 - **`attachments::show`** autoriza que quien pide sea participante de la Conversación del Archivo, que no debe estar pendiente salvo para quien lo subió. Después redirige a `storage::temporary_url(path, 60 minutos)` con `Content-Disposition: inline` y el `content_type` guardado (HU-12 (8)). Así funcionan la imagen reducida y la ampliada, el PDF en el iframe, el vídeo y el audio.
 - **`attachment_downloads::show`** aplica la misma autorización y redirige a una URL temporal de 60 minutos con `Content-Disposition: attachment`.
   - Nombre del Archivo descargado: el original (HU-10 (10)).
-  - Nombre de una Nota de audio: «Nota de audio AAAA-MM-DD HH.MM» con la fecha y hora de envío, más la extensión que corresponda a su tipo.
+  - Nombre de una Nota de audio: «Nota de audio AAAA-MM-DD HH.MM» con la fecha y hora de envío, más la extensión que corresponda a su tipo. La hora es la local de quien descarga: el enlace de descarga lleva la zona horaria IANA del navegador (`Intl.DateTimeFormat().resolvedOptions().timeZone`) en un parámetro `tz`; sin él, o si no es válido, se usa UTC.
   - Si `temporary_url` no admite cabeceras de respuesta en esta versión del framework, se firma con los parámetros `response-content-disposition` y `response-content-type` de la API de S3. Se verifica al implementar, leyendo los docs y el código de `laravel-rust` 0.1.4.
 - **Un Archivo de otra Conversación o inexistente** se responde con 404, el mismo criterio que HU-04 usa para no revelar que existe.
 
@@ -109,7 +109,7 @@ Todas van dentro del grupo `Authenticate`.
 - **`Composer`:**
   - añadir Archivos con el selector (`multiple`), arrastrando sobre la Conversación o el Hilo, o pegando;
   - lista de Archivos con nombre, tamaño y opción de quitarlos;
-  - antes de añadir, rechaza cualquier Archivo de más de 1 GB y la tanda que superaría 10, con un aviso en español; si una tanda no cabe, no se añade ninguno;
+  - antes de añadir, rechaza cualquier Archivo vacío (HU-10 (11)) o de más de 1 GB y la tanda que superaría 10, con un aviso en español; si una tanda no cabe, no se añade ninguno;
   - el contador de caracteres no cambia (HU-02 (8));
   - el botón de enviar se habilita con texto o con Archivos.
 - **Grabación (HU-11)**, con `MediaRecorder` y `getUserMedia` dentro del `Composer`:
@@ -123,6 +123,7 @@ Todas van dentro del grupo `Authenticate`.
   - cada Mensaje saliente lleva sus `File` o el `Blob` de la Nota de audio y un estado de avance por Archivo;
   - `deliver` firma cada Archivo con `attachments::store`, lo sube con `XMLHttpRequest`, que da eventos de avance (HU-10 (3)), y, cuando todos han subido, hace el POST del Mensaje con `attachment_ids`;
   - **cancelar** aborta las subidas y saca el Mensaje de la cola (HU-10 (4));
+  - **descartar** saca de la cola un Mensaje No enviado, sin reintentarlo (HU-02 (9));
   - **si algo falla**, el Mensaje queda No enviado (HU-10 (6)), y el reintento vuelve a firmar y subir solo los Archivos que no terminaron;
   - el `client_id` se conserva en todos los reintentos (HU-02 (7));
   - la cola sigue viviendo en memoria, así que se pierde al recargar (HU-02 (6)).
