@@ -2,7 +2,6 @@ use app::console::purge_stale_attachments;
 use app::models::{Attachment, Message};
 use laravel::model::create;
 use laravel::storage;
-use laravel::stream::TryStreamExt;
 use laravel::testing::prelude::*;
 
 mod support;
@@ -30,21 +29,6 @@ async fn it_deletes_old_pending_files_with_their_rows_and_objects(_app: Applicat
 
     disk.assert_missing(&abandoned.path).await;
     assert!(Attachment::find(abandoned.id).await?.is_none());
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn it_deletes_the_copy_a_send_cut_off_after_copying_left(_app: Application) -> laravel::Result<()> {
-    storage::fake("s3")?;
-    let abandoned = attachment(25, "uploads/1/abandoned", None).await?;
-    storage::put(&abandoned.path, "bytes").await?;
-    storage::copy(&abandoned.path, &abandoned.final_path()).await?;
-
-    purge_stale_attachments().await?;
-
-    let copies: Vec<String> = storage::all_files("attachments")?.try_collect().await?;
-    assert!(copies.is_empty());
 
     Ok(())
 }

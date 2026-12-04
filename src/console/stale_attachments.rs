@@ -22,8 +22,7 @@ pub async fn purge_stale_attachments() -> laravel::Result<()> {
 }
 
 // The lock makes a send that claims the Archivo right now win: the row is then no longer pending
-// and is skipped. Otherwise the copy a cut off send may have left goes too, and once the row is gone
-// no send can store the Archivo. The row stays if the bucket fails, so the next run retries it.
+// and is skipped. The row stays if the bucket fails, so the next run retries it.
 async fn purge(id: i64) -> laravel::Result<()> {
     db::transaction(async |_| {
         let pending = Attachment::query()
@@ -33,7 +32,6 @@ async fn purge(id: i64) -> laravel::Result<()> {
             .await?;
         if let Some(attachment) = pending {
             storage::delete(&attachment.path).await?;
-            storage::delete(&attachment.final_path()).await?;
             attachment.delete().await?;
         }
 

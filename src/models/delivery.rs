@@ -25,9 +25,7 @@ enum Stored {
 }
 
 // The Archivos are copied before the transaction, so it never holds a connection while the bucket
-// copies up to 10 GB. No attempt deletes a copy: every attempt to send an Archivo copies to the same
-// key, which may already be the one a simultaneous attempt stored. A copy left by a failed or cut
-// off attempt is overwritten by the retry, or deleted along with the pending Archivo.
+// copies up to 10 GB, and a rollback never leaves an object at a key no row records.
 pub async fn deliver(
     sender: &User,
     conversation: &Conversation,
@@ -49,14 +47,21 @@ pub async fn deliver(
         }
     };
 
-    match store(sender, conversation, parent, &outgoing, &final_paths).await? {
-        Stored::Sent(sent) => {
+    match store(sender, conversation, parent, &outgoing, &final_paths).await {
+        Ok(Stored::Sent(sent)) => {
             let announced = announce(sender, conversation, parent, body, &sent).await;
             let pending_paths: Vec<String> = pending.into_iter().map(|attachment| attachment.path).collect();
             discard(&pending_paths).await;
             announced
         }
-        Stored::AlreadyDelivered(delivered) => announce(sender, conversation, parent, body, &delivered).await,
+        Ok(Stored::AlreadyDelivered(delivered)) => {
+            discard(&final_paths).await;
+            announce(sender, conversation, parent, body, &delivered).await
+        }
+        Err(error) => {
+            discard(&final_paths).await;
+            Err(error)
+        }
     }
 }
 
@@ -244,7 +249,8 @@ fn check_voice_note_goes_alone(attachments: &[Attachment], body: Option<&str>) -
 // that leaves every Archivo pending and intact, so the sender's retry finds them as they were. The
 // copy must also arrive whole, so the other participant never receives a Mensaje with a missing Archivo.
 async fn copy_to_final_keys(attachments: &[Attachment]) -> laravel::Result<Vec<String>> {
-    let final_paths: Vec<String> = attachments.iter().map(Attachment::final_path).collect();
+    let final_paths: Vec<String> = attachments.iter().map(Attachment::new_final_path).collect();
+    // Every copy runs to its end, so none lands after the discard below.
     let Ok(copies) = task::map(
         attachments.iter().zip(&final_paths),
         PARALLEL_TRANSFERS,
@@ -261,10 +267,14 @@ async fn copy_to_final_keys(attachments: &[Attachment]) -> laravel::Result<Vec<S
             Err(error) => failure = failure.or(Some(error)),
         }
     }
-    match failure {
+    let copied = match failure {
         Some(error) => Err(error),
-        None => refuse_any(refusals).map(|()| final_paths),
+        None => refuse_any(refusals),
+    };
+    if copied.is_err() {
+        discard(&final_paths).await;
     }
+    copied.map(|()| final_paths)
 }
 
 async fn arrived_whole(attachment: &Attachment, final_path: &str) -> laravel::Result<bool> {
