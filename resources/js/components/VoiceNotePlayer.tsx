@@ -6,11 +6,13 @@ import { PauseIcon, PlayIcon } from '@/components/icons';
 type Props = { src: string; durationMs: number; onError?: () => void };
 
 // A position bar of its own, because Chrome records WebM without a duration and its native
-// controls then can neither show the length nor move through it.
+// controls then can neither show the length nor move through it. The duration comes with the
+// Nota de audio, so nothing needs loading before the user plays it.
 export function VoiceNotePlayer({ src, durationMs, onError }: Props) {
     const audio = useRef<HTMLAudioElement>(null);
     const [playing, setPlaying] = useState(false);
     const [positionMs, setPositionMs] = useState(0);
+    const shownMs = Math.min(positionMs, durationMs);
 
     const toggle = () => {
         if (!audio.current) {
@@ -28,7 +30,7 @@ export function VoiceNotePlayer({ src, durationMs, onError }: Props) {
             <audio
                 ref={audio}
                 src={src}
-                preload="metadata"
+                preload="none"
                 onPlay={() => setPlaying(true)}
                 onPause={() => setPlaying(false)}
                 onEnded={() => setPlaying(false)}
@@ -49,7 +51,7 @@ export function VoiceNotePlayer({ src, durationMs, onError }: Props) {
                 min={0}
                 max={durationMs}
                 step={100}
-                value={Math.min(positionMs, durationMs)}
+                value={shownMs}
                 onChange={(event) => {
                     const position = Number(event.currentTarget.value);
                     if (audio.current) {
@@ -60,7 +62,7 @@ export function VoiceNotePlayer({ src, durationMs, onError }: Props) {
                 className="min-w-0 flex-1 accent-brand-700"
             />
             <span className="text-xs whitespace-nowrap text-zinc-500 tabular-nums">
-                {minutesAndSeconds(Math.min(positionMs, durationMs))} / {minutesAndSeconds(durationMs)}
+                {minutesAndSeconds(shownMs)} / {minutesAndSeconds(durationMs)}
             </span>
         </div>
     );
