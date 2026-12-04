@@ -6,10 +6,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Hay un único componente compartido para el divisor «Nuevo» y el resaltado de lo No leído, en la paleta `brand`, que reemplaza el divisor rojo actual.
-- [ ] Las Respuestas posteriores a la primera No leída enviadas por el otro participante se resaltan, y las del Usuario no.
-- [ ] Tests de componente con Vitest para el divisor y el resaltado en el Hilo.
-- [ ] Pasan `npm test`, `npm run types:check`, `npm run check` y `cargo test`.
-- [ ] Se cumplen los criterios de HU citados.
+- [x] Hay un único componente compartido para el divisor «Nuevo» y el resaltado de lo No leído, en la paleta `brand`, que reemplaza el divisor rojo actual.
+- [x] Las Respuestas posteriores a la primera No leída enviadas por el otro participante se resaltan, y las del Usuario no.
+- [x] Tests de componente con Vitest para el divisor y el resaltado en el Hilo.
+- [x] Pasan `npm test`, `npm run types:check`, `npm run check` y `cargo test`.
+- [x] Se cumplen los criterios de HU citados.
