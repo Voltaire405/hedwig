@@ -3,6 +3,7 @@ import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Composer, { type ComposerHandle } from './Composer';
+import { FakeMediaRecorder, getUserMedia, microphone } from './testFixtures';
 import { useFileDrop } from './useFileDrop';
 
 afterEach(cleanup);
@@ -307,34 +308,7 @@ describe('Composer adding and removing Archivos', () => {
     });
 });
 
-class FakeMediaRecorder {
-    static last: FakeMediaRecorder;
-    mimeType = 'audio/webm;codecs=opus';
-    state = 'inactive';
-    ondataavailable: ((event: { data: Blob }) => void) | null = null;
-    onstop: (() => void) | null = null;
-
-    constructor() {
-        FakeMediaRecorder.last = this;
-    }
-
-    start() {
-        this.state = 'recording';
-    }
-
-    // The browser hands over the recorded data and then reports the stop, each on a later turn.
-    stop() {
-        this.state = 'inactive';
-        setTimeout(() => {
-            this.ondataavailable?.({ data: new Blob(['OggS'], { type: this.mimeType }) });
-            this.onstop?.();
-        }, 0);
-    }
-}
-
-const microphone = { stop: vi.fn() };
 const revokeObjectURL = vi.fn();
-const getUserMedia = vi.fn(async () => ({ getTracks: () => [microphone] }));
 
 async function pressRecord() {
     await act(async () => {

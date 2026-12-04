@@ -1,26 +1,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FakeMediaRecorder, getUserMedia, microphone } from './testFixtures';
 import { VoiceRecorder } from './VoiceRecorder';
 
-const microphone = { stop: vi.fn() };
-const getUserMedia = vi.fn();
 let permissionStatus: EventTarget & { state: PermissionState };
-
-class FakeMediaRecorder {
-    mimeType = 'audio/webm';
-    state = 'inactive';
-    ondataavailable: ((event: { data: Blob }) => void) | null = null;
-    onstop: (() => void) | null = null;
-
-    start() {
-        this.state = 'recording';
-    }
-
-    stop() {
-        this.state = 'inactive';
-    }
-}
 
 function rejectWith(name: string) {
     getUserMedia.mockRejectedValue(new DOMException('', name));
