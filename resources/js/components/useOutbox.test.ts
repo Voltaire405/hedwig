@@ -170,6 +170,44 @@ describe('useOutbox', () => {
         expect(outbox.result.current.outgoing).toEqual([]);
     });
 
+    it('HU-02 (9): discarding a No enviado Mensaje of text removes it from the queue without sending it again', () => {
+        const outbox = openOutbox(freshKey('conversation-1'));
+        act(() => outbox.result.current.send('hola'));
+        act(() => void posts[0].onNetworkError());
+
+        act(() => outbox.result.current.discard(outbox.result.current.outgoing[0]));
+
+        expect(outbox.result.current.outgoing).toEqual([]);
+        expect(posts).toHaveLength(1);
+    });
+
+    it('HU-02 (9): discarding a No enviado Mensaje with Archivos removes it and uploads nothing more', async () => {
+        const outbox = openOutbox(freshKey('conversation-1'));
+        act(() => outbox.result.current.send('mira', [file('plano.pdf'), file('foto.png')]));
+        await settle();
+        act(() => uploadOf('plano.pdf').fail());
+        act(() => uploadOf('foto.png').finish());
+        await settle();
+        expect(outbox.result.current.outgoing[0].failed).toBe(true);
+        const uploads = puts.length;
+
+        act(() => outbox.result.current.discard(outbox.result.current.outgoing[0]));
+        await settle();
+
+        expect(outbox.result.current.outgoing).toEqual([]);
+        expect(puts).toHaveLength(uploads);
+        expect(posts).toEqual([]);
+    });
+
+    it('HU-02 (9): a Mensaje that is still going out cannot be discarded', () => {
+        const outbox = openOutbox(freshKey('conversation-1'));
+        act(() => outbox.result.current.send('hola'));
+
+        act(() => outbox.result.current.discard(outbox.result.current.outgoing[0]));
+
+        expect(outbox.result.current.outgoing).toMatchObject([{ body: 'hola', failed: false }]);
+    });
+
     it('HU-10 (3): shows how far each Archivo has gone up', async () => {
         const outbox = openOutbox(freshKey('conversation-1'));
         act(() => outbox.result.current.send('', [file('plano.pdf', 200), file('foto.png', 100)]));

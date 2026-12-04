@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MessageItem, OutgoingItem, type Attachment, type Message } from './MessageItem';
 import type { Outgoing, Upload } from './useOutbox';
@@ -87,8 +87,16 @@ function upload(name: string, progress: number, attachmentId: number | null = nu
     return { file: new File(['x'], name), kind: 'file', durationMs: null, progress, attachmentId };
 }
 
-function renderOutgoing(message: Outgoing) {
-    return render(<OutgoingItem message={message} sender="Ana Pérez" onRetry={() => {}} onCancel={() => {}} />);
+function renderOutgoing(message: Outgoing, onDiscard = () => {}) {
+    return render(
+        <OutgoingItem
+            message={message}
+            sender="Ana Pérez"
+            onRetry={() => {}}
+            onCancel={() => {}}
+            onDiscard={onDiscard}
+        />,
+    );
 }
 
 describe('OutgoingItem with Archivos', () => {
@@ -115,6 +123,33 @@ describe('OutgoingItem with Archivos', () => {
         expect(screen.getByText(/plano\.pdf/)).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
+    });
+});
+
+describe('OutgoingItem No enviado', () => {
+    it('HU-02 (9): a No enviado Mensaje of text offers to discard it next to retrying', () => {
+        const onDiscard = vi.fn();
+        renderOutgoing(outgoing([], { failed: true }), onDiscard);
+
+        expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+
+        expect(onDiscard).toHaveBeenCalledTimes(1);
+    });
+
+    it('HU-02 (9): a No enviado Mensaje with Archivos can be discarded too', () => {
+        const onDiscard = vi.fn();
+        renderOutgoing(outgoing([upload('plano.pdf', 0)], { failed: true }), onDiscard);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+
+        expect(onDiscard).toHaveBeenCalledTimes(1);
+    });
+
+    it('HU-02 (9): a Mensaje still going out is not offered for discarding', () => {
+        renderOutgoing(outgoing([upload('plano.pdf', 0.5)]));
+
+        expect(screen.queryByRole('button', { name: 'Descartar' })).toBeNull();
     });
 });
 
