@@ -269,14 +269,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                             </MessageItem>
                         ))}
                         {outbox.outgoing.map((message) => (
-                            <OutgoingItem
-                                key={message.client_id}
-                                message={message}
-                                sender={myName}
-                                onRetry={() => outbox.retry(message)}
-                                onCancel={() => outbox.cancel(message)}
-                                onDiscard={() => outbox.discard(message)}
-                            />
+                            <OutgoingItem key={message.client_id} message={message} sender={myName} outbox={outbox} />
                         ))}
                     </ol>
 
@@ -381,14 +374,7 @@ function ThreadPanel({
                     </Fragment>
                 ))}
                 {outbox.outgoing.map((message) => (
-                    <OutgoingItem
-                        key={message.client_id}
-                        message={message}
-                        sender={myName}
-                        onRetry={() => outbox.retry(message)}
-                        onCancel={() => outbox.cancel(message)}
-                        onDiscard={() => outbox.discard(message)}
-                    />
+                    <OutgoingItem key={message.client_id} message={message} sender={myName} outbox={outbox} />
                 ))}
             </ol>
             <Composer

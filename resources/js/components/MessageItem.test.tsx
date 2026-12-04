@@ -84,9 +84,7 @@ function renderOutgoing(message: Outgoing, onDiscard = () => {}) {
         <OutgoingItem
             message={message}
             sender="Ana Pérez"
-            onRetry={() => {}}
-            onCancel={() => {}}
-            onDiscard={onDiscard}
+            outbox={{ retry: () => {}, cancel: () => {}, discard: onDiscard }}
         />,
     );
 }
