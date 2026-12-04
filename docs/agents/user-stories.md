@@ -16,6 +16,16 @@ Each behavior has exactly one HU across all HU files. Engineering skills never w
 
 Provisional user stories written into a spec without an HU file are not a source of truth until the user turns them into approved HU.
 
+## Implementation marks
+
+Each acceptance criterion carries a checkbox: `1. [x]` implemented and verified, `1. [ ]` pending. The **Mapa** sums them per story in its *Implementada* column (`3/5`); retired criteria have no box and don't count.
+
+- Tick a criterion only when this session verified it: a passing test, a check that was run, a manual check in the browser. Leave the rest `[ ]`.
+- Engineering skills tick the criteria they deliver, in the same commit as the work, and update the Mapa count. The marks are the one part of an HU file they may change: they record the state of the system, not its behavior.
+- Whoever confirms that a ticked criterion no longer holds (a bug, a regression) unticks it.
+- An amendment through `elicitar-historias` unticks every criterion of each story it touches, so the story is verified again as a whole.
+- An HU file written before the marks has no checkboxes. Don't add them as `[ ]` by hand, which would show working behavior as pending: call `elicitar-historias` in Verificación mode, which adds them and ticks what the system already does. The same mode re-checks a file whose marks are no longer trusted.
+
 ## Who owns what
 
 | Artifact | Owns | Written by |
@@ -29,7 +39,7 @@ The layers meet by **citation**: a spec or ticket names the HU file and the stor
 
 ## Read-only
 
-Engineering skills read HU files and leave their text as approved. A behavior change is a decision for the user and the Responsable, so when technical work surfaces one, record it as an **HU gap**:
+Engineering skills read HU files and leave their text as approved; only the implementation marks change outside `elicitar-historias`. A behavior change is a decision for the user and the Responsable, so when technical work surfaces one, record it as an **HU gap**:
 
 - a case no criterion covers,
 - a criterion that cannot be built or tested as written,

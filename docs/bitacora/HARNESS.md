@@ -27,5 +27,8 @@ convenciones:
 - **check** · (reemplazado 2026-12-04: pasó a `bitacora-check.sh`) `pre-commit` exige una línea en este archivo al cambiar el harness: pedirlo por escrito no bastaba.
 - **check** · `.claude/hooks/bitacora-check.sh` exige la línea de la bitácora; lo ejecutan el hook de commit de Claude y `pre-commit`: el `pre-commit` hay que activarlo en cada clon y `--no-verify` lo salta.
 - **docs** · `SESSION.md` lleva una línea por implementación con su estado: una por commit repetía el historial de git.
+- **docs** · Sin registro propio de cambios en las HU: el estado está en las casillas de cada criterio y el porqué en git.
+- **docs** · `docs/agents/user-stories.md` incluye las reglas de las casillas: se generó antes de que existieran.
 - **config** · (local) Plugin `mtt-05-productivity-skills` habilitado: `/retro` usa su skill `writing-for-agents`.
+- **config** · (local) Los plugins de gedsys instalados seguían en `2a68c38`, sin casillas ni modo Verificación: el repo de plugins ahora exige subir la versión con cada cambio.
 - **docs** · El plugin `harness` (`/setup-harness`) instala esta bitácora y sus hooks en otro proyecto: para no empezar de cero.
