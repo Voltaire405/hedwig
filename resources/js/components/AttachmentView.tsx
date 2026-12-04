@@ -205,10 +205,19 @@ function Card({ attachment, children }: { attachment: Attachment; children?: Rea
     );
 }
 
+// The server names a Nota de audio after when it was sent, in the time zone it is given here.
+function downloadHref(attachment: Attachment) {
+    if (attachment.kind !== 'voice_note') {
+        return attachment.download_url;
+    }
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return `${attachment.download_url}?tz=${encodeURIComponent(timeZone)}`;
+}
+
 function DownloadLink({ attachment, className = lightAction }: { attachment: Attachment; className?: string }) {
     return (
         <a
-            href={attachment.download_url}
+            href={downloadHref(attachment)}
             aria-label={`Descargar ${attachment.name}`}
             className={`${actionShape} ${className}`}
         >

@@ -2,6 +2,7 @@ use laravel::auth::{Access, policy};
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -56,12 +57,13 @@ impl Attachment {
     }
 
     // Needs `Attachment::message` loaded. A Nota de audio has no name of its own, so it takes the
-    // moment it was sent, in UTC, the only time zone Hedwig knows.
-    pub fn download_name(&self) -> String {
+    // moment it was sent, in the IANA time zone of whoever downloads it, or in UTC when that zone
+    // is missing or unknown.
+    pub fn download_name(&self, time_zone: Option<&str>) -> String {
         match (self.kind, self.message.as_ref()) {
             (Kind::VoiceNote, Some(message)) => format!(
                 "Nota de audio {}{}",
-                message.created_at.format("%Y-%m-%d %H.%M"),
+                local_minute(message.created_at, time_zone),
                 audio_extension(&self.content_type)
             ),
             _ => self.name.clone(),
@@ -71,6 +73,13 @@ impl Attachment {
     pub async fn temporary_url(&self, disposition: Disposition<'_>) -> laravel::Result<String> {
         bucket::temporary_url(&self.path, DIRECT_ADDRESS_LIFETIME, &self.content_type, disposition).await
     }
+}
+
+fn local_minute(moment: Timestamp, time_zone: Option<&str>) -> String {
+    let local = time_zone
+        .and_then(|name| moment.in_tz(name).ok())
+        .unwrap_or_else(|| moment.to_zoned_datetime(TimeZone::UTC));
+    local.format("%Y-%m-%d %H.%M")
 }
 
 // The browser records a Nota de audio as WebM with Opus or as MP4 with AAC, and labels it with codecs.

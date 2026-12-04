@@ -268,12 +268,12 @@ async fn hu_09_9_a_voice_note_notice_shows_the_list_excerpt(app: Application) ->
     Ok(())
 }
 
-#[laravel::test]
-async fn hu_12_7_a_voice_note_downloads_named_after_when_it_was_sent(app: Application) -> laravel::Result<()> {
+// Sent on 2026-12-03 at 09:08 UTC.
+async fn download_address_of_a_voice_note(app: &Application, query: &str) -> laravel::Result<String> {
     storage::fake("s3")?;
     let (ana, luis, conversation) = pair().await?;
     app.travel_to("2026-12-03T09:05:00Z".parse::<laravel::time::Timestamp>()?);
-    let note = recorded(&app, &luis, &conversation, 42_000).await;
+    let note = recorded(app, &luis, &conversation, 42_000).await;
     app.travel(3.minutes());
     app.post(messages_url(&conversation))
         .acting_as(&luis)
@@ -281,12 +281,47 @@ async fn hu_12_7_a_voice_note_downloads_named_after_when_it_was_sent(app: Applic
         .await
         .assert_redirect();
 
-    let response = app.get(format!("/attachments/{note}/download")).acting_as(&ana).await;
+    let response = app
+        .get(format!("/attachments/{note}/download{query}"))
+        .acting_as(&ana)
+        .await;
 
     response.assert_redirect();
-    let address = response.header("location").expect("the direct address").to_owned();
+    Ok(response.header("location").expect("the direct address").to_owned())
+}
+
+#[laravel::test]
+async fn hu_12_7_a_voice_note_downloads_named_after_when_it_was_sent(app: Application) -> laravel::Result<()> {
+    let address = download_address_of_a_voice_note(&app, "").await?;
+
     assert!(address.contains("response-content-disposition=attachment"), "{address}");
     // filename*=UTF-8''Nota%20de%20audio%202026-12-03%2009.08.webm, encoded once more as a query value.
+    assert!(
+        address.contains("UTF-8%27%27Nota%2520de%2520audio%25202026-12-03%252009.08.webm"),
+        "{address}"
+    );
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_12_7_a_voice_note_downloads_in_the_time_zone_of_whoever_downloads_it(
+    app: Application,
+) -> laravel::Result<()> {
+    let address = download_address_of_a_voice_note(&app, "?tz=Asia/Kolkata").await?;
+
+    assert!(
+        address.contains("UTF-8%27%27Nota%2520de%2520audio%25202026-12-03%252014.38.webm"),
+        "{address}"
+    );
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_12_7_a_voice_note_downloads_in_utc_when_the_time_zone_is_not_valid(
+    app: Application,
+) -> laravel::Result<()> {
+    let address = download_address_of_a_voice_note(&app, "?tz=Mars/Olympus_Mons").await?;
+
     assert!(
         address.contains("UTF-8%27%27Nota%2520de%2520audio%25202026-12-03%252009.08.webm"),
         "{address}"

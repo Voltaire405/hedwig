@@ -195,6 +195,19 @@ describe('AttachmentView de una Nota de audio', () => {
         expect(play).toHaveBeenCalled();
     });
 
+    it('HU-12 (7): offers the Nota de audio for download with the time zone of the browser', () => {
+        browserPlays('probably');
+        vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+            timeZone: 'America/Bogota',
+        } as Intl.ResolvedDateTimeFormatOptions);
+
+        render(<AttachmentView attachment={note()} />);
+
+        expect(screen.getByRole('link', { name: 'Descargar Nota de audio' }).getAttribute('href')).toBe(
+            '/attachments/6/download?tz=America%2FBogota',
+        );
+    });
+
     it('HU-12 (5): pauses while it plays', () => {
         browserPlays('probably');
         const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
@@ -217,15 +230,6 @@ describe('AttachmentView de una Nota de audio', () => {
 
         expect(document.querySelector('audio')!.currentTime).toBe(30);
         expect(screen.getByText('0:30 / 0:42')).toBeTruthy();
-    });
-
-    it('HU-12 (7): offers the Nota de audio for download', () => {
-        browserPlays('probably');
-        render(<AttachmentView attachment={note()} />);
-
-        expect(screen.getByRole('link', { name: 'Descargar Nota de audio' }).getAttribute('href')).toBe(
-            '/attachments/6/download',
-        );
     });
 
     it('HU-12 (6): shows the download card when the browser cannot play the recording format', () => {
