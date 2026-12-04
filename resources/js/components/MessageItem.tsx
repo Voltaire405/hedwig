@@ -94,11 +94,13 @@ export function OutgoingItem({
     sender,
     onRetry,
     onCancel,
+    onDiscard,
 }: {
     message: Outgoing;
     sender?: string;
     onRetry: () => void;
     onCancel: () => void;
+    onDiscard: () => void;
 }) {
     const uploading = message.uploads.some((upload) => upload.attachmentId === null);
 
@@ -113,6 +115,9 @@ export function OutgoingItem({
                             No enviado.{message.error && ` ${message.error}`}{' '}
                             <button type="button" onClick={onRetry} className="font-medium underline">
                                 Reintentar
+                            </button>{' '}
+                            <button type="button" onClick={onDiscard} className="font-medium underline">
+                                Descartar
                             </button>
                         </span>
                     ) : (
