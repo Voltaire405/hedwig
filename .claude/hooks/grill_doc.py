@@ -1,10 +1,16 @@
-"""PreToolUse hook: a grill-with-ui design doc goes under .scratch/<feature>/, not the default docs/."""
+"""PreToolUse hook: a grill-with-ui design doc goes beside its feature's spec and tickets.
+
+The skill's default puts it under docs/, away from the issue tracker that holds the rest of the
+feature.
+"""
 
 import json
 import os
 import sys
 
 from shell_command import split_assignments, walk
+
+DESIGN_ROOT = ".scratch"
 
 
 def doc_path(words):
@@ -23,7 +29,7 @@ def starts_grill_elsewhere(command, cwd):
         if not script or "grill-with-ui" not in script or "new" not in words:
             continue
         doc = os.path.normpath(doc_path(words) or "docs/")
-        if not doc.startswith(".scratch" + os.sep):
+        if not doc.startswith(DESIGN_ROOT + os.sep):
             return True
     return False
 
@@ -36,8 +42,8 @@ def main():
         return 0
     if blocked:
         print(
-            "Start grill-with-ui with --doc .scratch/<feature>/design.md: design docs live with "
-            "their feature's spec and tickets (docs/agents/issue-tracker.md), not in docs/.",
+            f"Start grill-with-ui with --doc {DESIGN_ROOT}/<feature>/design.md: a design doc lives "
+            "beside its feature's spec and tickets, not in the skill's default under docs/.",
             file=sys.stderr,
         )
         return 2
