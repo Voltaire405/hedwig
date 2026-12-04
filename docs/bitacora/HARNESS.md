@@ -24,5 +24,7 @@ convenciones:
 - **docs** · `writing-laravel-rust-apps` explica cómo encontrar el código del framework: está repartido en varios crates.
 - **hook** · (reemplazado 2026-12-04: pasó a `.claude/hooks/`) `~/.claude/hooks/fff_only.py` bloquea `grep`, `rg` y `find` en el repo: la regla escrita de usar `fff-mcp` no se cumplía.
 - **hook** · `.claude/hooks/fff_only.py` bloquea `grep`, `rg` y `find` en el repo: desde `~/.claude` no viajaba con el repo.
-- **check** · `pre-commit` exige una línea en este archivo al cambiar el harness: pedirlo por escrito no bastaba.
+- **check** · (reemplazado 2026-12-04: pasó a `bitacora-check.sh`) `pre-commit` exige una línea en este archivo al cambiar el harness: pedirlo por escrito no bastaba.
+- **check** · `.claude/hooks/bitacora-check.sh` exige la línea de la bitácora; lo ejecutan el hook de commit de Claude y `pre-commit`: el `pre-commit` hay que activarlo en cada clon y `--no-verify` lo salta.
 - **config** · (local) Plugin `mtt-05-productivity-skills` habilitado: `/retro` usa su skill `writing-for-agents`.
+- **docs** · El plugin `harness` (`/setup-harness`) instala esta bitácora y sus hooks en otro proyecto: para no empezar de cero.

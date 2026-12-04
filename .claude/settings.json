@@ -6,6 +6,10 @@
                 "hooks": [
                     {
                         "type": "command",
+                        "command": "python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/bitacora_gate.py\""
+                    },
+                    {
+                        "type": "command",
                         "command": "python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/fff_only.py\""
                     }
                 ]
