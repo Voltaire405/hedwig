@@ -66,7 +66,7 @@
 6. Dado que un Mensaje no se pudo enviar, cuando falla, entonces aparece marcado como No enviado, sin perder su texto, y el remitente puede reintentar el envío. El Mensaje No enviado sigue ahí, con su reintento, si el remitente va a otra Conversación y vuelve; se pierde si recarga la página o cierra Hedwig.
 7. El destinatario no recibe un Mensaje que no llegó a Hedwig mientras el reintento no tenga éxito. Si llegó aunque el remitente lo vea como No enviado, el reintento no lo duplica, porque desde el navegador no se puede saber si llegó.
 8. Mientras el Usuario escribe un Mensaje, ve cuántos caracteres lleva y el máximo de 4000, y no puede escribir más de 4000.
-9. El remitente puede descartar un Mensaje o una Respuesta No enviados (6): desaparecen de la Conversación o del Hilo y el destinatario no los recibe.
+9. El remitente puede descartar un Mensaje o una Respuesta No enviados (6): desaparecen de su Conversación o de su Hilo y ya no se reintentan. Si llegaron a Hedwig de todos modos (7), antes o después de descartarlos, el destinatario los recibe y el remitente los ve al recargar.
 
 ### HU-03: Indicador «está escribiendo»
 
@@ -161,6 +161,7 @@
 7. El navegador pide permiso para usar el micrófono solo cuando el Usuario empieza a grabar por primera vez; Hedwig nunca lo pide por su cuenta.
 8. Dado que el Usuario bloqueó el micrófono para Hedwig, cuando intenta grabar, entonces ve que el micrófono está bloqueado y que se habilita desde la configuración del navegador.
 9. Si el navegador o el equipo del Usuario no permiten grabar audio, no se muestra la opción de grabar. Hedwig funciona igual en lo demás.
+10. Dado que el micrófono no se puede usar por otra causa, por ejemplo porque otra aplicación lo está usando, cuando el Usuario intenta grabar, entonces ve que no se pudo usar el micrófono y puede volver a intentarlo.
 
 ## Salida
 
@@ -309,6 +310,9 @@
 - Una Nota de audio se descarga con un nombre que lleva su fecha y hora de envío, en la hora local de quien la descarga, la misma que ve junto al Mensaje (HU-12 (7)).
 - El texto exacto del aviso de Archivo vacío (HU-10 (11)).
 - Con un solo Archivo de más, el extracto usa el singular: «informe.pdf y 1 archivo más» (HU-05 (15)).
+- Si el Usuario cierra el diálogo de permiso del navegador sin elegir, no ve ningún aviso y puede volver a intentarlo; en los navegadores que no dejan consultar el permiso, ve el aviso de micrófono bloqueado (HU-11 (8)).
+- El texto exacto del aviso de micrófono que no se pudo usar (HU-11 (10)).
+- En una tanda de Archivos, los vacíos y los de más de 1 GB se apartan primero, cada uno con su aviso, y el tope de 10 se aplica al resto; si el resto no cabe, no se añade ninguno (HU-10 (7, 8, 11)).
 - La imagen ampliada y el PDF se cierran volviendo a la Conversación o al Hilo donde estaba el Usuario (HU-12 (2, 3)).
 
 ## Términos nuevos
