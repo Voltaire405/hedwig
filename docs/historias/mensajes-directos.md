@@ -184,6 +184,7 @@
 5. Solo los participantes de una Conversación pueden verla; ningún otro Usuario, tampoco un Administrador, puede ver sus Mensajes.
 6. Dado que la Conversación tiene Mensajes No leídos (HU-05 (3)), cuando el Usuario la abre, entonces una línea «Nuevo» aparece antes del primer Mensaje No leído, y los Mensajes No leídos se ven resaltados para distinguirlos de los ya leídos.
 7. La línea «Nuevo» y el resaltado se muestran en el tono rosado de Hedwig, y se mantienen mientras la Conversación sigue abierta; desaparecen cuando el Usuario sale de ella.
+8. Dado que la Conversación sigue abierta y le llegaron Mensajes que quedaron No leídos (HU-05 (4)), cuando el Usuario vuelve a verla, entonces esos Mensajes se ven resaltados como en (7), además de los que ya lo estaban. La línea «Nuevo» que ya hubiera no se mueve; si no había, aparece antes del primero de ellos.
 
 ### HU-05: Lista de Conversaciones
 
@@ -229,6 +230,7 @@
 6. Dado que el otro participante envía una Respuesta, cuando el Usuario tiene ese Hilo abierto, entonces la Respuesta aparece en él sin recargar, en menos de 5 segundos.
 7. Dado que el otro participante envía una Respuesta, cuando el Usuario tiene la Conversación abierta y ese Hilo cerrado, entonces el número de Respuestas, la hora de la última y «Sin leer» se actualizan bajo el Mensaje sin recargar.
 8. Solo los participantes de la Conversación pueden ver sus Hilos, igual que sus Mensajes (HU-04 (5)).
+9. Dado que el Hilo sigue abierto y le llegaron Respuestas que quedaron No leídas (HU-05 (11)), cuando el Usuario vuelve a verlo, entonces esas Respuestas se marcan como los Mensajes en HU-04 (8).
 
 ### HU-09: Avisos de Mensajes nuevos
 
