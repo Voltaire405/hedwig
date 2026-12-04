@@ -493,3 +493,36 @@ async fn hu_04_5_signing_out_clears_the_history(app: Application) -> laravel::Re
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_06_3_an_empty_login_names_each_missing_field(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", ""), ("password", "")])
+        .await
+        .assert_redirect_back_with_errors(&["email", "password"])
+        .assert_invalid_messages(&[
+            ("email", "Introduce tu email."),
+            ("password", "Introduce tu contraseña."),
+        ])
+        .assert_guest();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_7_an_email_without_a_valid_format_gets_the_generic_message(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    app.post("/login")
+        .from("/login")
+        .form([("email", "ana.hedwig.test"), ("password", PASSWORD)])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_invalid_messages(&[("email", "Las credenciales no son válidas")])
+        .assert_guest();
+
+    Ok(())
+}

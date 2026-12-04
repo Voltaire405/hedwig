@@ -1,12 +1,16 @@
 use laravel::auth::Auth;
 use laravel::db;
 use laravel::hash::Password;
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 
 use crate::http::handlers::{home, session};
 use crate::models::{Role, User};
+
+// Repeats the `confirmed` message below, which only takes a literal: the page needs it to tell that
+// notice apart from the other notices of the password.
+const CONFIRMATION_MISMATCH: &str = "La confirmación de la contraseña no coincide.";
 
 #[laravel::input]
 #[validate(anyone)]
@@ -35,10 +39,15 @@ pub struct Register {
         label = "contraseña"
     )]
     password: Password,
+    #[validate(required.message("Confirma la contraseña."), label = "confirmación de la contraseña")]
+    password_confirmation: String,
 }
 
 pub async fn create() -> Page {
-    inertia::render("Auth/Register", ())
+    inertia::render(
+        "Auth/Register",
+        props! { confirmation_mismatch => CONFIRMATION_MISMATCH },
+    )
 }
 
 pub async fn store(auth: Auth<User>, Valid(register): Valid<Register>) -> laravel::Result<Redirect> {

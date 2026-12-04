@@ -1,10 +1,14 @@
 use laravel::auth::Auth;
 use laravel::hash::{MAX_PASSWORD_BYTES, Password};
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::failed_attempts;
 use crate::models::User;
+
+// Repeats the `confirmed` message below, which only takes a literal: the page needs it to tell that
+// notice apart from the other notices of the password.
+const CONFIRMATION_MISMATCH: &str = "La confirmación no coincide con la nueva contraseña.";
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -24,10 +28,15 @@ pub struct UpdatePassword {
         label = "nueva contraseña"
     )]
     password: Password,
+    #[validate(required.message("Confirma la nueva contraseña."), label = "confirmación de la nueva contraseña")]
+    password_confirmation: String,
 }
 
 pub async fn edit() -> Page {
-    inertia::render("Password/Edit", ())
+    inertia::render(
+        "Password/Edit",
+        props! { confirmation_mismatch => CONFIRMATION_MISMATCH },
+    )
 }
 
 pub async fn update(

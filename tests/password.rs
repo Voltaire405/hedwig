@@ -46,6 +46,8 @@ async fn hu_05_2_a_user_sees_the_change_password_page(app: Application) -> larav
 
 const NEW_PASSWORD: &str = "Nueva#Clave2027";
 
+const MISMATCH: &str = "La confirmación no coincide con la nueva contraseña.";
+
 #[laravel::test]
 async fn hu_05_3_a_wrong_current_password_changes_nothing(app: Application) -> laravel::Result<()> {
     let user = user().await?;
@@ -83,10 +85,11 @@ async fn hu_05_2_the_current_and_new_passwords_are_required(app: Application) ->
             ("password_confirmation", ""),
         ])
         .await
-        .assert_redirect_back_with_errors(&["current_password", "password"])
+        .assert_redirect_back_with_errors(&["current_password", "password", "password_confirmation"])
         .assert_invalid_messages(&[
             ("current_password", "Introduce tu contraseña actual."),
             ("password", "Introduce la nueva contraseña."),
+            ("password_confirmation", "Confirma la nueva contraseña."),
         ]);
 
     Ok(())
@@ -133,7 +136,7 @@ async fn hu_05_4_the_confirmation_must_match_the_new_password(app: Application) 
         ])
         .await
         .assert_redirect_back_with_errors(&["password"])
-        .assert_invalid_messages(&[("password", "La confirmación no coincide con la nueva contraseña.")]);
+        .assert_invalid_messages(&[("password", MISMATCH)]);
 
     log_in(&app, NEW_PASSWORD).await.assert_guest();
     log_in(&app, PASSWORD).await.assert_authenticated_as(&user);
@@ -461,4 +464,40 @@ async fn hu_05_4_a_new_password_of_64_characters_over_72_bytes_gets_a_spanish_me
         "La contraseña es demasiado larga: admite como máximo 64 caracteres, menos si lleva letras acentuadas, eñes o emojis.",
     )
     .await
+}
+
+#[laravel::test]
+async fn hu_06_4_the_form_knows_which_notice_is_the_confirmation_mismatch(app: Application) -> laravel::Result<()> {
+    let user = user().await?;
+
+    app.get("/password/edit")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("confirmation_mismatch", MISMATCH);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_06_7_an_empty_confirmation_is_flagged_next_to_both_fields(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let session = log_in(&app, PASSWORD).await;
+
+    app.put("/password")
+        .with_cookies_from(&session)
+        .from("/password/edit")
+        .form([
+            ("current_password", PASSWORD),
+            ("password", NEW_PASSWORD),
+            ("password_confirmation", ""),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["password", "password_confirmation"])
+        .assert_invalid_messages(&[
+            ("password", MISMATCH),
+            ("password_confirmation", "Confirma la nueva contraseña."),
+        ]);
+
+    Ok(())
 }

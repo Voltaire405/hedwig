@@ -82,27 +82,32 @@ async fn hu_01_2_name_email_and_password_are_required(app: Application) {
             ("password_confirmation", ""),
         ])
         .await
-        .assert_redirect_back_with_errors(&["name", "email", "password"])
+        .assert_redirect_back_with_errors(&["name", "email", "password", "password_confirmation"])
         .assert_invalid_messages(&[
             ("name", "Introduce tu nombre."),
             ("email", "Introduce tu email."),
             ("password", "Introduce una contraseña."),
+            ("password_confirmation", "Confirma la contraseña."),
         ])
         .assert_guest();
 }
 
 #[laravel::test]
-async fn hu_01_2_the_password_confirmation_is_required(app: Application) {
+async fn hu_06_7_an_empty_confirmation_is_flagged_next_to_both_fields(app: Application) {
     app.post("/register")
         .from("/register")
         .form([
             ("name", "Ana Pérez"),
             ("email", "ana@hedwig.test"),
             ("password", PASSWORD),
+            ("password_confirmation", ""),
         ])
         .await
-        .assert_redirect_back_with_errors(&["password"])
-        .assert_invalid_messages(&[("password", "La confirmación de la contraseña no coincide.")])
+        .assert_redirect_back_with_errors(&["password", "password_confirmation"])
+        .assert_invalid_messages(&[
+            ("password", MISMATCH),
+            ("password_confirmation", "Confirma la contraseña."),
+        ])
         .assert_guest();
 }
 
@@ -122,6 +127,8 @@ async fn hu_01_3_the_email_must_have_a_valid_format(app: Application) {
         .assert_valid(&["name", "password"])
         .assert_guest();
 }
+
+const MISMATCH: &str = "La confirmación de la contraseña no coincide.";
 
 const TOO_LONG: &str = "La contraseña es demasiado larga: admite como máximo 64 caracteres, menos si lleva letras acentuadas, eñes o emojis.";
 
@@ -181,7 +188,7 @@ async fn hu_01_4_the_confirmation_must_match(app: Application) {
         ])
         .await
         .assert_redirect_back_with_errors(&["password"])
-        .assert_invalid_messages(&[("password", "La confirmación de la contraseña no coincide.")])
+        .assert_invalid_messages(&[("password", MISMATCH)])
         .assert_guest();
 }
 
@@ -272,4 +279,28 @@ async fn hu_01_7_without_users_every_page_leads_to_the_registration(app: Applica
 async fn hu_01_7_without_users_the_health_check_and_static_files_are_served(app: Application) {
     app.get("/up").await.assert_ok();
     app.get("/favicon.ico").await.assert_ok();
+}
+
+#[laravel::test]
+async fn hu_06_5_a_password_with_surrounding_spaces_still_matches_its_confirmation(app: Application) {
+    let spaced = format!(" {PASSWORD} ");
+
+    app.post("/register")
+        .form([
+            ("name", "Ana Pérez"),
+            ("email", "ana@hedwig.test"),
+            ("password", spaced.as_str()),
+            ("password_confirmation", spaced.as_str()),
+        ])
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated();
+}
+
+#[laravel::test]
+async fn hu_06_4_the_form_knows_which_notice_is_the_confirmation_mismatch(app: Application) {
+    app.get("/register")
+        .await
+        .assert_inertia()
+        .equals("confirmation_mismatch", MISMATCH);
 }

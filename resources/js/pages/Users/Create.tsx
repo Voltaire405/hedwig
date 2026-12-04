@@ -1,8 +1,9 @@
-import { Form, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import Button from '@/components/Button';
 import Field from '@/components/Field';
+import ValidatedForm from '@/components/ValidatedForm';
 import AppLayout from '@/layouts/AppLayout';
 import type { Account, Role } from '@/types';
 
@@ -25,7 +26,7 @@ export default function Create() {
     return (
         <AppLayout title="Crear cuenta">
             <div className="flex max-w-md flex-col gap-6">
-                <Form action="/users" method="post" resetOnSuccess className="flex flex-col gap-4">
+                <ValidatedForm action="/users" method="post" resetOnSuccess className="flex flex-col gap-4">
                     {({ errors, processing }) => (
                         <>
                             <Field name="name" label="Nombre" type="text" required autoFocus error={errors.name} />
@@ -48,7 +49,7 @@ export default function Create() {
                             </Button>
                         </>
                     )}
-                </Form>
+                </ValidatedForm>
             </div>
 
             {account && <AccountSummary account={account} onConfirm={discardAccount} />}

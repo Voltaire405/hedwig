@@ -1,7 +1,8 @@
-import { Form, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 
 import Button from '@/components/Button';
 import Field from '@/components/Field';
+import ValidatedForm from '@/components/ValidatedForm';
 import AppLayout from '@/layouts/AppLayout';
 
 const fields = [
@@ -10,7 +11,7 @@ const fields = [
     { name: 'password_confirmation', label: 'Confirmar nueva contraseña', autoComplete: 'new-password' },
 ] as const;
 
-export default function Edit() {
+export default function Edit({ confirmation_mismatch }: { confirmation_mismatch: string }) {
     const { status } = usePage().flash;
 
     return (
@@ -22,7 +23,14 @@ export default function Edit() {
                     </p>
                 )}
 
-                <Form action="/password" method="put" resetOnSuccess resetOnError className="flex flex-col gap-4">
+                <ValidatedForm
+                    action="/password"
+                    method="put"
+                    resetOnSuccess
+                    resetOnError
+                    confirmationMismatchNotice={confirmation_mismatch}
+                    className="flex flex-col gap-4"
+                >
                     {({ errors, processing }) => (
                         <>
                             {fields.map(({ name, label, autoComplete }) => (
@@ -42,7 +50,7 @@ export default function Edit() {
                             </Button>
                         </>
                     )}
-                </Form>
+                </ValidatedForm>
             </div>
         </AppLayout>
     );

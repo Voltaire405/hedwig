@@ -1,13 +1,12 @@
-import { Form } from '@inertiajs/react';
-
 import Button from '@/components/Button';
 import Field from '@/components/Field';
+import ValidatedForm from '@/components/ValidatedForm';
 import GuestLayout from '@/layouts/GuestLayout';
 
 export default function Login() {
     return (
         <GuestLayout title="Iniciar sesión">
-            <Form action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-4">
+            <ValidatedForm action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-4">
                 {({ errors, processing }) => (
                     <>
                         <Field
@@ -39,7 +38,7 @@ export default function Login() {
                         </Button>
                     </>
                 )}
-            </Form>
+            </ValidatedForm>
         </GuestLayout>
     );
 }

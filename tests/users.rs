@@ -311,3 +311,19 @@ async fn hu_02_5_the_login_link_uses_the_application_url_whatever_the_request_ho
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_06_3_a_form_without_a_chosen_role_asks_for_it(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    // A browser sends no key at all for a radio group with nothing selected.
+    app.post("/users")
+        .acting_as(&admin)
+        .from("/users/create")
+        .form([("name", "Luis Pérez"), ("email", "luis@hedwig.test")])
+        .await
+        .assert_redirect_back_with_errors(&["role"])
+        .assert_invalid_messages(&[("role", "Elige el rol.")]);
+
+    Ok(())
+}
