@@ -52,6 +52,8 @@ export function VoiceNotePlayer({ src, durationMs, onError }: Props) {
                 max={durationMs}
                 step={100}
                 value={shownMs}
+                // Inside a form, Enter here would press its send button and send the Nota de audio unheard.
+                onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
                 onChange={(event) => {
                     const position = Number(event.currentTarget.value);
                     if (audio.current) {

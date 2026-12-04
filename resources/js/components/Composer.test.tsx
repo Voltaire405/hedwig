@@ -142,6 +142,16 @@ describe('Composer send button', () => {
         expect(sendButton().disabled).toBe(true);
     });
 
+    it('HU-02 (10): holding Enter down does not send again', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        type(field, 'mira');
+
+        fireEvent.keyDown(field, { key: 'Enter', repeat: true });
+
+        expect(onSend).not.toHaveBeenCalled();
+    });
+
     it('HU-02 (10): a rejected Mensaje put back in the field can be sent again', () => {
         const composer = createRef<ComposerHandle>();
         render(
@@ -493,6 +503,19 @@ describe('Composer recording a Nota de audio', () => {
 
         expect(sendButton().disabled).toBe(false);
         expect(screen.getAllByRole('button', { name: /^Enviar/ })).toHaveLength(1);
+    });
+
+    it('HU-11 (3, 11): Enter on the position bar of a waiting Nota de audio does not send it', async () => {
+        renderComposer();
+        await pressRecord();
+        await wait(5_000);
+        fireEvent.click(screen.getByRole('button', { name: 'Detener la grabación' }));
+        await wait(0);
+
+        // jsdom has no implicit submission: what stops the browser's is the prevented default.
+        const allowed = fireEvent.keyDown(screen.getByLabelText('Posición en la nota de audio'), { key: 'Enter' });
+
+        expect(allowed).toBe(false);
     });
 
     it('HU-02 (10): the send button stays in sight when the browser cannot record', () => {

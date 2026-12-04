@@ -48,7 +48,9 @@ function fitToLimit(field: HTMLTextAreaElement) {
 function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
         event.preventDefault();
-        event.currentTarget.form?.requestSubmit();
+        if (!event.repeat) {
+            event.currentTarget.form?.requestSubmit();
+        }
     }
 }
 
