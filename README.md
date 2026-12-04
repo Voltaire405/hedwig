@@ -90,7 +90,7 @@ Recomendaciones de recursos:
 - **Parada**: Docker mata el contenedor a los 10 s, y la imagen fija `SERVER_SHUTDOWN_TIMEOUT=8` para terminar antes las peticiones en curso. Si lo subes, sube también `stop_grace_period`.
 - **Escala**: escala la web y los workers horizontalmente. Las sesiones, la caché y las colas viven en la base de datos o en Redis, nunca en el contenedor; los Archivos van a R2.
 
-Las cifras medidas, el tamaño de servidor que se deduce de ellas y cómo repetir las pruebas están en [`docs/capacidad/mediciones.md`](docs/capacidad/mediciones.md).
+Las cifras medidas, el tamaño de servidor que se deduce de ellas y cómo repetir las pruebas están en [`docs/infraestructura/mediciones.md`](docs/infraestructura/mediciones.md).
 
 ### Despliegue en Coolify
 

@@ -62,13 +62,13 @@ El perfil de uso y el factor de la vCPU son supuestos. Para sustituirlos por dat
 3. Envío de Mensajes durante 20 s, con el id de la Conversación y el número de emisores:
 
    ```bash
-   APP_URL=https://hedwig.ejemplo.com node docs/capacidad/carga.mjs send 1 10
+   APP_URL=https://hedwig.ejemplo.com node docs/infraestructura/carga.mjs send 1 10
    ```
 
 4. WebSockets abiertos durante 20 s, mientras miras `docker stats` del contenedor de Reverb:
 
    ```bash
-   REVERB_URL=wss://ws.hedwig.ejemplo.com REVERB_APP_KEY=… node docs/capacidad/carga.mjs sockets 5000
+   REVERB_URL=wss://ws.hedwig.ejemplo.com REVERB_APP_KEY=… node docs/infraestructura/carga.mjs sockets 5000
    ```
 
 5. Páginas, con `ab` y la cabecera `Host` que corresponde a `APP_URL`:
