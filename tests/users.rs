@@ -327,3 +327,22 @@ async fn hu_06_3_a_form_without_a_chosen_role_asks_for_it(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_06_5_an_email_with_accented_letters_is_not_valid(app: Application) -> laravel::Result<()> {
+    let admin = admin().await?;
+
+    app.post("/users")
+        .acting_as(&admin)
+        .from("/users/create")
+        .form([
+            ("name", "José Pérez"),
+            ("email", "josé@hedwig.test"),
+            ("role", "employee"),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["email"])
+        .assert_invalid_messages(&[("email", "Introduce un email válido.")]);
+
+    Ok(())
+}

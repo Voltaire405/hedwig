@@ -304,3 +304,21 @@ async fn hu_06_4_the_form_knows_which_notice_is_the_confirmation_mismatch(app: A
         .assert_inertia()
         .equals("confirmation_mismatch", MISMATCH);
 }
+
+#[laravel::test]
+async fn hu_06_5_an_email_with_accented_letters_is_not_valid(app: Application) {
+    for email in ["josé@hedwig.test", "ana@españa.test"] {
+        app.post("/register")
+            .from("/register")
+            .form([
+                ("name", "Ana Pérez"),
+                ("email", email),
+                ("password", PASSWORD),
+                ("password_confirmation", PASSWORD),
+            ])
+            .await
+            .assert_redirect_back_with_errors(&["email"])
+            .assert_invalid_messages(&[("email", "Introduce un email válido.")])
+            .assert_guest();
+    }
+}

@@ -161,6 +161,49 @@ describe('Composer send button', () => {
     });
 });
 
+describe('Composer notices', () => {
+    function renderRejected() {
+        const composer = createRef<ComposerHandle>();
+        render(
+            <Composer
+                ref={composer}
+                id="body"
+                label="Mensaje"
+                placeholder="Escribe"
+                onSend={vi.fn()}
+                onSendVoiceNote={vi.fn()}
+            />,
+        );
+        act(() => composer.current?.restore('hola', 'El Mensaje no puede superar los 4000 caracteres.'));
+
+        return screen.getByLabelText<HTMLTextAreaElement>('Mensaje');
+    }
+
+    it('autenticacion HU-06 (2): a rejected Mensaje takes the focus back to the field, next to its notice', () => {
+        const field = renderRejected();
+
+        expect(screen.getByText('El Mensaje no puede superar los 4000 caracteres.')).toBeTruthy();
+        expect(document.activeElement).toBe(field);
+    });
+
+    it('autenticacion HU-06 (4): editing the text removes the notice of the rejection', () => {
+        const field = renderRejected();
+
+        type(field, 'hol');
+
+        expect(screen.queryByText('El Mensaje no puede superar los 4000 caracteres.')).toBeNull();
+    });
+
+    it('autenticacion HU-06 (4): editing the text keeps the notice about refused Archivos', () => {
+        const field = renderComposer();
+        choose(...Array.from({ length: 11 }, (_, number) => pdf(`${number + 1}.pdf`)));
+
+        type(field, 'mira');
+
+        expect(screen.getByText('Un Mensaje lleva como máximo 10 Archivos.')).toBeTruthy();
+    });
+});
+
 function pdf(name: string, contents = '%PDF-1.7') {
     return new File([contents], name, { type: 'application/pdf' });
 }

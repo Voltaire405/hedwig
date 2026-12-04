@@ -25,6 +25,8 @@ pub struct Register {
     #[validate(
         required.message("Introduce tu email."),
         email.message("Introduce un email válido."),
+        // `email` also admits accented letters, which the browser's own check used to turn away.
+        ascii.message("Introduce un email válido."),
         max_length(255).message("El email no puede superar los 255 caracteres."),
         label = "email"
     )]

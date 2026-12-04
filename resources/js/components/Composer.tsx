@@ -70,6 +70,7 @@ export default function Composer({
     const field = useRef<HTMLTextAreaElement>(null);
     const [length, setLength] = useState(0);
     const [rejection, setRejection] = useState<string>();
+    const [refusedFiles, setRefusedFiles] = useState<string>();
     const [files, setFiles] = useState<File[]>([]);
     const [hasText, setHasText] = useState(false);
     const recorder = useVoiceRecorder();
@@ -83,7 +84,7 @@ export default function Composer({
     const addFiles = (incoming: File[]) => {
         const admitted = admitFiles(files, incoming);
         setFiles(admitted.files);
-        setRejection(admitted.notices.length > 0 ? admitted.notices.join(' ') : undefined);
+        setRefusedFiles(admitted.notices.length > 0 ? admitted.notices.join(' ') : undefined);
         field.current?.focus();
     };
 
@@ -96,6 +97,7 @@ export default function Composer({
                     const draft = field.current.value;
                     field.current.value = draft.trim() === '' ? body : `${body}\n${draft}`;
                     measureText(field.current);
+                    field.current.focus();
                 }
                 setRejection(error);
             },
@@ -116,6 +118,7 @@ export default function Composer({
             return;
         }
         setRejection(undefined);
+        setRefusedFiles(undefined);
         onSend(body, files);
         if (field.current) {
             field.current.value = '';
@@ -153,6 +156,7 @@ export default function Composer({
                 }}
                 onChange={(event) => {
                     measureText(event.currentTarget);
+                    setRejection(undefined);
                     onDraftChange?.(event.currentTarget.value);
                 }}
                 placeholder={placeholder}
@@ -212,6 +216,7 @@ export default function Composer({
                 </p>
             )}
             {rejection && <p className="text-sm text-red-600">{rejection}</p>}
+            {refusedFiles && <p className="text-sm text-red-600">{refusedFiles}</p>}
         </form>
     );
 }

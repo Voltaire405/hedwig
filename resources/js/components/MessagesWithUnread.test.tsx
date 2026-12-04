@@ -4,12 +4,31 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Message } from './MessageItem';
 import { MessagesWithUnread } from './MessagesWithUnread';
 
-const replaceProp = vi.hoisted(() => vi.fn());
+const inertia = vi.hoisted(() => ({
+    replaceProp: vi.fn(),
+    url: '/conversations/2',
+    navigate: (_url: string) => {},
+}));
+const { replaceProp } = inertia;
 
-vi.mock('@inertiajs/react', () => ({ router: { replaceProp } }));
+vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({ url: inertia.url }),
+    router: {
+        replaceProp: inertia.replaceProp,
+        on: (_event: string, handler: (event: { detail: { page: { url: string } } }) => void) => {
+            inertia.navigate = (url) => {
+                inertia.url = url;
+                handler({ detail: { page: { url } } });
+            };
+            return () => {};
+        },
+    },
+}));
 
 afterEach(() => {
     cleanup();
+    inertia.navigate('/');
+    inertia.url = '/conversations/2';
     replaceProp.mockClear();
 });
 
@@ -140,5 +159,40 @@ describe('MessagesWithUnread once the Usuario leaves', () => {
         render(hilo([reply(10)], null));
 
         expect(replaceProp).not.toHaveBeenCalled();
+    });
+});
+
+describe('MessagesWithUnread when the browser goes back', () => {
+    const conversation = (firstUnreadId: number | null) => (
+        <ol>
+            <MessagesWithUnread
+                messages={[reply(10)]}
+                firstUnreadId={firstUnreadId}
+                firstUnreadProp="first_unread_message_id"
+                viewerId={viewerId}
+            />
+        </ol>
+    );
+
+    it('HU-04 (7): keeps the mark when going back stays in the Conversación', () => {
+        render(conversation(10)).unmount();
+        inertia.navigate('/conversations/2?thread=10');
+        inertia.navigate('/conversations/2');
+
+        render(conversation(null));
+
+        expect(screen.getByText('Nuevo')).toBeTruthy();
+        expect(highlighted(10)).toBe(true);
+    });
+
+    it('HU-04 (7): forgets the mark once the Usuario leaves the Conversación', () => {
+        render(conversation(10)).unmount();
+        inertia.navigate('/');
+        inertia.navigate('/conversations/2');
+
+        render(conversation(null));
+
+        expect(screen.queryByText('Nuevo')).toBeNull();
+        expect(highlighted(10)).toBe(false);
     });
 });
