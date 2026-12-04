@@ -64,6 +64,15 @@ function changeUpload(key: string, clientId: string, index: number, update: Part
     }));
 }
 
+// Only a change of a whole percent reaches the store, so the history doesn't repaint on every event.
+function reportProgress(key: string, clientId: string, index: number, progress: number) {
+    const current = find(key, clientId)?.uploads[index];
+    if (current && Math.floor(current.progress * 100) === Math.floor(progress * 100)) {
+        return;
+    }
+    changeUpload(key, clientId, index, { progress });
+}
+
 function pendingUpload(file: File, kind: Upload['kind'] = 'file', durationMs: number | null = null): Upload {
     return { file, kind, durationMs, progress: 0, attachmentId: null };
 }
@@ -128,7 +137,7 @@ async function uploadMissing(key: string, clientId: string, attachmentsUrl: stri
         missing.map(async ({ pending, index }) => {
             changeUpload(key, clientId, index, { progress: 0 });
             const attachmentId = await upload(attachmentsUrl, pending, controller.signal, (progress) =>
-                changeUpload(key, clientId, index, { progress }),
+                reportProgress(key, clientId, index, progress),
             );
             changeUpload(key, clientId, index, { progress: 1, attachmentId });
         }),
