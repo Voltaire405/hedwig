@@ -27,4 +27,6 @@ convenciones:
 - **hook** · (local) `~/.claude/hooks/fff_only.py` rechaza `grep`, `rg` y `find` dentro del repo: la regla escrita de usar `fff-mcp` no se cumplía.
 - **limite** · El hook deja pasar tuberías y rutas externas, y se esquiva con `xargs`: previene despistes, no es una barrera.
 - **skill** · `writing-laravel-rust-apps` indica cómo hallar el código fuente del framework: está repartido en crates y buscarlo a ciegas dejó dudas sin resolver.
+- **hook** · `pre-commit` exige la nota en este archivo cuando cambian los del harness (salida: `HARNESS_NOTE=skip`): pedirlo solo por escrito no garantiza que se haga.
+- **limite** · Ese control mira rutas: no ve lo local fuera de git ni convenciones nuevas en `tests/`; esas notas dependen de quien hace el cambio.
 - **config** · (local, sin verificar) Habilitado el plugin `mtt-05-productivity-skills`: `/retro` depende de su skill `writing-for-agents`.
