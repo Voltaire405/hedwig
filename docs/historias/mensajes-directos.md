@@ -66,6 +66,7 @@
 6. Dado que un Mensaje no se pudo enviar, cuando falla, entonces aparece marcado como No enviado, sin perder su texto, y el remitente puede reintentar el envío. El Mensaje No enviado sigue ahí, con su reintento, si el remitente va a otra Conversación y vuelve; se pierde si recarga la página o cierra Hedwig.
 7. El destinatario no recibe un Mensaje que no llegó a Hedwig mientras el reintento no tenga éxito. Si llegó aunque el remitente lo vea como No enviado, el reintento no lo duplica, porque desde el navegador no se puede saber si llegó.
 8. Mientras el Usuario escribe un Mensaje, ve cuántos caracteres lleva y el máximo de 4000, y no puede escribir más de 4000.
+9. El remitente puede descartar un Mensaje o una Respuesta No enviados (6): desaparecen de la Conversación o del Hilo y el destinatario no los recibe.
 
 ### HU-03: Indicador «está escribiendo»
 
@@ -139,6 +140,7 @@
 8. Cada Archivo pesa como máximo 1 GB. Uno más grande no se añade y se le indica al Usuario que supera ese máximo.
 9. Se puede enviar un Archivo de cualquier tipo, porque solo los empleados con cuenta acceden a Hedwig.
 10. Un Archivo enviado conserva su nombre original y no se puede eliminar ni reemplazar, igual que el Mensaje que lo lleva (HU-02 (5)).
+11. Un Archivo vacío, de 0 bytes, no se añade, y se le indica al Usuario que está vacío.
 
 ### HU-11: Grabación de Notas de audio
 
@@ -304,7 +306,9 @@
 - El texto o los Archivos que había en el campo de escritura se quedan ahí, sin enviarse, al enviar una Nota de audio (HU-11 (5)).
 - Salir de la Conversación o del Hilo mientras se graba, o con una Nota de audio sin enviar, la descarta (HU-11).
 - El «primer» Archivo del extracto es el primero en el orden en que se añadieron, y la duración se escribe en minutos y segundos (HU-05 (15)).
-- Una Nota de audio se descarga con un nombre que lleva su fecha y hora de envío (HU-12 (7)).
+- Una Nota de audio se descarga con un nombre que lleva su fecha y hora de envío, en la hora local de quien la descarga, la misma que ve junto al Mensaje (HU-12 (7)).
+- El texto exacto del aviso de Archivo vacío (HU-10 (11)).
+- Con un solo Archivo de más, el extracto usa el singular: «informe.pdf y 1 archivo más» (HU-05 (15)).
 - La imagen ampliada y el PDF se cierran volviendo a la Conversación o al Hilo donde estaba el Usuario (HU-12 (2, 3)).
 
 ## Términos nuevos
