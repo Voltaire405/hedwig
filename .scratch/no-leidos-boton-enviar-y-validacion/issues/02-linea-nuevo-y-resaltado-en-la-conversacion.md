@@ -20,6 +20,7 @@
 Verificado:
 
 - Prop y casos HTTP: tests `hu_04_6_*` de `tests/unread_replies.rs`.
-- Llegadas en tiempo real sin resaltar y divisor al cargar historial: tests de `MessagesWithUnread` y prueba en el navegador.
+- Llegadas en tiempo real sin resaltar: tests de `MessagesWithUnread` (en el navegador la prueba en vivo no tenía nada No leído).
+- Divisor al cargar historial: tests de `MessagesWithUnread` y prueba en el navegador.
 - Comprobaciones: `cargo test`, `cargo clippy --all-targets`, `npm test` y `npm run types:check` pasan.
-- HU-04 (6, 7): lo anterior y, en el navegador, ir a Inicio y volver con «Atrás» no revive la línea ni el resaltado.
+- HU-04 (6, 7): lo anterior y, en el navegador, «Atrás» desde un Hilo mantiene la línea y el resaltado, y volver con «Atrás» después de ir a Inicio no los revive.
