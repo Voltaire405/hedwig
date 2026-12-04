@@ -74,13 +74,19 @@ Todas van dentro del grupo `Authenticate`.
   - `body` pasa a ser `Option<String>`, con los mismos límites de 1 a 4000 caracteres y un texto de solo espacios tratado como vacío.
   - Se añade `attachment_ids: Vec<i64>`, con `max_items(10)` (HU-10 (7)).
   - Una regla en la validación exige texto o al menos un Archivo, y que una Nota de audio vaya sola, sin texto ni otros Archivos (HU-02 (2), HU-11 (5)).
-- **`messages::deliver`**, dentro de una transacción:
-  1. Bloquea con `FOR UPDATE` los Archivos pedidos. Tienen que ser del propio Usuario, de esta Conversación y estar pendientes; si no, error de validación.
-  2. Mueve cada objeto con `storage::move` de su clave pendiente a su clave final, y comprueba con `storage::metadata` en la clave final que existe y que su tamaño coincide con el registrado (HU-10 (5)). Si falta alguno o no coincide, error de validación y no se crea nada. `path` pasa a ser la clave final. En R2, `move` es un CopyObject del servidor seguido de un borrado, válido hasta 5 GB.
-  3. Crea el Mensaje.
-  4. Asigna `message_id` y `position` según el orden de `attachment_ids`.
+- **`messages::deliver`**, una función de dominio fuera del handler:
+  1. **Sin transacción:** si ya hay un Mensaje del remitente con ese `client_id` (HU-02 (7)), responde con él. Si no, comprueba que cada Archivo pedido es del propio Usuario, de esta Conversación y está pendiente.
+  2. **Sin transacción:** copia cada objeto, en paralelo, de su clave pendiente a su clave final con `storage::copy`, y comprueba con `storage::metadata` en la clave final que existe y que su tamaño coincide con el registrado (HU-10 (5)).
+  3. **En una transacción corta:**
+     - bloquea con `FOR UPDATE` los Archivos y repite las comprobaciones del paso 1;
+     - crea el Mensaje;
+     - asigna `message_id`, `position` según el orden de `attachment_ids`, y `path` con la clave final.
+  4. **Si algo falla o pierde la carrera** con otro reintento, borra las copias de este intento y deja los pendientes intactos. Tras el commit, transmite el evento y después borra los objetos pendientes.
 
-  Un reintento con el mismo `client_id` (HU-02 (7)) encuentra los Archivos ya asignados a ese mismo Mensaje y lo trata como éxito, igual que hoy con la violación de unicidad. El evento se transmite después de la transacción, como ahora.
+  **Errores por Archivo:** cada Archivo rechazado da su error en `attachment_ids.<índice>`, para que el cliente vuelva a subir solo esos (HU-10 (6)).
+
+  **Por qué copiar y no mover dentro de la transacción:** la transacción no retiene una conexión mientras R2 copia hasta 10 GB, y un rollback no deja objetos en claves que ninguna fila registra.
+
 - **`attachments::show`** autoriza que quien pide sea participante de la Conversación del Archivo, que no debe estar pendiente salvo para quien lo subió. Después redirige a `storage::temporary_url(path, 60 minutos)` con `Content-Disposition: inline` y el `content_type` guardado (HU-12 (8)). Así funcionan la imagen reducida y la ampliada, el PDF en el iframe, el vídeo y el audio.
 - **`attachment_downloads::show`** aplica la misma autorización y redirige a una URL temporal de 60 minutos con `Content-Disposition: attachment`.
   - Nombre del Archivo descargado: el original (HU-10 (10)).

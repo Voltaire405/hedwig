@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] La firma usa la clave `uploads/<conversation_id>/<uuid>`; el envío mueve cada objeto a `attachments/<conversation_id>/<uuid>` y comprueba existencia y tamaño en la clave final
+- [ ] La firma usa la clave `uploads/<conversation_id>/<uuid>`; el envío copia cada objeto a `attachments/<conversation_id>/<uuid>` y comprueba existencia y tamaño en la clave final; el pendiente se borra tras el commit
 - [ ] Feature tests con `storage::fake("s3")`: tras enviar, el objeto está en la clave final y falta en la pendiente, y la fila guarda la clave final; un reintento con el mismo `client_id` no vuelve a mover nada
 - [ ] Verificación manual en el navegador contra el bucket R2 de desarrollo: el envío funciona y la descarga sirve el contenido subido
 - [ ] Comprobaciones locales en verde y la app arranca
