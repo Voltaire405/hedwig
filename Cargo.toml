@@ -27,3 +27,9 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Panics stay `unwind`: the framework catches a handler's panic and answers 500 instead of dying.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

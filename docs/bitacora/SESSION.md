@@ -12,6 +12,7 @@ convenciones:
 
 ## 2026-12-04 · Despliegue con Docker y releases
 
+- **build** · Imagen Docker de producción en tres etapas sobre `debian:trixie-slim` con `curl`, usuario sin privilegios y perfil release con LTO (despliegue en contenedores) · hecho
 - **http** · La app confía en las cabeceras `X-Forwarded-*` que llegan desde redes privadas de Docker (detrás de Traefik generaba URLs `http://`) · hecho
 - **realtime** · La página dice al navegador dónde está Reverb al cargar, en vez de fijarlo al compilar los assets (una imagen sirve a cualquier entorno) · hecho
 
