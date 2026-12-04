@@ -18,7 +18,12 @@ pub struct StoreAttachment {
     name: String,
     #[validate(required, max_length(255), label = "tipo")]
     content_type: String,
-    #[validate(required, min_value(1).message("El Archivo está vacío."), label = "tamaño")]
+    #[validate(
+        required,
+        min_value(1).message("El Archivo está vacío."),
+        max_value(1_073_741_824).message("Un Archivo pesa como máximo 1 GB."),
+        label = "tamaño",
+    )]
     size: i64,
     #[validate(
         required_if(kind, "voice_note").message("Falta la duración de la Nota de audio."),

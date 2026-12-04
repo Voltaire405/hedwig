@@ -21,6 +21,7 @@ pub struct StoreMessage {
     )]
     body: Option<String>,
     #[serde(default)]
+    #[validate(max_items(10).message("Un Mensaje lleva como máximo 10 Archivos."))]
     attachment_ids: Vec<i64>,
     #[validate(required.message("Falta el identificador del Mensaje."))]
     client_id: Uuid,
