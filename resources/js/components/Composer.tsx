@@ -125,7 +125,7 @@ export default function Composer({
     };
 
     return (
-        <form onSubmit={submit} className="flex flex-col gap-1">
+        <form onSubmit={submit} noValidate className="flex flex-col gap-1">
             {above}
             <label htmlFor={id} className="sr-only">
                 {label}

@@ -110,7 +110,7 @@ describe('Composer with Archivos', () => {
 });
 
 describe('Composer send button', () => {
-    it('HU-02 (10), HU-06 (6): with nothing to send the button is inactive and Enter does nothing', () => {
+    it('HU-02 (10), autenticacion HU-06 (6): with nothing to send the button is inactive and Enter does nothing', () => {
         const onSend = vi.fn();
         const field = renderComposer(onSend);
         expect(sendButton().disabled).toBe(true);
@@ -140,16 +140,6 @@ describe('Composer send button', () => {
         expect(onSend).toHaveBeenCalledWith('mira', [informe]);
         expect(field.value).toBe('');
         expect(sendButton().disabled).toBe(true);
-    });
-
-    it('HU-02 (10): holding Enter down does not send again', () => {
-        const onSend = vi.fn();
-        const field = renderComposer(onSend);
-        type(field, 'mira');
-
-        fireEvent.keyDown(field, { key: 'Enter', repeat: true });
-
-        expect(onSend).not.toHaveBeenCalled();
     });
 
     it('HU-02 (10): a rejected Mensaje put back in the field can be sent again', () => {
@@ -516,6 +506,23 @@ describe('Composer recording a Nota de audio', () => {
         const allowed = fireEvent.keyDown(screen.getByLabelText('Posición en la nota de audio'), { key: 'Enter' });
 
         expect(allowed).toBe(false);
+    });
+
+    it('HU-11 (11): holding Enter down sends the Nota de audio and leaves the draft for later', async () => {
+        const onSend = vi.fn();
+        const onSendVoiceNote = vi.fn();
+        const field = renderComposer(onSend, onSendVoiceNote);
+        type(field, 'mira');
+        await pressRecord();
+        await wait(5_000);
+        fireEvent.click(screen.getByRole('button', { name: 'Detener la grabación' }));
+        await wait(0);
+
+        pressEnter(field);
+        fireEvent.keyDown(field, { key: 'Enter', repeat: true });
+
+        expect(onSendVoiceNote).toHaveBeenCalledTimes(1);
+        expect(onSend).not.toHaveBeenCalled();
     });
 
     it('HU-02 (10): the send button stays in sight when the browser cannot record', () => {
