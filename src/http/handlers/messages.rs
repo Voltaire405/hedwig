@@ -263,8 +263,18 @@ pub async fn deliver(
         check_voice_note_goes_alone(&attachments, input.body.as_deref())?;
 
         let pending_paths: Vec<String> = attachments.iter().map(|attachment| attachment.path.clone()).collect();
-        let final_paths = copy_to_final_keys(&attachments).await?;
-        match store_message(user, conversation, parent, &input, &mut attachments, &final_paths).await {
+        // Boxed because inlined, these futures grow the request's stack past the 2 MB of a test thread.
+        let final_paths = Box::pin(copy_to_final_keys(&attachments)).await?;
+        match Box::pin(store_message(
+            user,
+            conversation,
+            parent,
+            &input,
+            &mut attachments,
+            &final_paths,
+        ))
+        .await
+        {
             Ok(true) => Ok((attachments, pending_paths)),
             Ok(false) => {
                 discard(&final_paths).await;
