@@ -118,4 +118,30 @@ describe('VoiceRecorder permission', () => {
         expect(screen.queryByRole('button', { name: 'Grabar una nota de audio' })).toBeNull();
         expect(screen.queryByRole('status')).toBeNull();
     });
+
+    it.each(['NotReadableError', 'AbortError'])(
+        'HU-11 (10): says the microphone could not be used after %s and keeps the record button',
+        async (name) => {
+            rejectWith(name);
+            await renderRecorder();
+
+            await pressRecord();
+
+            expect(screen.getByRole('status').textContent).toMatch(/No se pudo usar el micrófono/);
+            expect(screen.queryByRole('timer')).toBeNull();
+            expect(screen.getByRole('button', { name: 'Grabar una nota de audio' })).toBeTruthy();
+        },
+    );
+
+    it('HU-11 (10): records and hides the notice when a retry works', async () => {
+        rejectWith('NotReadableError');
+        await renderRecorder();
+        await pressRecord();
+        getUserMedia.mockResolvedValue({ getTracks: () => [microphone] });
+
+        await pressRecord();
+
+        expect(screen.getByRole('timer')).toBeTruthy();
+        expect(screen.queryByRole('status')).toBeNull();
+    });
 });

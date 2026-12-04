@@ -13,7 +13,7 @@ export type Recording =
 
 // `unsupported` also covers a browser or equipment that cannot record, and stays until the page mounts:
 // the server render has no browser to ask.
-export type Microphone = 'ready' | 'blocked' | 'unsupported';
+export type Microphone = 'ready' | 'blocked' | 'unavailable' | 'unsupported';
 
 type Session = {
     recorder: MediaRecorder;
@@ -83,8 +83,12 @@ export function useVoiceRecorder() {
         } catch (error) {
             if (error instanceof DOMException && error.name === 'NotFoundError') {
                 setMicrophone('unsupported');
-            } else if (error instanceof DOMException && error.name === 'NotAllowedError' && (await isDenied())) {
-                setMicrophone('blocked');
+            } else if (error instanceof DOMException && error.name === 'NotAllowedError') {
+                if (await isDenied()) {
+                    setMicrophone('blocked');
+                }
+            } else {
+                setMicrophone('unavailable');
             }
             return;
         } finally {

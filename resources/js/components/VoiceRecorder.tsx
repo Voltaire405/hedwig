@@ -93,6 +93,11 @@ export function VoiceRecorder({
                     sitio.
                 </span>
             )}
+            {microphone === 'unavailable' && (
+                <span role="status" className="text-xs text-zinc-700">
+                    No se pudo usar el micrófono. Puede que otra aplicación lo esté usando; inténtalo de nuevo.
+                </span>
+            )}
             <button
                 type="button"
                 onClick={() => void start()}
