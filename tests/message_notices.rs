@@ -242,3 +242,40 @@ async fn hu_09_9_a_retry_cannot_use_the_notice_to_show_the_name_of_someone_elses
 
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_04_8_a_notice_names_its_message_so_what_arrived_can_be_marked(app: Application) -> laravel::Result<()> {
+    let broadcasts = broadcast::fake();
+    let (_, luis, conversation) = pair().await?;
+
+    app.post(format!("/conversations/{}/messages", conversation.id))
+        .acting_as(&luis)
+        .json(message_with("Hola", &[]))
+        .await
+        .assert_redirect();
+
+    let message = Message::query().first().await?.expect("the stored Mensaje");
+    broadcasts.assert_broadcasted_where::<MessageSent>(|event| event.payload["message_id"] == message.id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_04_8_the_notice_of_a_retry_names_the_message_already_stored(app: Application) -> laravel::Result<()> {
+    let (_, luis, conversation) = pair().await?;
+    let body = message_with("Hola", &[]);
+    let send = || {
+        app.post(format!("/conversations/{}/messages", conversation.id))
+            .acting_as(&luis)
+            .json(body.clone())
+    };
+    send().await.assert_redirect();
+    let message = Message::query().first().await?.expect("the stored Mensaje");
+
+    let broadcasts = broadcast::fake();
+    send().await.assert_redirect();
+
+    broadcasts.assert_broadcasted_where::<MessageSent>(|event| event.payload["message_id"] == message.id);
+
+    Ok(())
+}

@@ -43,6 +43,9 @@ afterEach(() => {
 
 function showTab(state: 'visible' | 'hidden') {
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: state });
+    act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
 }
 
 const viewerId = 1;
@@ -211,16 +214,19 @@ describe('MessagesWithUnread when the browser goes back', () => {
     });
 });
 
-const arrival = (changes: object = {}) => ({
+const arrival = (id: number, changes: object = {}) => ({
     conversation_id: 2,
+    message_id: id,
     sender_id: otherId,
     thread: { parent_id: 9 },
     ...changes,
 });
 
-function arriveHidden() {
+const arrive = (id: number, changes: object = {}) => act(() => inertia.arrive(arrival(id, changes)));
+
+function arriveHidden(...ids: number[]) {
     showTab('hidden');
-    act(() => inertia.arrive(arrival()));
+    ids.forEach((id) => arrive(id));
     showTab('visible');
 }
 
@@ -228,7 +234,7 @@ describe('MessagesWithUnread when what arrived was out of sight', () => {
     it('HU-07 (9): marks what arrived with the tab hidden, with the line before it', () => {
         const { rerender } = render(hilo([reply(10)], null));
 
-        arriveHidden();
+        arriveHidden(11);
         rerender(hilo([reply(10), reply(11)], 11));
 
         expect(follows(screen.getByText('Respuesta 10'), screen.getByText('Nuevo'))).toBe(true);
@@ -240,10 +246,10 @@ describe('MessagesWithUnread when what arrived was out of sight', () => {
 describe('MessagesWithUnread after more than one absence or none', () => {
     it('HU-04 (8): keeps the line where it was and adds what arrived to what was marked', () => {
         const { rerender } = render(hilo([reply(10)], 10));
-        act(() => inertia.arrive(arrival()));
+        arrive(11);
         rerender(hilo([reply(10), reply(11)], 11));
 
-        arriveHidden();
+        arriveHidden(12);
         rerender(hilo([reply(10), reply(11), reply(12)], 12));
 
         expect(screen.getAllByText('Nuevo')).toHaveLength(1);
@@ -256,8 +262,10 @@ describe('MessagesWithUnread after more than one absence or none', () => {
         showTab('hidden');
         showTab('visible');
 
-        act(() => inertia.arrive(arrival()));
+        arrive(11);
         rerender(hilo([reply(10), reply(11)], 11));
+        showTab('hidden');
+        showTab('visible');
 
         expect(screen.queryByText('Nuevo')).toBeNull();
         expect(highlighted(11)).toBe(false);
@@ -272,7 +280,7 @@ describe('MessagesWithUnread after more than one absence or none', () => {
         const { rerender } = render(hilo([reply(10)], null));
 
         showTab('hidden');
-        act(() => inertia.arrive(arrival(changes)));
+        arrive(11, changes);
         showTab('visible');
         rerender(hilo([reply(10), reply(11)], null));
 
@@ -295,18 +303,39 @@ describe('MessagesWithUnread after more than one absence or none', () => {
     it('HU-04 (8): marks what arrived while a Hilo covered the Conversación, once it shows again', () => {
         const { rerender } = render(conversation([reply(10)], true));
 
-        act(() => inertia.arrive(arrival({ thread: undefined })));
+        arrive(11, { thread: undefined });
         rerender(conversation([reply(10), reply(11)], true));
-        expect(screen.queryByText('Nuevo')).toBeNull();
         rerender(conversation([reply(10), reply(11)], false));
 
         expect(screen.getByText('Nuevo')).toBeTruthy();
         expect([highlighted(10), highlighted(11)]).toEqual([false, true]);
     });
 
+    it('HU-04 (8): marks what a Hilo covered before it reached the Conversación', () => {
+        const { rerender } = render(conversation([reply(10)], false));
+
+        arrive(11, { thread: undefined });
+        rerender(conversation([reply(10)], true));
+        rerender(conversation([reply(10), reply(11)], true));
+        rerender(conversation([reply(10), reply(11)], false));
+
+        expect(highlighted(11)).toBe(true);
+    });
+
+    it('HU-04 (8): marks a covered Mensaje that the reload brought before its notice', () => {
+        const { rerender } = render(conversation([reply(10)], true));
+
+        arrive(11, { thread: undefined });
+        rerender(conversation([reply(10), reply(11), reply(12)], true));
+        arrive(12, { thread: undefined });
+        rerender(conversation([reply(10), reply(11), reply(12)], false));
+
+        expect([highlighted(11), highlighted(12)]).toEqual([true, true]);
+    });
+
     it('HU-04 (7, 8): keeps what arrived out of sight when going back stays in the Conversación', () => {
         const { rerender, unmount } = render(conversation([reply(10)], true));
-        act(() => inertia.arrive(arrival({ thread: undefined })));
+        arrive(11, { thread: undefined });
         rerender(conversation([reply(10), reply(11)], true));
         unmount();
 
@@ -317,19 +346,68 @@ describe('MessagesWithUnread after more than one absence or none', () => {
     });
 });
 
-describe('MessagesWithUnread when several arrive out of sight', () => {
+describe('MessagesWithUnread matching what arrived to what shows', () => {
     it('HU-07 (9): marks each one even if they reach the list one at a time, and nothing after them', () => {
         const { rerender } = render(hilo([reply(10)], null));
-        showTab('hidden');
-        act(() => inertia.arrive(arrival()));
-        act(() => inertia.arrive(arrival()));
-        showTab('visible');
+        arriveHidden(11, 12);
 
         rerender(hilo([reply(10), reply(11)], null));
         rerender(hilo([reply(10), reply(11), reply(12)], null));
+        arrive(13);
         rerender(hilo([reply(10), reply(11), reply(12), reply(13)], null));
 
         expect([highlighted(11), highlighted(12), highlighted(13)]).toEqual([true, true, false]);
         expect(screen.getAllByText('Nuevo')).toHaveLength(1);
+    });
+
+    it('HU-05 (11): marks what was still loading when the tab was hidden', () => {
+        const { rerender } = render(hilo([reply(10)], null));
+
+        arrive(11);
+        showTab('hidden');
+        showTab('visible');
+        rerender(hilo([reply(10), reply(11)], null));
+
+        expect(highlighted(11)).toBe(true);
+    });
+
+    it('HU-04 (8): marks nothing else when the same notice comes twice', () => {
+        const { rerender } = render(hilo([reply(10)], null));
+        arriveHidden(11, 11);
+        rerender(hilo([reply(10), reply(11)], null));
+
+        arrive(12);
+        rerender(hilo([reply(10), reply(11), reply(12)], null));
+
+        expect([highlighted(11), highlighted(12)]).toEqual([true, false]);
+    });
+
+    it('HU-04 (8): does not mark what was already seen when its notice comes again', () => {
+        render(hilo([reply(10)], null));
+
+        arriveHidden(10);
+
+        expect(screen.queryByText('Nuevo')).toBeNull();
+        expect(highlighted(10)).toBe(false);
+    });
+
+    it('HU-04 (8): puts the line before the first that arrived, whatever order the notices come in', () => {
+        const { rerender } = render(hilo([reply(10)], null));
+        arriveHidden(12, 11);
+
+        rerender(hilo([reply(10), reply(11), reply(12)], null));
+
+        expect(follows(screen.getByText('Respuesta 10'), screen.getByText('Nuevo'))).toBe(true);
+        expect(follows(screen.getByText('Nuevo'), screen.getByText('Respuesta 11'))).toBe(true);
+    });
+
+    it('HU-04 (8): still shows the line when the reload does not bring the earliest that arrived', () => {
+        const { rerender } = render(hilo([reply(10)], null));
+        arriveHidden(11, 12);
+
+        rerender(hilo([reply(10), reply(12)], null));
+
+        expect(follows(screen.getByText('Respuesta 10'), screen.getByText('Nuevo'))).toBe(true);
+        expect(follows(screen.getByText('Nuevo'), screen.getByText('Respuesta 12'))).toBe(true);
     });
 });

@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { Fragment, useEffect, useState, type ComponentProps } from 'react';
+import { Fragment, useEffect, useRef, useState, type ComponentProps } from 'react';
 
 import { MessageItem, type Message } from '@/components/MessageItem';
 import type { MessageSent } from '@/components/useMessageNotices';
@@ -14,12 +14,11 @@ type Props = {
     itemProps?: (message: Message) => Pick<ComponentProps<typeof MessageItem>, 'onReply' | 'children'>;
 };
 
-// Ranges of ids rather than lists, so they also cover older ones that are loaded later, and several
-// because what arrived in view between two absences is read already.
+// The opening mark is a range, so it also covers older ids that are loaded later. What arrives
+// afterwards is listed one by one, because what arrived in view in between is read already.
 type Mark = {
-    line: number | null;
-    unread: [first: number, last: number][];
-    unseen: { afterId: number; count: number } | null;
+    opening: [first: number, last: number] | null;
+    arrived: number[];
 };
 
 // Going back from a Hilo remounts the Conversación with its mark already dropped from history, so
@@ -42,35 +41,27 @@ function holdUntilLeaving(path: string, mark: Mark) {
     }
 }
 
-function markOnOpening(firstUnreadId: number | null, lastId: number): Mark {
-    return {
-        line: firstUnreadId,
-        unread: firstUnreadId === null ? [] : [[firstUnreadId, lastId]],
-        unseen: null,
-    };
+function markOnOpening(firstUnreadId: number | null, messages: Message[]): Mark {
+    const lastId = messages.at(-1)?.id ?? 0;
+
+    return { opening: firstUnreadId === null ? null : [firstUnreadId, lastId], arrived: [] };
 }
 
-// Marks only as many as arrived out of sight, because they may reach the list one at a time and
-// together with later ones that did arrive in view.
-function markUnseen(mark: Mark, messages: Message[], viewerId: number): Mark {
-    const { unseen } = mark;
-    if (!unseen) {
-        return mark;
-    }
-    const arrived = messages
-        .filter(({ id, sender }) => id > unseen.afterId && sender.id !== viewerId)
-        .slice(0, unseen.count);
-    if (arrived.length === 0) {
-        return mark;
-    }
-    const [first, last] = [arrived[0].id, arrived[arrived.length - 1].id];
-    const count = unseen.count - arrived.length;
+const isEmpty = ({ opening, arrived }: Mark) => opening === null && arrived.length === 0;
 
-    return {
-        line: mark.line ?? first,
-        unread: [...mark.unread, [first, last]],
-        unseen: count > 0 ? { afterId: last, count } : null,
-    };
+// The earliest that arrived may never be on screen, because a reload brings only the latest batch.
+function lineOf({ opening, arrived }: Mark, messages: Message[]): number | null {
+    if (opening) {
+        return opening[0];
+    }
+
+    return messages.find(({ id }) => arrived.includes(id))?.id ?? null;
+}
+
+function addArrived(mark: Mark, ids: number[]): Mark {
+    const added = ids.filter((id) => !mark.arrived.includes(id));
+
+    return added.length > 0 ? { ...mark, arrived: [...mark.arrived, ...added] } : mark;
 }
 
 export function MessagesWithUnread({
@@ -84,39 +75,68 @@ export function MessagesWithUnread({
 }: Props) {
     const path = pathOf(usePage().url);
     const isConversation = threadId === undefined;
-    const lastId = messages.at(-1)?.id ?? 0;
     const [mark, setMark] = useState<Mark>(() => {
         if (firstUnreadId === null && isConversation && onScreen?.path === path) {
             return onScreen.mark;
         }
 
-        return markOnOpening(firstUnreadId, lastId);
+        return markOnOpening(firstUnreadId, messages);
     });
+    // Arriving in view is not enough: it counts as seen only if it shows up before the list goes
+    // out of sight.
+    const notShownYet = useRef(new Set<number>());
+    // Being in the list is not enough either, because a reload also lands under a Hilo.
+    const seen = useRef(new Set<number>());
     const outOfSight = () => document.visibilityState === 'hidden' || !!isCovered?.();
+
+    const markNotShownYet = () => {
+        if (notShownYet.current.size > 0) {
+            const ids = [...notShownYet.current];
+            notShownYet.current.clear();
+            setMark((current) => addArrived(current, ids));
+        }
+    };
 
     useEffect(() =>
         router.on('live', (event) => {
             const arrival = event.detail.payload as MessageSent;
             const forThisList = arrival.conversation_id === conversationId && arrival.thread?.parent_id === threadId;
-            if (forThisList && arrival.sender_id !== viewerId && outOfSight()) {
-                setMark((current) => ({
-                    ...current,
-                    unseen: { afterId: current.unseen?.afterId ?? lastId, count: (current.unseen?.count ?? 0) + 1 },
-                }));
+            // A retried send is announced again.
+            const isNew = !seen.current.has(arrival.message_id);
+            if (forThisList && arrival.sender_id !== viewerId && isNew) {
+                notShownYet.current.add(arrival.message_id);
+                if (outOfSight()) {
+                    markNotShownYet();
+                }
             }
         }),
     );
 
-    // On every render, because coming back shows up as the reload landing or the cover going away.
+    // On every render, because a Hilo covering the list only shows up as one.
     useEffect(() => {
-        const next = outOfSight() ? mark : markUnseen(mark, messages, viewerId);
-        if (next !== mark) {
-            setMark(next);
+        if (outOfSight()) {
+            markNotShownYet();
+        } else {
+            messages.forEach(({ id }) => {
+                seen.current.add(id);
+                notShownYet.current.delete(id);
+            });
         }
     });
 
     useEffect(() => {
-        if (isConversation && (mark.line !== null || mark.unseen !== null)) {
+        const markIfHidden = () => {
+            if (document.visibilityState === 'hidden') {
+                markNotShownYet();
+            }
+        };
+        document.addEventListener('visibilitychange', markIfHidden);
+
+        return () => document.removeEventListener('visibilitychange', markIfHidden);
+    }, []);
+
+    useEffect(() => {
+        if (isConversation && !isEmpty(mark)) {
             holdUntilLeaving(path, mark);
         }
     }, [mark]);
@@ -129,12 +149,16 @@ export function MessagesWithUnread({
         }
     }, [firstUnreadId]);
 
-    const isUnread = ({ id, sender }: Message) =>
-        sender.id !== viewerId && mark.unread.some(([first, last]) => id >= first && id <= last);
+    const line = lineOf(mark, messages);
+    const isUnread = ({ id, sender }: Message) => {
+        const unreadOnOpening = mark.opening !== null && id >= mark.opening[0] && id <= mark.opening[1];
+
+        return sender.id !== viewerId && (unreadOnOpening || mark.arrived.includes(id));
+    };
 
     return messages.map((message) => (
         <Fragment key={message.id}>
-            {message.id === mark.line && (
+            {message.id === line && (
                 <li className="flex items-center gap-2 text-xs font-semibold text-brand-600">
                     <span className="h-px flex-1 bg-brand-300" />
                     Nuevo

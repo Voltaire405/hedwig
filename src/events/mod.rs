@@ -14,6 +14,7 @@ pub struct ExampleEvent {
 #[event(broadcast)]
 pub struct MessageSent {
     pub conversation_id: i64,
+    pub message_id: i64,
     pub sender_id: i64,
     pub sender_name: String,
     pub excerpt: String,
@@ -27,6 +28,7 @@ pub struct MessageSent {
 impl MessageSent {
     pub fn new(
         conversation: &Conversation,
+        message_id: i64,
         sender: &User,
         body: Option<&str>,
         attachments: &[Attachment],
@@ -34,6 +36,7 @@ impl MessageSent {
     ) -> Self {
         Self {
             conversation_id: conversation.id,
+            message_id,
             sender_id: sender.id,
             sender_name: sender.name.clone(),
             excerpt: Message::excerpt(body, attachments),
@@ -56,6 +59,7 @@ impl Broadcast for MessageSent {
     fn broadcast_with(&self) -> laravel::Result<serde_json::Value> {
         let mut payload = serde_json::json!({
             "conversation_id": self.conversation_id,
+            "message_id": self.message_id,
             "sender_id": self.sender_id,
             "sender_name": self.sender_name,
             "excerpt": self.excerpt,

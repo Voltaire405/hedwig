@@ -15,7 +15,10 @@
 
 ## Comments
 
-- Tests: `MessagesWithUnread.test.tsx`. Comprobaciones: `npm test`, `npm run types:check`, `npm run check` y `cargo test` pasan.
-- Navegador: la pestaña oculta y la pantalla estrecha se simularon (`visibilityState` y `matchMedia`), porque la ventana no se pudo ocultar ni estrechar. Conversación tapada con el enlace y con «Atrás», y Hilo con la pestaña oculta.
-- Pendiente «Se cumplen los criterios de HU citados»: HU-04 (8) y HU-07 (9) no se cumplen si lo que llega no emite el evento en vivo (reconexión del socket), si llegan más de 50 sin estar a la vista, o si la pestaña se oculta en el segundo que tarda en recargar un Mensaje que llegó a la vista.
+- Tests: `MessagesWithUnread.test.tsx` y los `hu_04_8_*` de `tests/message_notices.rs`. Comprobaciones: `cargo test`, `cargo clippy --all-targets`, `npm test`, `npm run types:check`, `npm run check` y los builds pasan.
+- La primera versión contaba avisos y resaltaba de más si un reintento avisaba dos veces. El aviso lleva ahora `message_id` y se marca por id.
+- Navegador: la pestaña oculta y la pantalla estrecha se simularon (`visibilityState` y `matchMedia`), porque la ventana no se pudo ocultar ni estrechar. Conversación tapada con el enlace y con «Atrás», Hilo con la pestaña oculta y, ya con `message_id`, pestaña oculta con un reintento y Conversación tapada cerrando con «Atrás».
+- Pendiente «Se cumplen los criterios de HU citados»: HU-04 (8) y HU-07 (9) no se cumplen para lo que llega sin emitir el evento en vivo (socket caído). Sale de leer el código, sin reproducirlo.
+- Tampoco con la misma Conversación en dos pestañas: lo que lee la pestaña a la vista se resalta en la oculta al volver, aunque no quedó No leído. Sale de leer el código.
+- Aparte, anterior a este ticket: si llegan más de 50 Mensajes sin estar a la vista, la lista deja un hueco hasta que se vuelve a abrir la Conversación. Sale de leer el código.
 - Aparte, anterior a este ticket: volver con «Atrás» a una Conversación de la que se había salido muestra la lista antigua; lo nuevo sigue No leído hasta abrirla otra vez.

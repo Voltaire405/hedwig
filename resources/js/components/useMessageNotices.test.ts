@@ -47,6 +47,7 @@ function hideTab(hidden: boolean) {
 
 const luisWrites: MessageSent = {
     conversation_id: 7,
+    message_id: 31,
     sender_id: 2,
     sender_name: 'Luis Gómez',
     excerpt: '¿Revisas el informe?',

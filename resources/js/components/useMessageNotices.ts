@@ -6,6 +6,7 @@ import { threadHref } from '@/components/threadHref';
 
 export type MessageSent = {
     conversation_id: number;
+    message_id: number;
     sender_id: number;
     sender_name: string;
     excerpt: string;

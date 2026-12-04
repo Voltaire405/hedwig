@@ -10,6 +10,10 @@ convenciones:
   - Lo reemplazado no se borra; se marca (reemplazado AAAA-MM-DD: <por qué>).
 ---
 
+## 2026-12-04 · Marca de lo que llega sin estar a la vista
+
+- **messaging** · Lo que llega con la pestaña oculta o la Conversación tapada se marca por el `message_id` del aviso (mensajes-directos HU-04 (8), HU-07 (9); `.scratch/no-leidos-boton-enviar-y-validacion/issues/05-marcar-lo-que-llega-sin-estar-a-la-vista.md`) · pendiente: lo que llega con el socket caído y lo ya leído en otra pestaña
+
 ## 2026-12-04 · Tests de páginas Inertia
 
 - **tests** · La página `Error` se aserta en 404 y 403 (solo se comprobaba el status) · hecho

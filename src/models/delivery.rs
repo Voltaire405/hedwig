@@ -18,10 +18,15 @@ pub struct Outgoing {
     pub client_id: Uuid,
 }
 
+struct Delivered {
+    message_id: i64,
+    attachments: Vec<Attachment>,
+}
+
 enum Stored {
-    Sent(Vec<Attachment>),
+    Sent(Delivered),
     // A simultaneous retry stored the Mensaje first.
-    AlreadyDelivered(Vec<Attachment>),
+    AlreadyDelivered(Delivered),
 }
 
 // The Archivos are copied before the transaction, so it never holds a connection while the bucket
@@ -32,7 +37,7 @@ pub async fn deliver(
     parent: Option<&Message>,
     outgoing: Outgoing,
 ) -> laravel::Result<()> {
-    if let Some(delivered) = delivered_attachments(sender, outgoing.client_id).await? {
+    if let Some(delivered) = find_delivered(sender, outgoing.client_id).await? {
         return announce(sender, conversation, parent, outgoing.body.as_deref(), &delivered).await;
     }
     let pending = match sendable_pending(sender, conversation, &outgoing).await {
@@ -100,7 +105,7 @@ async fn announce_if_delivered(
     outgoing: &Outgoing,
     error: laravel::Error,
 ) -> laravel::Result<()> {
-    match delivered_attachments(sender, outgoing.client_id).await? {
+    match find_delivered(sender, outgoing.client_id).await? {
         Some(delivered) => announce(sender, conversation, parent, outgoing.body.as_deref(), &delivered).await,
         None => Err(error),
     }
@@ -113,13 +118,17 @@ async fn announce(
     conversation: &Conversation,
     parent: Option<&Message>,
     body: Option<&str>,
-    attachments: &[Attachment],
+    delivered: &Delivered,
 ) -> laravel::Result<()> {
     let thread = match parent {
         Some(parent) => ThreadActivity::of(parent).await?,
         None => None,
     };
-    MessageSent::new(conversation, sender, body, attachments, thread)
+    let Delivered {
+        message_id,
+        attachments,
+    } = delivered;
+    MessageSent::new(conversation, *message_id, sender, body, attachments, thread)
         .dispatch()
         .await
 }
@@ -139,7 +148,7 @@ async fn store(
             .lock_for_update()
             .get()
             .await?;
-        if let Some(delivered) = delivered_attachments(sender, outgoing.client_id).await? {
+        if let Some(delivered) = find_delivered(sender, outgoing.client_id).await? {
             return Ok(Stored::AlreadyDelivered(delivered));
         }
         let (listed, refusals) = sendable(locked, &outgoing.attachment_ids, sender, conversation);
@@ -161,8 +170,8 @@ async fn store(
         let message = match created {
             Ok(message) => message,
             Err(error) if db::is_unique_violation(&error) => {
-                let delivered = delivered_attachments(sender, outgoing.client_id).await?;
-                return Ok(Stored::AlreadyDelivered(delivered.unwrap_or_default()));
+                let delivered = find_delivered(sender, outgoing.client_id).await?;
+                return delivered.map(Stored::AlreadyDelivered).ok_or(error);
             }
             Err(error) => return Err(error),
         };
@@ -174,19 +183,25 @@ async fn store(
             })
             .await?;
         }
-        Ok(Stored::Sent(attachments))
+        Ok(Stored::Sent(Delivered {
+            message_id: message.id,
+            attachments,
+        }))
     })
     .await
 }
 
 // A retry names its Archivos again, but only those the stored Mensaje carries are safe to show.
-async fn delivered_attachments(sender: &User, client_id: Uuid) -> laravel::Result<Option<Vec<Attachment>>> {
+async fn find_delivered(sender: &User, client_id: Uuid) -> laravel::Result<Option<Delivered>> {
     let delivered = Message::query()
         .filter(Message::user_id.eq(sender.id) & Message::client_id.eq(client_id))
         .first()
         .await?;
     match delivered {
-        Some(message) => Ok(Some(Message::in_listed_order(message.attachments()).get().await?)),
+        Some(message) => Ok(Some(Delivered {
+            message_id: message.id,
+            attachments: Message::in_listed_order(message.attachments()).get().await?,
+        })),
         None => Ok(None),
     }
 }
