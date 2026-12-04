@@ -668,3 +668,28 @@ async fn hu_10_5_retrying_a_send_cut_off_after_copying_leaves_no_orphan_copies(
     assert_eq!(stored, [Attachment::find_or_fail(informe).await?.path]);
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_10_10_another_message_naming_a_sent_file_cannot_replace_it(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let pending = sign(&app, &ana, &conversation, pdf("informe.pdf", 8)).await;
+    storage::put(&pending.path, "%PDF-1.7").await?;
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with("", &[pending.id]))
+        .await
+        .assert_redirect();
+    let sent_path = Attachment::find_or_fail(pending.id).await?.path;
+
+    storage::put(&pending.path, "EVIL-BYTE").await?;
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with("", &[pending.id]))
+        .await
+        .assert_invalid(&["attachment_ids.0"]);
+
+    disk.assert_contents(&sent_path, "%PDF-1.7").await;
+    assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
