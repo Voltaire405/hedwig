@@ -9,8 +9,8 @@ use std::convert::Infallible;
 use crate::events::MessageSent;
 use crate::models::{Attachment, AttachmentKind, Conversation, Message, ThreadActivity, User};
 
-// As many as a Mensaje carries, so all its Archivos go to the bucket at once.
-const MAX_ATTACHMENTS: usize = 10;
+// The bucket copies server-side, so a Mensaje's Archivos can all go at once.
+const PARALLEL_TRANSFERS: usize = 10;
 
 pub struct Outgoing {
     pub body: Option<String>,
@@ -156,7 +156,7 @@ async fn uploaded_and_sendable(
     conversation: &Conversation,
 ) -> laravel::Result<Vec<Attachment>> {
     let (listed, mut refusals) = sendable(found, requested, sender, conversation);
-    let Ok(uploads) = task::map(&listed, MAX_ATTACHMENTS, async |(_, attachment)| {
+    let Ok(uploads) = task::map(&listed, PARALLEL_TRANSFERS, async |(_, attachment)| {
         Ok::<_, Infallible>(has_its_size(&attachment.path, attachment).await)
     })
     .await;
@@ -234,7 +234,7 @@ async fn copy_to_final_keys(attachments: &[Attachment]) -> laravel::Result<Vec<S
     // Every copy runs to its end, so none lands after the discard below.
     let Ok(copies) = task::map(
         attachments.iter().zip(&final_paths),
-        MAX_ATTACHMENTS,
+        PARALLEL_TRANSFERS,
         async |(attachment, path)| Ok::<_, Infallible>(arrived_whole(attachment, path).await),
     )
     .await;
@@ -276,7 +276,7 @@ async fn has_its_size(path: &str, attachment: &Attachment) -> laravel::Result<bo
 
 // Leftovers are only storage waste, never a reason to fail a send or to leave the Mensaje unannounced.
 async fn discard(paths: &[String]) {
-    let Ok(_) = task::map(paths, MAX_ATTACHMENTS, async |path| {
+    let Ok(_) = task::map(paths, PARALLEL_TRANSFERS, async |path| {
         if let Err(error) = storage::delete(path).await {
             tracing::warn!(%path, %error, "couldn't delete a leftover object");
         }
