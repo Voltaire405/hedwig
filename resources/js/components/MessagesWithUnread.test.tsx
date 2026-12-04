@@ -1,28 +1,36 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Message } from './MessageItem';
 import { MessagesWithUnread } from './MessagesWithUnread';
 
-const inertia = vi.hoisted(() => ({
-    replaceProp: vi.fn(),
-    url: '/conversations/2',
-    navigate: (_url: string) => {},
-}));
+type Handler = (event: { detail: { page?: { url: string }; payload?: unknown } }) => void;
+
+const inertia = vi.hoisted(() => {
+    const listeners = new Map<string, Set<Handler>>();
+    const emit = (name: string, detail: Parameters<Handler>[0]['detail']) =>
+        listeners.get(name)?.forEach((handler) => handler({ detail }));
+
+    return {
+        replaceProp: vi.fn(),
+        url: '/conversations/2',
+        on: (name: string, handler: Handler) => {
+            const handlers = listeners.get(name) ?? new Set<Handler>();
+            listeners.set(name, handlers.add(handler));
+            return () => handlers.delete(handler);
+        },
+        navigate(url: string) {
+            this.url = url;
+            emit('navigate', { page: { url } });
+        },
+        arrive: (payload: unknown) => emit('live', { payload }),
+    };
+});
 const { replaceProp } = inertia;
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ url: inertia.url }),
-    router: {
-        replaceProp: inertia.replaceProp,
-        on: (_event: string, handler: (event: { detail: { page: { url: string } } }) => void) => {
-            inertia.navigate = (url) => {
-                inertia.url = url;
-                handler({ detail: { page: { url } } });
-            };
-            return () => {};
-        },
-    },
+    router: { replaceProp: inertia.replaceProp, on: inertia.on },
 }));
 
 afterEach(() => {
@@ -30,7 +38,12 @@ afterEach(() => {
     inertia.navigate('/');
     inertia.url = '/conversations/2';
     replaceProp.mockClear();
+    showTab('visible');
 });
+
+function showTab(state: 'visible' | 'hidden') {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: state });
+}
 
 const viewerId = 1;
 const otherId = 2;
@@ -52,8 +65,9 @@ function hilo(replies: Message[], firstUnreadId: number | null) {
             <MessagesWithUnread
                 messages={replies}
                 firstUnreadId={firstUnreadId}
-                firstUnreadProp="thread.first_unread_reply_id"
                 viewerId={viewerId}
+                conversationId={2}
+                threadId={9}
             />
         </ol>
     );
@@ -109,8 +123,8 @@ describe('MessagesWithUnread in a Conversación', () => {
             <MessagesWithUnread
                 messages={messages}
                 firstUnreadId={firstUnreadId}
-                firstUnreadProp="first_unread_message_id"
                 viewerId={viewerId}
+                conversationId={2}
                 itemProps={({ id }) => ({ onReply: () => {}, children: <a href="/hilo">Hilo de {id}</a> })}
             />
         </ol>
@@ -168,8 +182,8 @@ describe('MessagesWithUnread when the browser goes back', () => {
             <MessagesWithUnread
                 messages={[reply(10)]}
                 firstUnreadId={firstUnreadId}
-                firstUnreadProp="first_unread_message_id"
                 viewerId={viewerId}
+                conversationId={2}
             />
         </ol>
     );
@@ -194,5 +208,128 @@ describe('MessagesWithUnread when the browser goes back', () => {
 
         expect(screen.queryByText('Nuevo')).toBeNull();
         expect(highlighted(10)).toBe(false);
+    });
+});
+
+const arrival = (changes: object = {}) => ({
+    conversation_id: 2,
+    sender_id: otherId,
+    thread: { parent_id: 9 },
+    ...changes,
+});
+
+function arriveHidden() {
+    showTab('hidden');
+    act(() => inertia.arrive(arrival()));
+    showTab('visible');
+}
+
+describe('MessagesWithUnread when what arrived was out of sight', () => {
+    it('HU-07 (9): marks what arrived with the tab hidden, with the line before it', () => {
+        const { rerender } = render(hilo([reply(10)], null));
+
+        arriveHidden();
+        rerender(hilo([reply(10), reply(11)], 11));
+
+        expect(follows(screen.getByText('Respuesta 10'), screen.getByText('Nuevo'))).toBe(true);
+        expect(follows(screen.getByText('Nuevo'), screen.getByText('Respuesta 11'))).toBe(true);
+        expect([highlighted(10), highlighted(11)]).toEqual([false, true]);
+    });
+});
+
+describe('MessagesWithUnread after more than one absence or none', () => {
+    it('HU-04 (8): keeps the line where it was and adds what arrived to what was marked', () => {
+        const { rerender } = render(hilo([reply(10)], 10));
+        act(() => inertia.arrive(arrival()));
+        rerender(hilo([reply(10), reply(11)], 11));
+
+        arriveHidden();
+        rerender(hilo([reply(10), reply(11), reply(12)], 12));
+
+        expect(screen.getAllByText('Nuevo')).toHaveLength(1);
+        expect(follows(screen.getByText('Nuevo'), screen.getByText('Respuesta 10'))).toBe(true);
+        expect([highlighted(10), highlighted(11), highlighted(12)]).toEqual([true, false, true]);
+    });
+
+    it('HU-04 (8): marks nothing that arrived in view, even after the tab was hidden', () => {
+        const { rerender } = render(hilo([reply(10)], null));
+        showTab('hidden');
+        showTab('visible');
+
+        act(() => inertia.arrive(arrival()));
+        rerender(hilo([reply(10), reply(11)], 11));
+
+        expect(screen.queryByText('Nuevo')).toBeNull();
+        expect(highlighted(11)).toBe(false);
+    });
+
+    it.each([
+        ['another Conversación', { conversation_id: 3 }],
+        ['another Hilo', { thread: { parent_id: 8 } }],
+        ['the Conversación itself', { thread: undefined }],
+        ["the Usuario's own", { sender_id: viewerId }],
+    ])('HU-07 (9): ignores what arrives for %s', (_, changes) => {
+        const { rerender } = render(hilo([reply(10)], null));
+
+        showTab('hidden');
+        act(() => inertia.arrive(arrival(changes)));
+        showTab('visible');
+        rerender(hilo([reply(10), reply(11)], null));
+
+        expect(screen.queryByText('Nuevo')).toBeNull();
+        expect(highlighted(11)).toBe(false);
+    });
+
+    const conversation = (messages: Message[], covered: boolean) => (
+        <ol>
+            <MessagesWithUnread
+                messages={messages}
+                firstUnreadId={null}
+                viewerId={viewerId}
+                conversationId={2}
+                isCovered={() => covered}
+            />
+        </ol>
+    );
+
+    it('HU-04 (8): marks what arrived while a Hilo covered the Conversación, once it shows again', () => {
+        const { rerender } = render(conversation([reply(10)], true));
+
+        act(() => inertia.arrive(arrival({ thread: undefined })));
+        rerender(conversation([reply(10), reply(11)], true));
+        expect(screen.queryByText('Nuevo')).toBeNull();
+        rerender(conversation([reply(10), reply(11)], false));
+
+        expect(screen.getByText('Nuevo')).toBeTruthy();
+        expect([highlighted(10), highlighted(11)]).toEqual([false, true]);
+    });
+
+    it('HU-04 (7, 8): keeps what arrived out of sight when going back stays in the Conversación', () => {
+        const { rerender, unmount } = render(conversation([reply(10)], true));
+        act(() => inertia.arrive(arrival({ thread: undefined })));
+        rerender(conversation([reply(10), reply(11)], true));
+        unmount();
+
+        render(conversation([reply(10), reply(11)], false));
+
+        expect(screen.getByText('Nuevo')).toBeTruthy();
+        expect(highlighted(11)).toBe(true);
+    });
+});
+
+describe('MessagesWithUnread when several arrive out of sight', () => {
+    it('HU-07 (9): marks each one even if they reach the list one at a time, and nothing after them', () => {
+        const { rerender } = render(hilo([reply(10)], null));
+        showTab('hidden');
+        act(() => inertia.arrive(arrival()));
+        act(() => inertia.arrive(arrival()));
+        showTab('visible');
+
+        rerender(hilo([reply(10), reply(11)], null));
+        rerender(hilo([reply(10), reply(11), reply(12)], null));
+        rerender(hilo([reply(10), reply(11), reply(12), reply(13)], null));
+
+        expect([highlighted(11), highlighted(12), highlighted(13)]).toEqual([true, true, false]);
+        expect(screen.getAllByText('Nuevo')).toHaveLength(1);
     });
 });

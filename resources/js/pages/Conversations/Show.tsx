@@ -308,8 +308,9 @@ function ConversationView({
                         <MessagesWithUnread
                             messages={messages}
                             firstUnreadId={first_unread_message_id}
-                            firstUnreadProp="first_unread_message_id"
                             viewerId={conversation.viewer_id}
+                            conversationId={conversation.id}
+                            isCovered={() => threadOpen && !sideBySide().matches}
                             itemProps={(message) => ({
                                 onReply: () => router.visit(threadHref(conversation.id, message.id), threadVisit),
                                 children: message.thread && (
@@ -407,8 +408,9 @@ function ThreadPanel({
                 <MessagesWithUnread
                     messages={thread.replies}
                     firstUnreadId={thread.first_unread_reply_id}
-                    firstUnreadProp="thread.first_unread_reply_id"
                     viewerId={conversation.viewer_id}
+                    conversationId={conversation.id}
+                    threadId={thread.parent.id}
                 />
                 {outbox.outgoing.map((message) => (
                     <OutgoingItem key={message.client_id} message={message} sender={myName} outbox={outbox} />
