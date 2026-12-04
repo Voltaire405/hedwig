@@ -17,9 +17,9 @@
 | HU-08 | Activación de avisos del navegador | Usuario | Proceso | 8/8 |
 | HU-10 | Envío de Archivos | Usuario | Proceso | 11/11 |
 | HU-11 | Grabación de Notas de audio | Usuario | Proceso | 11/11 |
-| HU-04 | Consulta de una Conversación | Usuario | Salida | 7/8 |
+| HU-04 | Consulta de una Conversación | Usuario | Salida | 8/8 |
 | HU-05 | Lista de Conversaciones | Usuario | Salida | 15/15 |
-| HU-07 | Consulta de un Hilo | Usuario | Salida | 7/9 |
+| HU-07 | Consulta de un Hilo | Usuario | Salida | 9/9 |
 | HU-09 | Avisos de Mensajes nuevos | Usuario | Salida | 6/9 |
 | HU-12 | Consulta y descarga de Archivos y Notas de audio | Usuario | Salida | 8/8 |
 
@@ -184,7 +184,7 @@
 5. [x] Solo los participantes de una Conversación pueden verla; ningún otro Usuario, tampoco un Administrador, puede ver sus Mensajes.
 6. [x] Dado que la Conversación tiene Mensajes No leídos (HU-05 (3)), cuando el Usuario la abre, entonces una línea «Nuevo» aparece antes del primer Mensaje No leído, y los Mensajes No leídos se ven resaltados para distinguirlos de los ya leídos.
 7. [x] La línea «Nuevo» y el resaltado se muestran en el tono rosado de Hedwig, y se mantienen mientras la Conversación sigue abierta; desaparecen cuando el Usuario sale de ella.
-8. [ ] Dado que la Conversación sigue abierta y le llegaron Mensajes que quedaron No leídos (HU-05 (4)), cuando el Usuario vuelve a verla, entonces esos Mensajes se ven resaltados como en (7), además de los que ya lo estaban. La línea «Nuevo» que ya hubiera no se mueve; si no había, aparece antes del primero de ellos.
+8. [x] Dado que la Conversación sigue abierta y le llegaron Mensajes que quedaron No leídos (HU-05 (4)), cuando el Usuario vuelve a verla, entonces esos Mensajes se ven resaltados como en (7), además de los que ya lo estaban. La línea «Nuevo» que ya hubiera no se mueve; si no había, aparece antes del primero de ellos.
 
 ### HU-05: Lista de Conversaciones
 
@@ -223,14 +223,14 @@
 **Criterios de aceptación:**
 
 1. [x] Dado que un Mensaje tiene Hilo, cuando el Usuario ve la Conversación, entonces bajo ese Mensaje ve cuántas Respuestas tiene el Hilo y la hora de la última.
-2. [ ] Dado que el Usuario abre el Hilo, cuando se muestra, entonces lo ve al lado de la Conversación, que sigue a la vista; en una pantalla estrecha, como la de un móvil, donde no caben lado a lado, el Hilo ocupa toda la pantalla. Arriba está el Mensaje que lo inició y debajo sus Respuestas, de la más antigua a la más reciente, cada una con el nombre de quien la envió y su fecha y hora de envío.
+2. [x] Dado que el Usuario abre el Hilo, cuando se muestra, entonces lo ve al lado de la Conversación, que sigue a la vista; en una pantalla estrecha, como la de un móvil, donde no caben lado a lado, el Hilo ocupa toda la pantalla. Arriba está el Mensaje que lo inició y debajo sus Respuestas, de la más antigua a la más reciente, cada una con el nombre de quien la envió y su fecha y hora de envío.
 3. [x] El Usuario puede cerrar el Hilo y seguir en la Conversación.
 4. [x] Si el Hilo tiene Respuestas No leídas (HU-05 (10)), bajo el Mensaje se muestra «Sin leer», sin indicar cuántas son.
 5. [x] Dado que el Hilo tiene Respuestas No leídas, cuando el Usuario lo abre, entonces una línea «Nuevo» aparece antes de la primera Respuesta No leída, y las Respuestas No leídas se ven resaltadas, con el tono y la duración de HU-04 (6, 7).
 6. [x] Dado que el otro participante envía una Respuesta, cuando el Usuario tiene ese Hilo abierto, entonces la Respuesta aparece en él sin recargar, en menos de 5 segundos.
 7. [x] Dado que el otro participante envía una Respuesta, cuando el Usuario tiene la Conversación abierta y ese Hilo cerrado, entonces el número de Respuestas, la hora de la última y «Sin leer» se actualizan bajo el Mensaje sin recargar.
 8. [x] Solo los participantes de la Conversación pueden ver sus Hilos, igual que sus Mensajes (HU-04 (5)).
-9. [ ] Dado que el Hilo sigue abierto y le llegaron Respuestas que quedaron No leídas (HU-05 (11)), cuando el Usuario vuelve a verlo, entonces esas Respuestas se marcan como los Mensajes en HU-04 (8).
+9. [x] Dado que el Hilo sigue abierto y le llegaron Respuestas que quedaron No leídas (HU-05 (11)), cuando el Usuario vuelve a verlo, entonces esas Respuestas se marcan como los Mensajes en HU-04 (8).
 
 ### HU-09: Avisos de Mensajes nuevos
 
@@ -339,7 +339,7 @@
 
 Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) pasan, y una pasada en Chrome con el seeder `messaging`, con dos sesiones (Ana en `localhost` y Luis en `127.0.0.1`). Las pruebas citan el criterio en su nombre; aquí se indica el archivo. En Chrome, la escritura en el campo de escritura se simuló con eventos `input`, porque el teclado de la extensión no llegaba a él.
 
-**Resumen:** 107 criterios: 101 cumplen, 3 parciales, 3 no cumplen, 0 no verificables.
+**Resumen:** 107 criterios: 104 cumplen, 0 parciales, 3 no cumplen, 0 no verificables. HU-04 (8), HU-07 (2, 9) y HU-12 (3) cuentan como cumplidos por la prueba manual del Responsable, con los huecos anotados en su fila.
 
 | HU | Criterio | Estado | Evidencia u observación |
 |---|---|---|---|
@@ -349,10 +349,10 @@ Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) 
 | HU-01 | 4 | Cumple | `tests/conversations.rs` `hu_01_4_*` |
 | HU-01 | 5 | Cumple | `tests/conversation_list.rs` `hu_01_5_*` |
 | HU-01 | 6 | Cumple | `tests/conversations.rs` `hu_01_6_*`; Chrome: «No hay Usuarios que coincidan» |
-| HU-01 | 7 | Cumple | Chrome: con 24 Usuarios, buscar «hedwig.test» muestra 20, ordenados por nombre |
+| HU-01 | 7 | Cumple | Chrome: buscar «hedwig.test», con más de 20 coincidencias, muestra 20 ordenados por nombre (quedan fuera Empleado 19, Empleado 20 y Luis Gómez) |
 | HU-02 | 1 | Cumple | `tests/messages.rs` `hu_02_1_*`; Chrome |
 | HU-02 | 2 | Cumple | `tests/messages.rs` `hu_02_2_*`, `tests/attachments.rs` `hu_02_2_*`, `tests/voice_notes.rs` `hu_11_5_*`; `Composer.test.tsx` HU-02 (2) |
-| HU-02 | 3 | Cumple | `tests/messages.rs` `hu_02_3_*` |
+| HU-02 | 3 | Cumple | `tests/messages.rs` `hu_02_3_*`; Chrome: un Mensaje de dos líneas se ve en dos líneas, sin formato |
 | HU-02 | 4 | Cumple | `tests/messages.rs` `hu_02_4_*` |
 | HU-02 | 5 | Cumple | `laravel route:list`: no hay ruta para editar ni eliminar Mensajes |
 | HU-02 | 6 | Cumple | `useOutbox.test.ts` HU-02 (6); `tests/messages.rs` `hu_02_6_*` |
@@ -408,7 +408,7 @@ Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) 
 | HU-04 | 5 | Cumple | `hu_04_5_*` en `tests/conversations.rs`, `message_history.rs` y `realtime.rs` |
 | HU-04 | 6 | Cumple | `tests/unread_replies.rs` `hu_04_6_*`; `MessagesWithUnread.test.tsx` HU-04 (6); Chrome |
 | HU-04 | 7 | Cumple | `MessagesWithUnread.test.tsx` HU-04 (7); Chrome: línea «Nuevo» y resaltado en rosado |
-| HU-04 | 8 | Parcial | `MessagesWithUnread.test.tsx` HU-04 (8) y `tests/message_notices.rs` `hu_04_8_*` pasan. Según `.scratch/no-leidos-boton-enviar-y-validacion/issues/05-marcar-lo-que-llega-sin-estar-a-la-vista.md`, no marca lo que llega sin evento en vivo (socket caído) y resalta en una pestaña oculta lo leído en otra; sale de leer el código, no se reprodujo |
+| HU-04 | 8 | Cumple | `MessagesWithUnread.test.tsx` HU-04 (8) y `tests/message_notices.rs` `hu_04_8_*`; prueba manual del Responsable. Hueco sin reproducir: según `.scratch/no-leidos-boton-enviar-y-validacion/issues/05-marcar-lo-que-llega-sin-estar-a-la-vista.md`, no marca lo que llega sin evento en vivo (socket caído) y resalta en una pestaña oculta lo leído en otra; sale de leer el código, no se reprodujo |
 | HU-05 | 1 | Cumple | `tests/conversation_list.rs` `hu_05_1_*` |
 | HU-05 | 2 | Cumple | `tests/conversation_list.rs` `hu_05_2_*` |
 | HU-05 | 3 | Cumple | `tests/conversation_list.rs` `hu_05_3_*`, `tests/unread_replies.rs` `hu_05_3_*` |
@@ -422,17 +422,17 @@ Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) 
 | HU-05 | 11 | Cumple | `tests/unread_replies.rs` `hu_05_11_*`; `live.test.ts` y `MessagesWithUnread.test.tsx` HU-05 (11); Chrome |
 | HU-05 | 12 | Cumple | `tests/unread_dot.rs` `hu_05_12_*` |
 | HU-05 | 13 | Cumple | `tests/unread_dot.rs` `hu_05_13_*` |
-| HU-05 | 14 | Cumple | `tests/unread_dot.rs` `hu_05_14_*` |
+| HU-05 | 14 | Cumple | `tests/unread_dot.rs` `hu_05_14_*`; Chrome: con Ana en dos pestañas, la que no leyó quita el punto al navegar y cuando se envía otro Mensaje (0,4 s) |
 | HU-05 | 15 | Cumple | `hu_05_15_*` en `tests/conversation_list.rs` y `voice_notes.rs` |
 | HU-07 | 1 | Cumple | `tests/threads.rs` `hu_07_1_*` |
-| HU-07 | 2 | Parcial | Chrome: en pantalla ancha el Hilo se ve al lado de la Conversación. La pantalla estrecha no se comprobó: la ventana no se pudo estrechar y ninguna prueba la cubre |
+| HU-07 | 2 | Cumple | Chrome: en pantalla ancha el Hilo se ve al lado de la Conversación. Pantalla estrecha: prueba manual del Responsable; en esta sesión la ventana no se pudo estrechar y ninguna prueba la cubre |
 | HU-07 | 3 | Cumple | Chrome: al cerrar el Hilo se sigue en la Conversación |
 | HU-07 | 4 | Cumple | `tests/unread_replies.rs` `hu_07_4_*`; Chrome |
 | HU-07 | 5 | Cumple | `tests/unread_replies.rs` `hu_07_5_*`; `MessagesWithUnread.test.tsx` HU-07 (5); Chrome |
 | HU-07 | 6 | Cumple | `tests/threads.rs` `hu_07_6_*`; Chrome: llega en 2,9 s |
 | HU-07 | 7 | Cumple | `tests/threads.rs` y `tests/unread_replies.rs` `hu_07_7_*`; Chrome: número, hora y «Sin leer» al día en 1 s |
 | HU-07 | 8 | Cumple | `tests/threads.rs` `hu_07_8_*` |
-| HU-07 | 9 | Parcial | `MessagesWithUnread.test.tsx` HU-07 (9) pasa; mismos huecos que HU-04 (8) |
+| HU-07 | 9 | Cumple | `MessagesWithUnread.test.tsx` HU-07 (9); prueba manual del Responsable. Mismos huecos sin reproducir que HU-04 (8) |
 | HU-09 | 1 | Cumple | `useMessageNotices.test.ts` y `ErrorPageNotices.test.tsx` HU-09 (1) |
 | HU-09 | 2 | Cumple | `useMessageNotices.test.ts` HU-09 (2); `tests/message_notices.rs` `hu_09_2_*` |
 | HU-09 | 3 | Cumple | `tests/message_notices.rs` `hu_09_3_*`; `useMessageNotices.test.ts` HU-09 (1, 3) |
@@ -444,14 +444,14 @@ Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) 
 | HU-09 | 9 | Cumple | `hu_09_9_*` en `tests/message_notices.rs` y `voice_notes.rs` |
 | HU-12 | 1 | Cumple | `MessageItem.test.tsx` HU-12 (1) |
 | HU-12 | 2 | Cumple | `AttachmentView.test.tsx` HU-12 (2) |
-| HU-12 | 3 | Cumple | `AttachmentView.test.tsx` HU-12 (3): se abre en un panel de Hedwig con el visor de PDF |
+| HU-12 | 3 | Cumple | `AttachmentView.test.tsx` HU-12 (3): se abre en un panel de Hedwig con el visor de PDF. Recorrer las páginas: prueba manual del Responsable |
 | HU-12 | 4 | Cumple | `AttachmentView.test.tsx` HU-12 (4) |
 | HU-12 | 5 | Cumple | `AttachmentView.test.tsx` HU-12 (5) |
 | HU-12 | 6 | Cumple | `AttachmentView.test.tsx` y `MessageItem.test.tsx` HU-12 (6) |
 | HU-12 | 7 | Cumple | `tests/attachments.rs` y `tests/voice_notes.rs` `hu_12_7_*`; `AttachmentView.test.tsx` HU-12 (7) |
 | HU-12 | 8 | Cumple | `tests/attachments.rs` `hu_12_8_*` |
 
-### Comportamiento implementado sin respaldo
+### Defectos sospechados, sin reproducir
 
-- Volver con «Atrás» a una Conversación de la que se había salido muestra los Mensajes de antes: lo llegado después no aparece y sigue No leído hasta abrirla otra vez. Lo anota el ticket 05; no se reprodujo aquí. Ningún criterio dice qué muestra «Atrás».
-- Si llegan más de 50 Mensajes sin estar a la vista, la Conversación deja un hueco hasta que se vuelve a abrir. Lo anota el ticket 05, por lectura del código; no se reprodujo.
+- HU-04 (1), HU-05 (3): volver con «Atrás» a una Conversación de la que se había salido muestra los Mensajes de antes: lo llegado después no aparece y sigue No leído hasta abrirla otra vez. Lo anota el ticket 05; no se reprodujo aquí. Ningún criterio dice qué muestra «Atrás».
+- HU-04 (2), HU-04 (8): si llegan más de 50 Mensajes sin estar a la vista, la Conversación deja un hueco hasta que se vuelve a abrir. Lo anota el ticket 05, por lectura del código; no se reprodujo.

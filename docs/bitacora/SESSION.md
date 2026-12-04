@@ -13,7 +13,7 @@ convenciones:
 ## 2026-12-04 · Verificación de las HU
 
 - **database** · El seeder `messaging` crea un Administrador sin Conversaciones (`admin@hedwig.test`) y 20 Empleados más, para verificar en el navegador el resumen de cuenta, la lista vacía y el tope de la búsqueda (autenticacion HU-02 (6, 7, 10, 11); mensajes-directos HU-01 (7), HU-05 (7)) · hecho
-- **docs** · Casillas de implementación en `autenticacion.md` (46/46) y `mensajes-directos.md` (101/107); pendientes HU-04 (8), HU-07 (2, 9) y HU-09 (5, 6, 7) · hecho
+- **docs** · Casillas de implementación en `autenticacion.md` (46/46) y `mensajes-directos.md` (104/107); pendientes HU-09 (5, 6, 7), sin construir (`.scratch/mensajes-directos/issues/18-un-aviso-por-conversacion-y-entre-pestanas.md`) · hecho
 ## 2026-12-04 · Despliegue con Docker y releases
 
 - **build** · Imagen Docker de producción en tres etapas sobre `debian:trixie-slim` con `curl`, usuario sin privilegios y perfil release con LTO (despliegue en contenedores) · hecho
