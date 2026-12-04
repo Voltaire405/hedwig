@@ -2,10 +2,13 @@ use app::models::{Attachment, Conversation, Message, User};
 use laravel::model::create;
 use laravel::storage;
 use laravel::stream::TryStreamExt;
+use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
 mod support;
+
+const GIGABYTE: i64 = 1024 * 1024 * 1024;
 
 async fn pair() -> laravel::Result<(User, User, Conversation)> {
     let ana = create!(User::factory() { name: "Ana Pérez", email: "ana@hedwig.test" }).await?;
@@ -65,6 +68,51 @@ async fn a_participant_gets_an_upload_url_for_a_file(app: Application) -> larave
     assert_eq!(body["method"], "PUT");
     assert!(body["url"].as_str().is_some_and(|url| !url.is_empty()));
     assert!(body["headers"].is_object());
+    Ok(())
+}
+
+async fn sign_attempt(app: &Application, user: &User, conversation: &Conversation, size: i64) -> TestResponse {
+    app.post(attachments_url(conversation))
+        .acting_as(user)
+        .json(json!({ "kind": "file", "name": "informe.pdf", "content_type": "application/pdf", "size": size }))
+        .await
+}
+
+#[laravel::test]
+async fn hu_10_11_an_empty_file_gets_no_upload_url(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+
+    sign_attempt(&app, &ana, &conversation, 0)
+        .await
+        .assert_invalid(&["size"])
+        .assert_invalid_messages(&[("size", "El Archivo está vacío.")]);
+
+    assert_eq!(Attachment::query().count().await?, 0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_8_a_file_over_1_gb_gets_no_upload_url(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+
+    sign_attempt(&app, &ana, &conversation, GIGABYTE + 1)
+        .await
+        .assert_invalid(&["size"])
+        .assert_invalid_messages(&[("size", "Un Archivo pesa como máximo 1 GB.")]);
+
+    assert_eq!(Attachment::query().count().await?, 0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_8_a_file_of_exactly_1_gb_gets_an_upload_url(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+
+    sign_attempt(&app, &ana, &conversation, GIGABYTE).await.assert_created();
+
     Ok(())
 }
 
@@ -186,6 +234,60 @@ async fn hu_10_10_someone_elses_file_cannot_be_sent(app: Application) -> laravel
             .await
             .assert_invalid(&["attachment_ids"]);
     }
+
+    assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_7_a_message_carries_at_most_10_files(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let mut ids = Vec::new();
+    for number in 1..=11 {
+        ids.push(upload(&app, &ana, &conversation, &format!("{number}.pdf"), "%PDF").await);
+    }
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with(&ids))
+        .await
+        .assert_invalid(&["attachment_ids"])
+        .assert_invalid_messages(&[("attachment_ids", "Un Mensaje lleva como máximo 10 Archivos.")]);
+    assert_eq!(Message::query().count().await?, 0);
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with(&ids[..10]))
+        .await
+        .assert_redirect_to(format!("/conversations/{}", conversation.id));
+    assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_7_a_reply_carries_at_most_10_files(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, luis, conversation) = pair().await?;
+    let parent = create!(Message {
+        conversation_id: conversation.id,
+        user_id: ana.id,
+        body: "Mira esto"
+    })
+    .await?;
+    let mut ids = Vec::new();
+    for number in 1..=11 {
+        ids.push(upload(&app, &luis, &conversation, &format!("{number}.pdf"), "%PDF").await);
+    }
+
+    app.post(format!(
+        "/conversations/{}/messages/{}/replies",
+        conversation.id, parent.id
+    ))
+    .acting_as(&luis)
+    .json(message_with(&ids))
+    .await
+    .assert_invalid(&["attachment_ids"]);
 
     assert_eq!(Message::query().count().await?, 1);
     Ok(())
