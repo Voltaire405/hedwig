@@ -16,3 +16,5 @@
 ## Comments
 
 Pendiente: el aviso de micrófono bloqueado y la ocultación sin `MediaRecorder` se verificaron en Chrome sustituyendo `getUserMedia` (`NotAllowedError`) y `permissions.query` (`denied`). Falta bloquear el micrófono de verdad desde la configuración del sitio, porque el diálogo real de permiso no se puede manejar con la automatización del navegador.
+
+El Responsable verificó a mano el diálogo real de permiso con el micrófono. Sigue pendiente confirmar el aviso tras bloquear el micrófono en la configuración del sitio.

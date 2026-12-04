@@ -11,10 +11,12 @@
 - [x] La firma valida la duración (máximo 15 minutos) y el envío rechaza una Nota de audio acompañada de texto o de Archivos
 - [x] La Nota de audio se guarda en el formato que grabó el navegador, sin convertirla, y se descarga con su fecha y hora de envío
 - [x] Feature tests de la validación, del extracto y de la descarga; tests de Vitest de la grabación con `MediaRecorder` simulado (cancelar, detener, tope de 15 minutos, escuchar, enviar y descartar)
-- [ ] Verificación manual en el navegador, en Chrome y en Safari: grabar, enviar y reproducir en el otro navegador
+- [x] Verificación manual en el navegador, en Chrome y en Safari: grabar, enviar y reproducir en el otro navegador
 - [x] Comprobaciones locales en verde y la app arranca
 - [x] Los criterios HU citados pasan
 
 ## Comments
 
 Pendiente: en Chrome se grabó con un oscilador de `AudioContext` en lugar del micrófono. Se escuchó, se envió, el otro participante la reprodujo y se movió a otro punto, y se descargó como «Nota de audio 2026-12-03 20.28.webm» en hora de Bogotá. Faltan el micrófono real y Safari (grabar en MP4, reproducir WebM/Opus de Chrome y al revés).
+
+El Responsable verificó a mano las Notas de audio en Safari y la grabación con el micrófono real.
