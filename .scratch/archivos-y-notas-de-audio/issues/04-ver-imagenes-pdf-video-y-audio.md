@@ -6,11 +6,11 @@
 
 **Blocked by:** 01
 
-**Status:** resolved
+**Status:** ready-for-human
 
 - [x] `MessageItem` elige la presentación según el tipo y cae a la tarjeta de descarga si el navegador no puede reproducir el Archivo
 - [x] Tests de Vitest de cada presentación y de la tarjeta de respaldo
-- [x] Verificación manual en el navegador: ampliar una imagen, recorrer un PDF, reproducir un vídeo y avanzar en él (peticiones parciales a R2), y reproducir un audio
+- [ ] Verificación manual en el navegador: ampliar una imagen, recorrer un PDF, reproducir un vídeo y avanzar en él (peticiones parciales a R2), y reproducir un audio
 - [x] Comprobaciones locales en verde y la app arranca
 - [x] Los criterios HU citados pasan
 
