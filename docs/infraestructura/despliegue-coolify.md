@@ -113,4 +113,6 @@ La pestaña *Healthcheck* de la Aplicación no aplica a las aplicaciones Docker 
 2. Cambia `HEDWIG_VERSION` a la versión nueva.
 3. Redespliega y repite [Comprobar un despliegue](#comprobar-un-despliegue).
 
+En Claude Code, `/coolify-deployment <versión>` hace los pasos 2 y 3 y la comprobación.
+
 Cada despliegue recrea los contenedores, así que habrá unos segundos sin servicio. Las migraciones corren antes de que arranquen la web, la cola y el scheduler.
