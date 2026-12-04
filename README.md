@@ -62,7 +62,7 @@ AWS_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
 
 ## Imagen Docker de producción
 
-El `Dockerfile` compila en tres etapas: los assets con Node 24 y el binario release con Rust 1.99, ambos sobre Debian trixie, y un runtime `debian:trixie-slim` que lleva el binario, `public/`, `resources/views/`, un `storage/` escribible y `curl` para los health checks. No incluye Node y corre como el usuario sin privilegios `hedwig` (uid 10001).
+El `Dockerfile` compila los assets con Node y el binario release con Rust, y deja un runtime `debian:trixie-slim` sin Node que corre como el usuario sin privilegios `hedwig`. Las etapas, el porqué de cada decisión, la publicación y cómo comprobar una imagen están en [`docs/infraestructura/imagen-docker.md`](docs/infraestructura/imagen-docker.md).
 
 Cada release publica la imagen multi-plataforma (`linux/amd64` y `linux/arm64`) en `ghcr.io/voltaire405/hedwig` (ver [Versiones](#versiones)). Una misma imagen sirve para cualquier entorno: el servidor indica al navegador dónde está Reverb al cargar la página. Para construirla en local:
 
@@ -111,7 +111,7 @@ Hedwig sigue el [versionado semántico](https://semver.org/lang/es/): `MAJOR.MIN
 1. Sube `version` en `Cargo.toml` (y `Cargo.lock` con `cargo check`) y haz commit en `main`.
 2. Crea el release en GitHub con el tag `vMAJOR.MINOR.PATCH`, por ejemplo `gh release create v0.2.0 --generate-notes`.
 
-El workflow `Release` rechaza un tag que no coincida con la versión de `Cargo.toml`. Compila la imagen en un runner nativo por arquitectura y publica en GHCR las etiquetas `MAJOR.MINOR.PATCH`, `MAJOR.MINOR` y `latest` (y `MAJOR` a partir de la 1.0). Una pre-release como `v0.2.0-rc.1` no mueve `latest`.
+El detalle del proceso está en [`docs/infraestructura/publicacion-ghcr.md`](docs/infraestructura/publicacion-ghcr.md). El workflow `Release` rechaza un tag que no coincida con la versión de `Cargo.toml`. Compila la imagen en un runner nativo por arquitectura y publica en GHCR las etiquetas `MAJOR.MINOR.PATCH`, `MAJOR.MINOR` y `latest` (y `MAJOR` a partir de la 1.0). Una pre-release como `v0.2.0-rc.1` no mueve `latest`.
 
 ## Comandos útiles
 
