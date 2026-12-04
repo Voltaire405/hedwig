@@ -163,6 +163,7 @@
 8. Dado que el Usuario bloqueó el micrófono para Hedwig, cuando intenta grabar, entonces ve que el micrófono está bloqueado y que se habilita desde la configuración del navegador.
 9. Si el navegador o el equipo del Usuario no permiten grabar audio, no se muestra la opción de grabar. Hedwig funciona igual en lo demás.
 10. Dado que el micrófono no se puede usar por otra causa, por ejemplo porque otra aplicación lo está usando, cuando el Usuario intenta grabar, entonces ve que no se pudo usar el micrófono y puede volver a intentarlo.
+11. Dado que una Nota de audio espera junto al campo de escritura (3), cuando el Usuario pulsa «Enviar» o la tecla Enter en el campo (HU-02 (10)), entonces se envía la Nota de audio sola, y el texto y los Archivos que hubiera en el campo se quedan ahí para un siguiente envío. Ese «Enviar» es el único: la Nota de audio no tiene un botón de envío propio.
 
 ## Salida
 

@@ -19,7 +19,7 @@ See the **Intención** of `docs/historias/mensajes-directos.md` and `docs/histor
 
 - **HU files:** `docs/historias/mensajes-directos.md`, `docs/historias/autenticacion.md`
 - **Delivers:**
-  - `mensajes-directos.md` HU-02 (10), HU-04 (6, 7), HU-07 (5)
+  - `mensajes-directos.md` HU-02 (10), HU-04 (6, 7), HU-07 (5), HU-11 (11)
   - `autenticacion.md` HU-06 (all)
 
 ## Implementation Decisions
