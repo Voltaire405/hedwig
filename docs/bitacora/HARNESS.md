@@ -18,6 +18,7 @@ convenciones:
 
 ## 2026-12-04
 
+- **docs** · `CLAUDE.md` nombra el Administrador y los 20 Empleados que crea el seeder `messaging`: sin un Administrador de prueba, el resumen de cuenta no se podía verificar en el navegador.
 - **docs** · Skill `/coolify-deployment`, solo invocable a mano, con scripts de solo lectura que revisan las variables y el despliegue: en el primer despliegue se vaciaron variables y `running:unknown` ocultaba el estado real; los cambios en Coolify pasan por las skills del plugin `coolify`, que piden confirmación.
 - **check** · El paso de tests del frontend en CI fija `LARAVEL_BYPASS_ENV_CHECK=1`: `laravel-vite-plugin` aborta su servidor en CI y vitest lo arranca, así que `npm test` fallaba en el primer CI del repo.
 - **check** · El workflow `Release` rechaza un tag que no sea `vMAJOR.MINOR.PATCH` igual a la versión de `Cargo.toml`, y publica la imagen en GHCR compilada en un runner nativo por arquitectura: una release publica solo la versión que declara, y Rust emulado con QEMU tarda horas.

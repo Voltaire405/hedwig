@@ -10,6 +10,9 @@ convenciones:
   - Lo reemplazado no se borra; se marca (reemplazado AAAA-MM-DD: <por qué>).
 ---
 
+## 2026-12-04 · Verificación de las HU
+
+- **database** · El seeder `messaging` crea un Administrador sin Conversaciones (`admin@hedwig.test`) y 20 Empleados más, para verificar en el navegador el resumen de cuenta, la lista vacía y el tope de la búsqueda (autenticacion HU-02 (6, 7, 10, 11); mensajes-directos HU-01 (7), HU-05 (7)) · hecho
 ## 2026-12-04 · Despliegue con Docker y releases
 
 - **build** · Imagen Docker de producción en tres etapas sobre `debian:trixie-slim` con `curl`, usuario sin privilegios y perfil release con LTO (despliegue en contenedores) · hecho
