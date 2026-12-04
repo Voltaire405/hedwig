@@ -12,8 +12,8 @@ harness=$(git diff --cached --name-only --no-renames |
     grep -E '^(\.githooks|\.github/workflows|\.claude|scripts|docs/agents)/|^CLAUDE\.md$' || true)
 
 if [ -n "$harness" ] && [ "${HARNESS_NOTE:-}" != skip ] &&
-    ! echo "$staged" | grep -qx 'docs/notes/HARNESS.md'; then
-    echo "These harness changes need their line in docs/notes/HARNESS.md:"
+    ! echo "$staged" | grep -qx 'docs/bitacora/HARNESS.md'; then
+    echo "These harness changes need their line in docs/bitacora/HARNESS.md:"
     echo "$harness"
     echo "For a change with nothing to learn from, such as a typo: HARNESS_NOTE=skip git commit ..."
     exit 1

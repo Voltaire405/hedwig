@@ -67,7 +67,7 @@ User stories (HU) in `docs/historias/` are the source of truth for how the syste
 
 ### Harness notes
 
-`docs/notes/HARNESS.md` records why the checks, hooks, skills and test conventions are as they are. Read it before changing one of them or when a past mistake recurs, and add a line there for each change, following its front matter.
+`docs/bitacora/HARNESS.md` records why the checks, hooks, skills and test conventions are as they are. Read it before changing one of them or when a past mistake recurs, and add a line there for each change, following its front matter.
 
 ## Local test environment
 
