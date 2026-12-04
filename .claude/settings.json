@@ -21,6 +21,10 @@
                     {
                         "type": "command",
                         "command": "python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/fff_only.py\""
+                    },
+                    {
+                        "type": "command",
+                        "command": "python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/grill_doc.py\""
                     }
                 ]
             }
