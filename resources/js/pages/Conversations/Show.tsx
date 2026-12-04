@@ -97,6 +97,17 @@ function moveBetweenMessages(event: KeyboardEvent<HTMLOListElement>) {
 // Opening or closing a Hilo only swaps the panel; the Conversación and its loaded history stay put.
 const threadVisit = { preserveState: true, preserveScroll: true, only: ['thread', 'conversations'] };
 
+// The browser's Back restores the Mensajes without those that arrived since, so a Conversación that
+// stayed on screen asks for them again. One the Usuario had left is not asked: the request would mark
+// them read without showing which were new.
+let pathOnScreen: string | null = null;
+let restoredInPlace = false;
+if (typeof window !== 'undefined') {
+    window.addEventListener('popstate', () => {
+        restoredInPlace = window.location.pathname === pathOnScreen;
+    });
+}
+
 export default function Show(props: Props) {
     return <ConversationView key={props.conversation.id} {...props} />;
 }
@@ -144,6 +155,19 @@ function ConversationView({
     );
 
     useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
+
+    // Not beside an open Hilo, where the request would also mark read Respuestas it does not bring.
+    useEffect(() => {
+        pathOnScreen = `/conversations/${conversation.id}`;
+        if (restoredInPlace && !threadOpen) {
+            router.reload({ only: ['messages', 'conversations'] });
+        }
+        restoredInPlace = false;
+
+        return () => {
+            pathOnScreen = null;
+        };
+    }, []);
 
     // The live reload only brings the latest batch, so a Hilo under an older Mensaje is patched here.
     // Not with useEcho: on unmount it leaves the user's channel and the live props stop listening too.
