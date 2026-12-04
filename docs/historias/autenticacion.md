@@ -128,9 +128,10 @@
 1. Esta historia aplica a todos los formularios de Hedwig: el registro del primer Administrador (HU-01), la creación de cuentas (HU-02), el inicio de sesión (HU-03), el cambio de contraseña (HU-05) y el campo de escritura de Mensajes y Respuestas (`mensajes-directos.md` HU-02).
 2. Dado que el Usuario intenta enviar un formulario con campos que no cumplen sus reglas, cuando lo envía, entonces junto a cada uno de esos campos aparece un aviso, y el foco pasa al primero de ellos.
 3. Cada aviso está en español, nombra el campo y dice qué le falta o qué regla incumple, por ejemplo «Escribe tu email» o «El email no tiene un formato válido». Nunca se muestra un aviso genérico ni en otro idioma, como «Please fill out this field».
-4. El aviso de un campo desaparece cuando el Usuario lo corrige.
+4. El aviso de un campo desaparece en cuanto el Usuario modifica ese campo; si al enviar de nuevo sigue sin cumplir sus reglas, vuelve a aparecer. El aviso de que la confirmación no coincide (7) desaparece al modificar la contraseña o la confirmación.
 5. Los avisos no cambian las reglas de cada formulario: solo cambian cómo se le comunican al Usuario.
 6. El campo de escritura vacío no muestra aviso: el envío no está disponible (`mensajes-directos.md` HU-02 (10)).
+7. En el registro (HU-01) y en el cambio de contraseña (HU-05), una confirmación que no coincide, aunque esté vacía, se avisa junto a la contraseña, porque al rechazar el envío se vacían ambos campos y es el primero que hay que volver a escribir. Una confirmación vacía tiene además su propio aviso junto a la confirmación.
 
 ## Fuera de alcance
 
