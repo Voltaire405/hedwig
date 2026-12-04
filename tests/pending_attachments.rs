@@ -1,8 +1,12 @@
 use app::console::purge_stale_attachments;
-use app::models::{Attachment, Conversation, Message, User};
+use app::models::{Attachment, Message};
 use laravel::model::create;
 use laravel::storage;
 use laravel::testing::prelude::*;
+
+mod support;
+
+use support::pair;
 
 async fn attachment(hours_old: i64, path: &str, message: Option<&Message>) -> laravel::Result<Attachment> {
     let created_at = laravel::now().minus(hours_old.hours()).timestamp();
@@ -46,9 +50,7 @@ async fn it_keeps_recent_pending_files(_app: Application) -> laravel::Result<()>
 #[laravel::test]
 async fn it_keeps_files_that_belong_to_a_message(_app: Application) -> laravel::Result<()> {
     let disk = storage::fake("s3")?;
-    let ana = create!(User::factory() { name: "Ana Pérez", email: "ana@hedwig.test" }).await?;
-    let luis = create!(User::factory() { name: "Luis Gómez", email: "luis@hedwig.test" }).await?;
-    let conversation = Conversation::between(&ana, &luis).await?;
+    let (ana, _, conversation) = pair().await?;
     let message = create!(Message {
         conversation_id: conversation.id,
         user_id: ana.id,
