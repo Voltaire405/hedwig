@@ -532,3 +532,50 @@ async fn hu_10_9_a_file_of_any_type_goes_with_its_text(app: Application) -> lara
 
     Ok(())
 }
+
+async fn send_twice_at_once(app: &Application, sender: &User, conversation: &Conversation, message: serde_json::Value) {
+    let send = || {
+        app.post(messages_url(conversation))
+            .acting_as(sender)
+            .json(message.clone())
+    };
+    let (first, second) = tokio::join!(send(), send());
+    for response in [first, second] {
+        response.assert_redirect_to(format!("/conversations/{}", conversation.id));
+    }
+}
+
+#[laravel::test]
+async fn hu_02_7_a_simultaneous_retry_with_files_does_not_duplicate_the_message(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+    let anexo = upload(&app, &ana, &conversation, "anexo.pdf", "%PDF").await;
+
+    send_twice_at_once(&app, &ana, &conversation, message_with("", &[informe, anexo])).await;
+
+    assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_10_the_retry_that_loses_the_race_leaves_no_copies_behind(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+    let anexo = upload(&app, &ana, &conversation, "anexo.pdf", "%PDF").await;
+
+    send_twice_at_once(&app, &ana, &conversation, message_with("", &[informe, anexo])).await;
+
+    let mut stored: Vec<String> = storage::all_files("attachments")?.try_collect().await?;
+    stored.sort();
+    let mut sent = vec![
+        Attachment::find_or_fail(informe).await?.path,
+        Attachment::find_or_fail(anexo).await?.path,
+    ];
+    sent.sort();
+    assert_eq!(stored, sent);
+    Ok(())
+}

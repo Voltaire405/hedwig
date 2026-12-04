@@ -1,7 +1,8 @@
-use laravel::db::{self, Builder};
+use laravel::db::{self, Builder, col};
 use laravel::model::{BelongsTo, HasMany, IntoEager, Relation, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
+use serde::Serialize;
 
 use crate::models::{Attachment, Conversation, Kind, User};
 
@@ -74,6 +75,29 @@ impl Message {
         .statement()
         .await?;
         Ok(())
+    }
+}
+
+// What every participant sees of a Hilo alike, so a single notice can carry it to both.
+#[derive(Serialize, db::FromRow)]
+pub struct ThreadActivity {
+    parent_id: i64,
+    replies: i64,
+    last_reply_at: Timestamp,
+}
+
+impl ThreadActivity {
+    pub async fn of(parent: &Message) -> laravel::Result<Option<Self>> {
+        db::table("messages")
+            .select((
+                col("parent_id"),
+                col("*").count().alias("replies"),
+                col("created_at").max().alias("last_reply_at"),
+            ))
+            .filter(col("parent_id").eq(parent.id))
+            .group_by(["parent_id"])
+            .first()
+            .await
     }
 }
 
