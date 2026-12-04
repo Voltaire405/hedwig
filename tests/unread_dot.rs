@@ -23,7 +23,7 @@ async fn say(conversation: &Conversation, sender: &User, body: &str) -> laravel:
 
 async fn has_unread(app: &Application, user: &User, url: &str) -> serde_json::Value {
     let page = app.get(url).acting_as(user).await.assert_inertia();
-    page.page().props["hasUnread"].clone()
+    page.prop("hasUnread").expect("the hasUnread prop").clone()
 }
 
 #[laravel::test]

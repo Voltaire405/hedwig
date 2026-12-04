@@ -44,7 +44,7 @@ fn thread_url(conversation: &Conversation, message: &Message) -> String {
 
 async fn unread_for(app: &Application, user: &User) -> serde_json::Value {
     let page = app.get("/conversations").acting_as(user).await.assert_inertia();
-    page.page().props["conversations"][0]["unread"].clone()
+    page.prop("conversations.0.unread").expect("the unread count").clone()
 }
 
 #[laravel::test]
@@ -262,7 +262,9 @@ async fn hu_07_7_a_reply_notice_names_its_sender(app: Application) -> laravel::R
 
 async fn first_unread_message(app: &Application, user: &User, url: String) -> serde_json::Value {
     let page = app.get(url).acting_as(user).await.assert_inertia();
-    page.page().props["first_unread_message_id"].clone()
+    page.prop("first_unread_message_id")
+        .expect("the first_unread_message_id prop")
+        .clone()
 }
 
 #[laravel::test]
@@ -278,7 +280,11 @@ async fn hu_04_6_the_conversation_marks_its_first_unread_message(app: Applicatio
 
     let url = conversation_url(&conversation);
     assert_eq!(first_unread_message(&app, &ana, url.clone()).await, first_new.id);
-    assert_eq!(first_unread_message(&app, &ana, url).await, serde_json::Value::Null);
+    app.get(url)
+        .acting_as(&ana)
+        .await
+        .assert_inertia()
+        .equals("first_unread_message_id", serde_json::Value::Null);
 
     Ok(())
 }
@@ -293,7 +299,11 @@ async fn hu_04_6_nothing_is_marked_when_every_message_is_read(app: Application) 
         .assert_ok();
 
     let url = conversation_url(&conversation);
-    assert_eq!(first_unread_message(&app, &ana, url).await, serde_json::Value::Null);
+    app.get(url)
+        .acting_as(&ana)
+        .await
+        .assert_inertia()
+        .equals("first_unread_message_id", serde_json::Value::Null);
 
     Ok(())
 }

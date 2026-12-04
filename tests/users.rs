@@ -156,7 +156,7 @@ async fn create_account(app: &Application, role: &str) -> laravel::Result<Value>
     let page = response.assert_inertia();
     page.component("Users/Create").has_flash("account");
 
-    Ok(page.page().flash["account"].clone())
+    Ok(page.page().flash.get("account").expect("the account summary").clone())
 }
 
 #[laravel::test]
@@ -309,11 +309,9 @@ async fn hu_02_5_the_login_link_uses_the_application_url_whatever_the_request_ho
         .follow_redirects()
         .await;
 
-    let page = response.assert_inertia();
-    assert_eq!(
-        page.page().flash["account"]["login_url"],
-        format!("{}/login", app.config().app.url)
-    );
+    response
+        .assert_inertia()
+        .flash("account.login_url", format!("{}/login", app.config().app.url));
 
     Ok(())
 }
