@@ -6,6 +6,7 @@ import Composer, { type ComposerHandle } from '@/components/Composer';
 import { MessageItem, OutgoingItem, type Message, type Participant } from '@/components/MessageItem';
 import { threadHref } from '@/components/threadHref';
 import { type MessageSent } from '@/components/useMessageNotices';
+import { useFileDrop } from '@/components/useFileDrop';
 import { useOutbox } from '@/components/useOutbox';
 import { useTypingIndicator } from '@/components/useTypingIndicator';
 import AppLayout from '@/layouts/AppLayout';
@@ -23,6 +24,8 @@ type Props = {
 type History = { messages: Message[]; has_older: boolean };
 
 const LOAD_OLDER_THRESHOLD = 100;
+
+const dropHighlight = 'rounded-md outline-2 -outline-offset-2 outline-dashed outline-zinc-400';
 
 // The `md` breakpoint, from which the Hilo sits beside the Conversación instead of covering it.
 const sideBySide = () => window.matchMedia('(min-width: 768px)');
@@ -95,6 +98,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     });
     const myName = usePage().props.auth.user?.name;
     const composer = useRef<ComposerHandle>(null);
+    const drop = useFileDrop((files) => composer.current?.addFiles(files));
     const outbox = useOutbox(
         `${conversation.viewer_id}:${conversation.id}`,
         `/conversations/${conversation.id}/messages`,
@@ -223,7 +227,10 @@ function ConversationView({ conversation, participant, messages: recent, has_old
     return (
         <AppLayout title={participant.name}>
             <div className="flex h-full gap-6">
-                <div className={`min-w-0 flex-1 flex-col gap-4 ${thread ? 'hidden md:flex' : 'flex'}`}>
+                <div
+                    {...drop.props}
+                    className={`min-w-0 flex-1 flex-col gap-4 ${thread ? 'hidden md:flex' : 'flex'} ${drop.active ? dropHighlight : ''}`}
+                >
                     {loadingOlder && <p className="text-center text-xs text-zinc-500">Cargando Mensajes anteriores…</p>}
                     <ol
                         ref={list}
@@ -329,6 +336,7 @@ function ThreadPanel({
     // Fixed when the Hilo opens: Respuestas that arrive while it is open are read already.
     const [firstUnreadReplyId] = useState(thread.first_unread_reply_id);
     const composer = useRef<ComposerHandle>(null);
+    const drop = useFileDrop((files) => composer.current?.addFiles(files));
     const outbox = useOutbox(
         `${conversation.viewer_id}:${conversation.id}:${thread.parent.id}`,
         `/conversations/${conversation.id}/messages/${thread.parent.id}/replies`,
@@ -341,7 +349,8 @@ function ThreadPanel({
     return (
         <aside
             aria-label="Hilo"
-            className="flex min-w-0 flex-1 flex-col gap-4 md:max-w-md md:border-l md:border-zinc-200 md:pl-6"
+            {...drop.props}
+            className={`flex min-w-0 flex-1 flex-col gap-4 md:max-w-md md:border-l md:border-zinc-200 md:pl-6 ${drop.active ? dropHighlight : ''}`}
         >
             <header className="flex items-center justify-between">
                 <h2 className="font-bold">Hilo</h2>

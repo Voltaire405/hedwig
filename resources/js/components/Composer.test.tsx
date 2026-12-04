@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import Composer from './Composer';
+import Composer, { type ComposerHandle } from './Composer';
+import { useFileDrop } from './useFileDrop';
 
 afterEach(cleanup);
 
@@ -95,6 +97,213 @@ describe('Composer with Archivos', () => {
         fireEvent.submit(field.form!);
 
         expect(onSend).not.toHaveBeenCalled();
+    });
+});
+
+function pdf(name: string, contents = '%PDF-1.7') {
+    return new File([contents], name, { type: 'application/pdf' });
+}
+
+function sized(name: string, bytes: number) {
+    const file = pdf(name);
+    Object.defineProperty(file, 'size', { value: bytes });
+    return file;
+}
+
+function choose(...files: File[]) {
+    fireEvent.change(screen.getByLabelText('Adjuntar un archivo'), { target: { files } });
+}
+
+describe('Composer adding and removing Archivos', () => {
+    it('HU-10 (1): the selector takes several Archivos at once, each with its name and size', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        const informe = pdf('informe.pdf', 'a'.repeat(2048));
+        const anexo = pdf('anexo.pdf');
+
+        choose(informe, anexo);
+
+        expect(screen.getByText('informe.pdf')).toBeTruthy();
+        expect(screen.getByText('2 KB')).toBeTruthy();
+        expect(screen.getByText('anexo.pdf')).toBeTruthy();
+        fireEvent.submit(field.form!);
+        expect(onSend).toHaveBeenCalledWith('', [informe, anexo]);
+    });
+
+    it('HU-10 (1): the selector allows choosing several Archivos', () => {
+        renderComposer();
+
+        expect(screen.getByLabelText<HTMLInputElement>('Adjuntar un archivo').multiple).toBe(true);
+    });
+
+    it('HU-10 (1): Archivos added in two turns pile up', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        const informe = pdf('informe.pdf');
+        const anexo = pdf('anexo.pdf');
+
+        choose(informe);
+        choose(anexo);
+        fireEvent.submit(field.form!);
+
+        expect(onSend).toHaveBeenCalledWith('', [informe, anexo]);
+    });
+
+    it('HU-10 (1): pasting Archivos adds them and leaves the text paste alone', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        const captura = new File(['PNG'], 'captura.png', { type: 'image/png' });
+
+        const pastedFile = fireEvent.paste(field, { clipboardData: { files: [captura], types: ['Files'] } });
+        const pastedText = fireEvent.paste(field, { clipboardData: { files: [], types: ['text/plain'] } });
+
+        expect(screen.getByText('captura.png')).toBeTruthy();
+        expect(pastedFile).toBe(false);
+        expect(pastedText).toBe(true);
+        fireEvent.submit(field.form!);
+        expect(onSend).toHaveBeenCalledWith('', [captura]);
+    });
+
+    it('HU-10 (1): Archivos dropped on the area that takes them are added', () => {
+        const onSend = vi.fn();
+        const composer = createRef<ComposerHandle>();
+        function Area() {
+            const drop = useFileDrop((files) => composer.current?.addFiles(files));
+            return (
+                <section aria-label="Conversación" {...drop.props}>
+                    <Composer
+                        ref={composer}
+                        id="body"
+                        label="Mensaje"
+                        placeholder="Escribe"
+                        onSend={onSend}
+                        onSendVoiceNote={vi.fn()}
+                    />
+                </section>
+            );
+        }
+        render(<Area />);
+        const informe = pdf('informe.pdf');
+        const area = screen.getByRole('region', { name: 'Conversación' });
+
+        const dropped = fireEvent.drop(area, { dataTransfer: { files: [informe], types: ['Files'] } });
+        const droppedText = fireEvent.drop(area, { dataTransfer: { files: [], types: ['text/plain'] } });
+
+        expect(screen.getByText('informe.pdf')).toBeTruthy();
+        expect(dropped).toBe(false);
+        expect(droppedText).toBe(true);
+        fireEvent.submit(screen.getByLabelText<HTMLTextAreaElement>('Mensaje').form!);
+        expect(onSend).toHaveBeenCalledWith('', [informe]);
+    });
+
+    it('HU-10 (2): quits any Archivo before sending, and the text goes with the rest', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        const [uno, dos, tres] = [pdf('uno.pdf'), pdf('dos.pdf'), pdf('tres.pdf')];
+        choose(uno, dos, tres);
+        type(field, 'mira');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Quitar dos.pdf' }));
+
+        expect(screen.queryByText('dos.pdf')).toBeNull();
+        fireEvent.submit(field.form!);
+        expect(onSend).toHaveBeenCalledWith('mira', [uno, tres]);
+    });
+
+    it('HU-10 (2): with every Archivo quit and no text, nothing is sent', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        choose(pdf('uno.pdf'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Quitar uno.pdf' }));
+        fireEvent.submit(field.form!);
+
+        expect(onSend).not.toHaveBeenCalled();
+        expect(field.required).toBe(true);
+    });
+
+    it('HU-10 (7): the tenth Archivo fits and the eleventh is refused with the maximum', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        const ten = Array.from({ length: 10 }, (_, number) => pdf(`${number + 1}.pdf`));
+        choose(...ten);
+        expect(screen.queryByText(/como máximo 10/)).toBeNull();
+
+        choose(pdf('11.pdf'));
+
+        expect(screen.queryByText('11.pdf')).toBeNull();
+        expect(screen.getByText('Un Mensaje lleva como máximo 10 Archivos.')).toBeTruthy();
+        fireEvent.submit(field.form!);
+        expect(onSend).toHaveBeenCalledWith('', ten);
+    });
+
+    it('HU-10 (7): a batch that does not fit adds none of its Archivos', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        const eight = Array.from({ length: 8 }, (_, number) => pdf(`${number + 1}.pdf`));
+        choose(...eight);
+
+        choose(pdf('9.pdf'), pdf('10.pdf'), pdf('11.pdf'));
+
+        expect(screen.queryByText('9.pdf')).toBeNull();
+        expect(screen.getByText('Un Mensaje lleva como máximo 10 Archivos.')).toBeTruthy();
+        fireEvent.submit(field.form!);
+        expect(onSend).toHaveBeenCalledWith('', eight);
+    });
+
+    it('HU-10 (7): quitting an Archivo makes room again and a good batch clears the notice', () => {
+        renderComposer();
+        choose(...Array.from({ length: 10 }, (_, number) => pdf(`${number + 1}.pdf`)));
+        choose(pdf('11.pdf'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Quitar 1.pdf' }));
+        choose(pdf('11.pdf'));
+
+        expect(screen.getByText('11.pdf')).toBeTruthy();
+        expect(screen.queryByText(/como máximo 10/)).toBeNull();
+    });
+
+    it('HU-10 (8): an Archivo of exactly 1 GB is added and a bigger one is refused', () => {
+        const field = renderComposer();
+
+        choose(sized('justo.mkv', 1024 ** 3));
+        choose(sized('enorme.mkv', 1024 ** 3 + 1));
+
+        expect(screen.getByText('justo.mkv')).toBeTruthy();
+        expect(screen.queryByText('enorme.mkv')).toBeNull();
+        expect(screen.getByText('«enorme.mkv» supera el máximo de 1 GB.')).toBeTruthy();
+        expect(field.required).toBe(false);
+    });
+
+    it('HU-10 (11): an empty Archivo is not added and the Usuario is told it is empty', () => {
+        const field = renderComposer();
+
+        choose(pdf('vacio.txt', ''));
+
+        expect(screen.queryByText('vacio.txt')).toBeNull();
+        expect(screen.getByText('«vacio.txt» está vacío.')).toBeTruthy();
+        expect(field.required).toBe(true);
+    });
+
+    it('HU-10 (8, 11): the refused Archivos of a batch do not stop the good ones', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        const informe = pdf('informe.pdf');
+
+        choose(pdf('vacio.txt', ''), informe, sized('enorme.mkv', 1024 ** 3 + 1));
+
+        expect(screen.getByText('«vacio.txt» está vacío. «enorme.mkv» supera el máximo de 1 GB.')).toBeTruthy();
+        fireEvent.submit(field.form!);
+        expect(onSend).toHaveBeenCalledWith('', [informe]);
+    });
+
+    it('HU-10 (11): an empty Archivo in a full batch is told empty, not counted against the maximum', () => {
+        renderComposer();
+        choose(...Array.from({ length: 10 }, (_, number) => pdf(`${number + 1}.pdf`)));
+
+        choose(pdf('vacio.txt', ''));
+
+        expect(screen.getByText('«vacio.txt» está vacío.')).toBeTruthy();
     });
 });
 

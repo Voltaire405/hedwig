@@ -8,14 +8,15 @@ import {
     type Ref,
 } from 'react';
 
+import { admitFiles } from '@/components/admitFiles';
 import { fileSize } from '@/components/fileSize';
-import { PaperclipIcon } from '@/components/icons';
+import { CloseIcon, PaperclipIcon } from '@/components/icons';
 import type { VoiceNote } from '@/components/useOutbox';
 import { VoiceRecorder } from '@/components/VoiceRecorder';
 
 const MAX_MESSAGE_LENGTH = 4000;
 
-export type ComposerHandle = { restore: (body: string, error: string) => void };
+export type ComposerHandle = { restore: (body: string, error: string) => void; addFiles: (files: File[]) => void };
 
 type Props = {
     id: string;
@@ -68,6 +69,13 @@ export default function Composer({
     const [rejection, setRejection] = useState<string>();
     const [files, setFiles] = useState<File[]>([]);
 
+    const addFiles = (incoming: File[]) => {
+        const admitted = admitFiles(files, incoming);
+        setFiles(admitted.files);
+        setRejection(admitted.notices.length > 0 ? admitted.notices.join(' ') : undefined);
+        field.current?.focus();
+    };
+
     useImperativeHandle(
         ref,
         () => ({
@@ -80,8 +88,9 @@ export default function Composer({
                 }
                 setRejection(error);
             },
+            addFiles,
         }),
-        [],
+        [files],
     );
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -120,6 +129,13 @@ export default function Composer({
                     }
                     sendOnEnter(event);
                 }}
+                onPaste={(event) => {
+                    const pasted = [...event.clipboardData.files];
+                    if (pasted.length > 0) {
+                        event.preventDefault();
+                        addFiles(pasted);
+                    }
+                }}
                 onChange={(event) => {
                     setLength(fitToLimit(event.currentTarget));
                     onDraftChange?.(event.currentTarget.value);
@@ -136,6 +152,14 @@ export default function Composer({
                         >
                             <span className="max-w-48 truncate font-medium">{file.name}</span>
                             <span className="text-zinc-500">{fileSize(file.size)}</span>
+                            <button
+                                type="button"
+                                onClick={() => setFiles((current) => current.filter((_, at) => at !== index))}
+                                aria-label={`Quitar ${file.name}`}
+                                className="rounded p-0.5 text-zinc-500 hover:bg-zinc-100"
+                            >
+                                <CloseIcon />
+                            </button>
                         </li>
                     ))}
                 </ul>
@@ -146,12 +170,11 @@ export default function Composer({
                     <PaperclipIcon />
                     <input
                         type="file"
+                        multiple
                         className="sr-only"
                         onChange={(event) => {
-                            const chosen = [...(event.currentTarget.files ?? [])];
-                            setFiles((current) => [...current, ...chosen]);
+                            addFiles([...(event.currentTarget.files ?? [])]);
                             event.currentTarget.value = '';
-                            field.current?.focus();
                         }}
                     />
                 </label>
