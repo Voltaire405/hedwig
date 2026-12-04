@@ -10,6 +10,10 @@ convenciones:
   - Lo reemplazado no se borra; se marca (reemplazado AAAA-MM-DD: <por qué>).
 ---
 
+## 2026-12-04 · Despliegue con Docker y releases
+
+- **realtime** · La página dice al navegador dónde está Reverb al cargar, en vez de fijarlo al compilar los assets (una imagen sirve a cualquier entorno) · hecho
+
 ## 2026-12-04 · Marca de lo que llega sin estar a la vista
 
 - **messaging** · Lo que llega con la pestaña oculta o la Conversación tapada se marca por el `message_id` del aviso (mensajes-directos HU-04 (8), HU-07 (9); `.scratch/no-leidos-boton-enviar-y-validacion/issues/05-marcar-lo-que-llega-sin-estar-a-la-vista.md`) · pendiente: lo que llega con el socket caído y lo ya leído en otra pestaña

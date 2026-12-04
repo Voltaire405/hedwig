@@ -4,6 +4,7 @@ import { echo } from '@inertiajs/react/echo';
 import { configureEcho } from '@laravel/echo-react';
 
 import { liveOptions } from './live';
+import { reverbConnection } from './reverb';
 
 // Registered before createInertiaApp so it runs ahead of Inertia's own popstate listener, which
 // would otherwise swap the page before a guard could keep it. A page vetoes the swap by
@@ -19,6 +20,7 @@ if (typeof window !== 'undefined') {
 configureEcho({
     broadcaster: 'reverb',
     namespace: false,
+    ...(typeof document === 'undefined' ? {} : reverbConnection()),
 });
 
 void createInertiaApp({

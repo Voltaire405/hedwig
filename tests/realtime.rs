@@ -19,6 +19,17 @@ fn app_signing_channels() -> Application {
         .create()
 }
 
+fn app_with_public_reverb() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("REVERB_APP_KEY", "public-key"),
+            ("VITE_REVERB_HOST", "ws.hedwig.test"),
+            ("VITE_REVERB_PORT", "443"),
+            ("VITE_REVERB_SCHEME", "https"),
+        ])
+        .create()
+}
+
 async fn pair() -> laravel::Result<(User, User, Conversation)> {
     let ana = create!(User::factory() { name: "Ana Pérez", email: "ana@hedwig.test" }).await?;
     let luis = create!(User::factory() { name: "Luis Gómez", email: "luis@hedwig.test" }).await?;
@@ -229,6 +240,16 @@ async fn hu_02_7_retrying_a_stored_message_notifies_again(app: Application) -> l
 
     broadcasts.assert_broadcasted_times::<MessageSent>(2);
     assert_eq!(Message::query().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = app_with_public_reverb)]
+async fn the_page_tells_the_browser_where_reverb_listens(app: Application) -> laravel::Result<()> {
+    app.get("/register")
+        .await
+        .assert_ok()
+        .assert_see(r#"{"key":"public-key","host":"ws.hedwig.test","port":443,"scheme":"https"}"#);
 
     Ok(())
 }
