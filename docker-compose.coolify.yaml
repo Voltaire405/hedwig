@@ -49,6 +49,7 @@ services:
 
     web:
         <<: *app
+        expose: ['8000']
         depends_on:
             migrate: { condition: service_completed_successfully }
         healthcheck:
@@ -75,6 +76,7 @@ services:
 
     reverb:
         <<: *app
+        expose: ['8080']
         command: ['reverb:start']
         healthcheck:
             test: ['CMD', 'curl', '-sS', '-o', '/dev/null', 'http://127.0.0.1:8080']
