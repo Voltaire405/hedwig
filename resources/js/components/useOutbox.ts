@@ -151,9 +151,26 @@ function markFailed(key: string, clientId: string) {
     changeMessage(key, clientId, (pending) => ({ ...pending, failed: true }));
 }
 
-// Hedwig does not say which Archivo it refused, so the retry uploads them all.
-function resetUploads(message: Outgoing): Upload[] {
-    return message.uploads.map((upload) => ({ ...upload, progress: 0, attachmentId: null }));
+const refusedIndex = /^attachment_ids\.(\d+)$/;
+
+// Hedwig names each Archivo it refused by its index, so the retry uploads only those; when it names
+// none, the retry uploads them all.
+function resetRefused(message: Outgoing, errors: Record<string, string>): Upload[] {
+    const refused = new Set(
+        Object.keys(errors).flatMap((field) => {
+            const index = refusedIndex.exec(field)?.[1];
+
+            return index === undefined ? [] : [Number(index)];
+        }),
+    );
+
+    return message.uploads.map((upload, index) =>
+        refused.size === 0 || refused.has(index) ? { ...upload, progress: 0, attachmentId: null } : upload,
+    );
+}
+
+function firstRefusal(errors: Record<string, string>) {
+    return Object.entries(errors).find(([field]) => refusedIndex.test(field))?.[1];
 }
 
 function post({ key, url, onRejected }: Destination, clientId: string) {
@@ -180,7 +197,8 @@ function post({ key, url, onRejected }: Destination, clientId: string) {
             async: true,
             onSuccess: () => changeMessage(key, clientId, () => null),
             onError: (errors) => {
-                const error = errors.body ?? errors.attachment_ids ?? 'No se pudo enviar el Mensaje.';
+                const error =
+                    errors.body ?? errors.attachment_ids ?? firstRefusal(errors) ?? 'No se pudo enviar el Mensaje.';
                 if (message.uploads.length === 0) {
                     changeMessage(key, clientId, () => null);
                     onRejected(message.body, error);
@@ -191,7 +209,7 @@ function post({ key, url, onRejected }: Destination, clientId: string) {
                     ...pending,
                     failed: true,
                     error,
-                    uploads: resetUploads(pending),
+                    uploads: resetRefused(pending, errors),
                 }));
             },
             onHttpException: failed,

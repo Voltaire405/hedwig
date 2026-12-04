@@ -40,7 +40,7 @@ pub async fn deliver(
         .filter(Attachment::id.is_in(&outgoing.attachment_ids))
         .get()
         .await?;
-    let pending = sendable(found, &outgoing.attachment_ids, sender, conversation)?;
+    let pending = uploaded_and_sendable(found, &outgoing.attachment_ids, sender, conversation).await?;
     check_voice_note_goes_alone(&pending, body)?;
     let final_paths = copy_to_final_keys(&pending).await?;
 
@@ -98,7 +98,9 @@ async fn store(
         if let Some(delivered) = delivered_attachments(sender, outgoing.client_id).await? {
             return Ok(Stored::AlreadyDelivered(delivered));
         }
-        let mut attachments = sendable(locked, &outgoing.attachment_ids, sender, conversation)?;
+        let (listed, refusals) = sendable(locked, &outgoing.attachment_ids, sender, conversation);
+        refuse_any(refusals)?;
+        let mut attachments: Vec<Attachment> = listed.into_iter().map(|(_, attachment)| attachment).collect();
 
         // A savepoint, so a retry that loses the race to the unique index leaves the transaction usable.
         let created = db::transaction(async |_| {
@@ -145,17 +147,39 @@ async fn delivered_attachments(sender: &User, client_id: Uuid) -> laravel::Resul
     }
 }
 
-// Returns the Archivos in the order the sender listed them. Each one refused gets its own error at
-// its index, so the sender's retry uploads only those again.
+// Checks every Archivo before refusing any, so the sender's retry uploads again all those refused
+// and only them.
+async fn uploaded_and_sendable(
+    found: Vec<Attachment>,
+    requested: &[i64],
+    sender: &User,
+    conversation: &Conversation,
+) -> laravel::Result<Vec<Attachment>> {
+    let (listed, mut refusals) = sendable(found, requested, sender, conversation);
+    let Ok(uploads) = task::map(&listed, MAX_ATTACHMENTS, async |(_, attachment)| {
+        Ok::<_, Infallible>(has_its_size(&attachment.path, attachment).await)
+    })
+    .await;
+    for ((index, attachment), uploaded) in listed.iter().zip(uploads) {
+        if !uploaded? {
+            refuse_unfinished(&mut refusals, *index, attachment);
+        }
+    }
+    refuse_any(refusals)?;
+    Ok(listed.into_iter().map(|(_, attachment)| attachment).collect())
+}
+
+// The Archivos the sender may send, in the order listed and each with its index there, along with
+// an error for each one refused.
 fn sendable(
     mut found: Vec<Attachment>,
     requested: &[i64],
     sender: &User,
     conversation: &Conversation,
-) -> laravel::Result<Vec<Attachment>> {
-    let mut errors = InvalidInput::new();
-    let mut attachments = Vec::with_capacity(requested.len());
-    for id in requested {
+) -> (Vec<(usize, Attachment)>, InvalidInput) {
+    let mut refusals = InvalidInput::new();
+    let mut listed = Vec::with_capacity(requested.len());
+    for (index, id) in requested.iter().enumerate() {
         let position = found.iter().position(|attachment| attachment.id == *id);
         match position.map(|position| found.swap_remove(position)) {
             Some(attachment)
@@ -163,17 +187,32 @@ fn sendable(
                     && attachment.conversation_id == conversation.id
                     && attachment.message_id.is_none() =>
             {
-                attachments.push(attachment);
+                listed.push((index, attachment));
             }
             _ => {
-                errors.add("attachment_ids", "Uno de los Archivos no se puede enviar.");
+                refusals.add(
+                    format!("attachment_ids.{index}"),
+                    "Uno de los Archivos no se puede enviar.",
+                );
             }
         }
     }
-    if !errors.is_empty() {
-        return Err(errors.into());
+    (listed, refusals)
+}
+
+fn refuse_unfinished(refusals: &mut InvalidInput, index: usize, attachment: &Attachment) {
+    refusals.add(
+        format!("attachment_ids.{index}"),
+        format!("«{}» no terminó de subirse. Vuelve a intentarlo.", attachment.name),
+    );
+}
+
+fn refuse_any(refusals: InvalidInput) -> laravel::Result<()> {
+    if refusals.is_empty() {
+        Ok(())
+    } else {
+        Err(refusals.into())
     }
-    Ok(attachments)
 }
 
 fn check_voice_note_goes_alone(attachments: &[Attachment], body: Option<&str>) -> laravel::Result<()> {
@@ -198,33 +237,36 @@ async fn copy_to_final_keys(attachments: &[Attachment]) -> laravel::Result<Vec<S
     )
     .await;
 
-    let mut errors = InvalidInput::new();
+    let mut refusals = InvalidInput::new();
     let mut failure = None;
-    for (attachment, copy) in attachments.iter().zip(copies) {
+    for (index, (attachment, copy)) in attachments.iter().zip(copies).enumerate() {
         match copy {
             Ok(true) => {}
-            Ok(false) => {
-                errors.add(
-                    "attachment_ids",
-                    format!("«{}» no terminó de subirse. Vuelve a intentarlo.", attachment.name),
-                );
-            }
+            Ok(false) => refuse_unfinished(&mut refusals, index, attachment),
             Err(error) => failure = failure.or(Some(error)),
         }
     }
-    if failure.is_some() || !errors.is_empty() {
+    let copied = match failure {
+        Some(error) => Err(error),
+        None => refuse_any(refusals),
+    };
+    if copied.is_err() {
         discard(&final_paths).await;
-        return Err(failure.unwrap_or_else(|| errors.into()));
     }
-    Ok(final_paths)
+    copied.map(|()| final_paths)
 }
 
 async fn arrived_whole(attachment: &Attachment, final_path: &str) -> laravel::Result<bool> {
     match storage::copy(&attachment.path, final_path).await {
-        Ok(()) => {
-            let metadata = storage::metadata(final_path).await?;
-            Ok(i64::try_from(metadata.size).is_ok_and(|size| size == attachment.size))
-        }
+        Ok(()) => has_its_size(final_path, attachment).await,
+        Err(error) if error.is::<storage::NotFound>() => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+async fn has_its_size(path: &str, attachment: &Attachment) -> laravel::Result<bool> {
+    match storage::metadata(path).await {
+        Ok(metadata) => Ok(i64::try_from(metadata.size).is_ok_and(|size| size == attachment.size)),
         Err(error) if error.is::<storage::NotFound>() => Ok(false),
         Err(error) => Err(error),
     }

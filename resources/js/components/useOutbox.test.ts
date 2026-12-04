@@ -309,7 +309,7 @@ describe('useOutbox', () => {
 
         act(() =>
             posts[0].onError({
-                attachment_ids: '«plano.pdf» no terminó de subirse. Vuelve a intentarlo.',
+                'attachment_ids.0': '«plano.pdf» no terminó de subirse. Vuelve a intentarlo.',
             }),
         );
 
@@ -324,7 +324,32 @@ describe('useOutbox', () => {
         ]);
     });
 
-    it('HU-10 (6): after Hedwig rejects the Archivos, the retry uploads them all again', async () => {
+    it('HU-10 (6): after Hedwig refuses some Archivos, the retry uploads only those again', async () => {
+        const outbox = openOutbox(freshKey('conversation-1'));
+        act(() => outbox.result.current.send('mira', [file('plano.pdf'), file('acta.pdf'), file('foto.png')]));
+        await settle();
+        act(() => ['plano.pdf', 'acta.pdf', 'foto.png'].forEach((name) => uploadOf(name).finish()));
+        await settle();
+        act(() =>
+            posts[0].onError({
+                'attachment_ids.0': 'Uno de los Archivos no se puede enviar.',
+                'attachment_ids.2': '«foto.png» no terminó de subirse. Vuelve a intentarlo.',
+            }),
+        );
+        expect(outbox.result.current.outgoing[0].error).toBe('Uno de los Archivos no se puede enviar.');
+
+        act(() => outbox.result.current.retry(outbox.result.current.outgoing[0]));
+        await settle();
+        act(() => ['plano.pdf', 'foto.png'].forEach((name) => uploadOf(name).finish()));
+        await settle();
+
+        expect(signed.slice(3).sort()).toEqual(['foto.png', 'plano.pdf']);
+        expect(posts[1].data.attachment_ids[1]).toBe(posts[0].data.attachment_ids[1]);
+        expect(posts[1].data.attachment_ids).not.toContain(posts[0].data.attachment_ids[0]);
+        expect(posts[1].data.attachment_ids).not.toContain(posts[0].data.attachment_ids[2]);
+    });
+
+    it('HU-10 (6): after Hedwig rejects the Archivos without naming one, the retry uploads them all again', async () => {
         const outbox = openOutbox(freshKey('conversation-1'));
         act(() => outbox.result.current.send('mira', [file('plano.pdf')]));
         await settle();

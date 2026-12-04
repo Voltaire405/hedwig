@@ -137,7 +137,7 @@ async fn hu_10_5_a_file_that_never_arrived_is_not_sent(app: Application) -> lara
         .acting_as(&ana)
         .json(message_with("", &[missing.id]))
         .await
-        .assert_invalid(&["attachment_ids"]);
+        .assert_invalid(&["attachment_ids.0"]);
 
     assert_eq!(Message::query().count().await?, 0);
     assert_eq!(Attachment::find_or_fail(missing.id).await?.message_id, None);
@@ -156,7 +156,8 @@ async fn hu_10_5_a_file_that_arrived_incomplete_is_not_sent(app: Application) ->
         .acting_as(&ana)
         .json(json!({ "body": "Te mando los dos", "attachment_ids": [whole, cut.id], "client_id": laravel::str::uuid().to_string() }))
         .await
-        .assert_invalid(&["attachment_ids"]);
+        .assert_invalid(&["attachment_ids.1"])
+        .assert_valid(&["attachment_ids.0"]);
 
     assert_eq!(Message::query().count().await?, 0);
     assert_eq!(Attachment::find_or_fail(whole).await?.message_id, None);
@@ -193,7 +194,7 @@ async fn hu_10_10_someone_elses_file_cannot_be_sent(app: Application) -> laravel
             .acting_as(&ana)
             .json(message_with("", &ids))
             .await
-            .assert_invalid(&["attachment_ids"]);
+            .assert_invalid(&["attachment_ids.0"]);
     }
 
     assert_eq!(Message::query().count().await?, 1);
@@ -345,7 +346,8 @@ async fn hu_10_5_a_failed_send_leaves_every_file_pending_so_a_retry_still_works(
         .acting_as(&ana)
         .json(message.clone())
         .await
-        .assert_invalid(&["attachment_ids"]);
+        .assert_invalid(&["attachment_ids.1"])
+        .assert_valid(&["attachment_ids.0"]);
 
     assert_eq!(Attachment::find_or_fail(whole.id).await?.path, whole.path);
     disk.assert_exists(&whole.path).await;
@@ -577,5 +579,44 @@ async fn hu_10_10_the_retry_that_loses_the_race_leaves_no_copies_behind(app: App
     ];
     sent.sort();
     assert_eq!(stored, sent);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_6_every_refused_file_gets_its_own_error_so_only_those_go_up_again(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, luis, conversation) = pair().await?;
+    let whole = upload(&app, &ana, &conversation, "anexo.pdf", "%PDF-1.7").await;
+    let luis_file = upload(&app, &luis, &conversation, "de-luis.pdf", "%PDF").await;
+    let cut = sign(&app, &ana, &conversation, pdf("informe.pdf", 8)).await;
+    storage::put(&cut.path, "%PDF").await?;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with("", &[whole, luis_file, cut.id]))
+        .await
+        .assert_invalid(&["attachment_ids.1", "attachment_ids.2"])
+        .assert_valid(&["attachment_ids.0", "attachment_ids"]);
+
+    assert_eq!(Message::query().count().await?, 0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_6_a_file_listed_twice_is_refused_the_second_time(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with("", &[informe, informe]))
+        .await
+        .assert_invalid(&["attachment_ids.1"])
+        .assert_valid(&["attachment_ids.0"]);
+
+    assert_eq!(Message::query().count().await?, 0);
     Ok(())
 }
