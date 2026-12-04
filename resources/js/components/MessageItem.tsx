@@ -30,7 +30,7 @@ export type Message = {
 
 export const sentAt = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
 
-type Props = { message: Message; onReply?: () => void; children?: ReactNode };
+type Props = { message: Message; unread?: boolean; onReply?: () => void; children?: ReactNode };
 
 function replyOnT(event: KeyboardEvent<HTMLLIElement>, onReply?: () => void) {
     if (onReply && event.target === event.currentTarget && event.key.toLowerCase() === 't') {
@@ -39,13 +39,16 @@ function replyOnT(event: KeyboardEvent<HTMLLIElement>, onReply?: () => void) {
     }
 }
 
-export function MessageItem({ message, onReply, children }: Props) {
+export function MessageItem({ message, unread, onReply, children }: Props) {
     return (
         <li
             data-message
+            data-unread={unread || undefined}
             tabIndex={onReply ? -1 : undefined}
             onKeyDown={(event) => replyOnT(event, onReply)}
-            className="group relative flex min-w-0 gap-3 rounded-md px-2 py-1 hover:bg-zinc-50 focus:outline-none focus-within:bg-zinc-100"
+            className={`group relative flex min-w-0 gap-3 rounded-md px-2 py-1 focus:outline-none ${
+                unread ? 'bg-brand-50 focus-within:bg-brand-100' : 'hover:bg-zinc-50 focus-within:bg-zinc-100'
+            }`}
         >
             {onReply && (
                 <div className="absolute -top-4 right-2 z-10 hidden rounded-lg border border-zinc-200 bg-white p-0.5 shadow-sm group-focus-within:flex group-hover:flex">

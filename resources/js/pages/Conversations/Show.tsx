@@ -1,9 +1,10 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import { CloseIcon } from '@/components/icons';
 import Composer, { type ComposerHandle } from '@/components/Composer';
 import { MessageItem, OutgoingItem, type Message, type Participant } from '@/components/MessageItem';
+import { MessagesWithUnread } from '@/components/MessagesWithUnread';
 import { threadHref } from '@/components/threadHref';
 import { type MessageSent } from '@/components/useMessageNotices';
 import { useFileDrop } from '@/components/useFileDrop';
@@ -341,8 +342,6 @@ function ThreadPanel({
         lastIncomingMessageId: thread.replies.findLast((reply) => reply.sender.id === participant.id)?.id,
     });
     const myName = usePage().props.auth.user?.name;
-    // Fixed when the Hilo opens: Respuestas that arrive while it is open are read already.
-    const [firstUnreadReplyId] = useState(thread.first_unread_reply_id);
     const { drop, outbox, composerProps } = useComposerOutbox(
         conversation.id,
         `${conversation.viewer_id}:${conversation.id}:${thread.parent.id}`,
@@ -372,18 +371,11 @@ function ThreadPanel({
             <ol className="scrollbar-none flex min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto">
                 <MessageItem message={thread.parent} />
                 <li aria-hidden className="border-t border-zinc-200" />
-                {thread.replies.map((reply) => (
-                    <Fragment key={reply.id}>
-                        {reply.id === firstUnreadReplyId && (
-                            <li className="flex items-center gap-2 text-xs font-semibold text-red-600">
-                                <span className="h-px flex-1 bg-red-300" />
-                                Nuevo
-                                <span className="h-px flex-1 bg-red-300" />
-                            </li>
-                        )}
-                        <MessageItem message={reply} />
-                    </Fragment>
-                ))}
+                <MessagesWithUnread
+                    messages={thread.replies}
+                    firstUnreadId={thread.first_unread_reply_id}
+                    viewerId={conversation.viewer_id}
+                />
                 {outbox.outgoing.map((message) => (
                     <OutgoingItem key={message.client_id} message={message} sender={myName} outbox={outbox} />
                 ))}
