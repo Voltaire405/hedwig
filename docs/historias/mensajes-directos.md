@@ -20,7 +20,7 @@
 | HU-04 | Consulta de una Conversación | Usuario | Salida | 0/9 |
 | HU-05 | Lista de Conversaciones | Usuario | Salida | 15/15 |
 | HU-07 | Consulta de un Hilo | Usuario | Salida | 9/9 |
-| HU-09 | Avisos de Mensajes nuevos | Usuario | Salida | 6/9 |
+| HU-09 | Avisos de Mensajes nuevos | Usuario | Salida | 0/9 |
 | HU-12 | Consulta y descarga de Archivos y Notas de audio | Usuario | Salida | 8/8 |
 
 ## Prerrequisitos
@@ -243,15 +243,15 @@
 
 **Criterios de aceptación:**
 
-1. [x] Dado que el Usuario activó los avisos (HU-08) y tiene Hedwig abierto pero ninguna pestaña de Hedwig a la vista, porque está en otra pestaña o la ventana del navegador está minimizada o tapada por completo, cuando el otro participante le envía un Mensaje, entonces recibe un aviso del navegador en menos de 5 segundos. Una pestaña de Hedwig que se ve en pantalla está a la vista aunque su ventana no tenga el foco.
-2. [x] Las Respuestas que envía el otro participante (HU-06) también generan aviso, igual que los Mensajes.
-3. [x] El aviso muestra el nombre de quien envió el Mensaje y el comienzo de su texto.
-4. [x] Dado que el Usuario recibió un aviso, cuando hace clic en él, entonces Hedwig pasa al frente con esa Conversación abierta; si el aviso es de una Respuesta, también con su Hilo abierto. Si el Administrador tiene abierto el resumen de una cuenta (`autenticacion.md` HU-02 (10)), el clic solo trae Hedwig al frente: el resumen sigue abierto y la Conversación no se abre.
-5. [ ] Si alguna pestaña de Hedwig está a la vista, no se muestra aviso, aunque esté en otra Conversación o en Inicio, porque allí la lista ya se actualiza sola (HU-05 (6)).
+1. [ ] Dado que el Usuario activó los avisos (HU-08) y tiene Hedwig abierto pero ninguna pestaña de Hedwig a la vista, porque está en otra pestaña o la ventana del navegador está minimizada o tapada por completo, cuando el otro participante le envía un Mensaje, entonces recibe un aviso del navegador en menos de 5 segundos. Una pestaña de Hedwig que se ve en pantalla está a la vista aunque su ventana no tenga el foco.
+2. [ ] Las Respuestas que envía el otro participante (HU-06) también generan aviso, igual que los Mensajes.
+3. [ ] El aviso muestra el nombre de quien envió el Mensaje y el comienzo de su texto.
+4. [ ] Dado que el Usuario recibió un aviso, cuando hace clic en él, entonces Hedwig pasa al frente con esa Conversación abierta; si el aviso es de una Respuesta, también con su Hilo abierto. Si el Administrador tiene abierto el resumen de una cuenta (`autenticacion.md` HU-02 (10)), el clic solo trae Hedwig al frente: el resumen sigue abierto y la Conversación no se abre.
+5. [ ] Si alguna pestaña de Hedwig está a la vista en un navegador, ese navegador no muestra aviso, aunque la pestaña esté en otra Conversación o en Inicio, porque allí la lista ya se actualiza sola (HU-05 (6)). Las pestañas de otros navegadores o dispositivos del Usuario no cuentan, porque los avisos se activan en cada navegador (HU-08 (7)).
 6. [ ] Cada Conversación tiene como máximo un aviso: el de un Mensaje o una Respuesta nuevos reemplaza al anterior de la misma Conversación.
-7. [ ] El Usuario recibe un solo aviso por Mensaje aunque tenga varias pestañas de Hedwig abiertas.
-8. [x] Los Mensajes del propio Usuario no generan aviso, tampoco en la Conversación consigo mismo.
-9. [x] Si el Mensaje o la Respuesta no tienen texto, el aviso muestra, en lugar del comienzo del texto (3), el mismo extracto que la lista de Conversaciones (HU-05 (15)).
+7. [ ] El Usuario recibe un solo aviso por Mensaje en cada navegador, aunque tenga varias pestañas de Hedwig abiertas en él.
+8. [ ] Los Mensajes del propio Usuario no generan aviso, tampoco en la Conversación consigo mismo.
+9. [ ] Si el Mensaje o la Respuesta no tienen texto, el aviso muestra, en lugar del comienzo del texto (3), el mismo extracto que la lista de Conversaciones (HU-05 (15)).
 
 ### HU-12: Consulta y descarga de Archivos y Notas de audio
 
@@ -342,7 +342,7 @@ Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) 
 
 **Resumen:** 107 criterios: 104 cumplen, 0 parciales, 3 no cumplen, 0 no verificables. HU-04 (8), HU-07 (2, 9) y HU-12 (3) cuentan como cumplidos por la prueba manual del Responsable, con los huecos anotados en su fila.
 
-HU-04 se enmendó después de esta verificación con el criterio 9, que resuelve el defecto de «Atrás» sospechado abajo. Sus filas describen la versión anterior y queda pendiente de verificar de nuevo.
+HU-04 se enmendó después de esta verificación con el criterio 9, que resuelve el defecto de «Atrás» sospechado abajo. Sus filas describen la versión anterior y queda pendiente de verificar de nuevo. HU-09 se enmendó también: los criterios 5 y 7 cuentan las pestañas de un mismo navegador; sus filas describen la versión anterior.
 
 | HU | Criterio | Estado | Evidencia u observación |
 |---|---|---|---|
