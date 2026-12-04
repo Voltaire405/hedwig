@@ -5,6 +5,7 @@
 set -e
 
 sh .claude/hooks/bitacora-check.sh
+python3 -B .claude/hooks/historias_check.py
 sh scripts/test-check.sh
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR)

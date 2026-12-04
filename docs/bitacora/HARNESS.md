@@ -30,6 +30,7 @@ convenciones:
 - **docs** · Sin registro propio de cambios en las HU: el estado está en las casillas de cada criterio y el porqué en git.
 - **docs** · `docs/agents/user-stories.md` incluye las reglas de las casillas: se generó antes de que existieran.
 - **hook** · `historias_pending.py` lista al iniciar sesión los criterios pendientes o sin casilla: que ninguna HU enmendada se pierda de vista.
+- **check** · `historias_check.py` rechaza criterios sin casilla y enmiendas que conservan `[x]` (salida `HU_CHECK=skip`): una enmienda debe verificarse de nuevo.
 - **config** · (local) Plugin `mtt-05-productivity-skills` habilitado: `/retro` usa su skill `writing-for-agents`.
 - **config** · (local) Los plugins de gedsys instalados seguían en `2a68c38`, sin casillas ni modo Verificación: el repo de plugins ahora exige subir la versión con cada cambio.
 - **docs** · El plugin `harness` (`/setup-harness`) instala esta bitácora y sus hooks en otro proyecto: para no empezar de cero.

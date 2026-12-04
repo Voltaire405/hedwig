@@ -16,6 +16,7 @@ HOOKS = os.path.dirname(os.path.abspath(__file__))
 # Each takes --all to read the working tree, as `git commit -a` will commit it.
 CHECKS = [
     ["sh", os.path.join(HOOKS, "bitacora-check.sh")],
+    [sys.executable, "-B", os.path.join(HOOKS, "historias_check.py")],
 ]
 # Short options of `git commit` that take the next word, or the rest of their cluster, as argument.
 TAKES_ARGUMENT = set("mFCct")
