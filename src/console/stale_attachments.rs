@@ -4,10 +4,9 @@ use laravel::storage;
 
 use crate::models::Attachment;
 
+// Outlasts the retry of a Mensaje that failed to send (HU-02 (6)).
 const RETRY_WINDOW_HOURS: i64 = 24;
 
-// Removes the Archivos nobody sent: dropped from the Composer, cancelled or abandoned. The window
-// outlasts the retry of a Mensaje that failed to send (HU-02 (6)).
 pub async fn purge_stale_attachments() -> laravel::Result<()> {
     let cutoff = laravel::now().minus(RETRY_WINDOW_HOURS.hours()).timestamp();
     let stale = Attachment::query()

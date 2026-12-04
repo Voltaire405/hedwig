@@ -70,7 +70,6 @@ function find(key: string, clientId: string) {
 // the Conversación, and cancelling has to reach them. Present only while a Mensaje's Archivos go up.
 const uploading = new Map<string, AbortController>();
 
-// The bytes go straight to the bucket, so Hedwig only signs each Archivo and then refers to it.
 async function upload(
     attachmentsUrl: string,
     { file, kind, durationMs }: Upload,
@@ -112,8 +111,7 @@ function put(signed: SignedUpload, file: File, signal: AbortSignal, onProgress: 
     });
 }
 
-// Uploads only the Archivos that have not reached the bucket yet, and waits for all of them so a
-// retry never starts while one is still going up. False if any failed or the Mensaje was cancelled.
+// Waits for every upload, so a retry never starts while one is still going up.
 async function uploadMissing(key: string, clientId: string, attachmentsUrl: string) {
     const controller = new AbortController();
     uploading.set(clientId, controller);
