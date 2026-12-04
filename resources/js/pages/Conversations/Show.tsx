@@ -374,6 +374,7 @@ function ThreadPanel({
                 <MessagesWithUnread
                     messages={thread.replies}
                     firstUnreadId={thread.first_unread_reply_id}
+                    firstUnreadProp="thread.first_unread_reply_id"
                     viewerId={conversation.viewer_id}
                 />
                 {outbox.outgoing.map((message) => (

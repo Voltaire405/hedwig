@@ -1,10 +1,17 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Message } from './MessageItem';
 import { MessagesWithUnread } from './MessagesWithUnread';
 
-afterEach(cleanup);
+const replaceProp = vi.hoisted(() => vi.fn());
+
+vi.mock('@inertiajs/react', () => ({ router: { replaceProp } }));
+
+afterEach(() => {
+    cleanup();
+    replaceProp.mockClear();
+});
 
 const viewerId = 1;
 const otherId = 2;
@@ -23,7 +30,12 @@ function reply(id: number, senderId = otherId): Message {
 function hilo(replies: Message[], firstUnreadId: number | null) {
     return (
         <ol>
-            <MessagesWithUnread messages={replies} firstUnreadId={firstUnreadId} viewerId={viewerId} />
+            <MessagesWithUnread
+                messages={replies}
+                firstUnreadId={firstUnreadId}
+                firstUnreadProp="thread.first_unread_reply_id"
+                viewerId={viewerId}
+            />
         </ol>
     );
 }
@@ -69,5 +81,29 @@ describe('MessagesWithUnread in a Hilo', () => {
         expect(screen.getByText('Nuevo')).toBeTruthy();
         expect(highlighted(10)).toBe(true);
         expect(highlighted(11)).toBe(false);
+    });
+});
+
+describe('MessagesWithUnread once the Usuario leaves', () => {
+    it('HU-04 (7): drops the mark from the page kept in history, so going back does not bring it back', () => {
+        render(hilo([reply(10)], 10));
+
+        expect(replaceProp).toHaveBeenCalledExactlyOnceWith('thread.first_unread_reply_id', null);
+        expect(highlighted(10)).toBe(true);
+    });
+
+    it('HU-04 (7): drops it again when a later reload brings one back', () => {
+        const { rerender } = render(hilo([reply(10)], null));
+
+        rerender(hilo([reply(10), reply(11)], 11));
+
+        expect(replaceProp).toHaveBeenCalledExactlyOnceWith('thread.first_unread_reply_id', null);
+        expect(highlighted(11)).toBe(false);
+    });
+
+    it('HU-04 (7): leaves history alone when nothing was No leído', () => {
+        render(hilo([reply(10)], null));
+
+        expect(replaceProp).not.toHaveBeenCalled();
     });
 });
