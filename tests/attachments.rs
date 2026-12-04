@@ -563,7 +563,7 @@ async fn hu_02_7_a_simultaneous_retry_with_files_does_not_duplicate_the_message(
 }
 
 #[laravel::test]
-async fn hu_10_10_the_retry_that_loses_the_race_leaves_no_copies_behind(app: Application) -> laravel::Result<()> {
+async fn hu_02_7_the_retry_that_loses_the_race_leaves_no_copies_behind(app: Application) -> laravel::Result<()> {
     storage::fake("s3")?;
     let (ana, _, conversation) = pair().await?;
     let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
@@ -618,5 +618,32 @@ async fn hu_10_6_a_file_listed_twice_is_refused_the_second_time(app: Application
         .assert_valid(&["attachment_ids.0"]);
 
     assert_eq!(Message::query().count().await?, 0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_10_two_messages_racing_for_one_file_send_it_once_and_leave_no_copies(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+    let send = || {
+        app.post(messages_url(&conversation))
+            .acting_as(&ana)
+            .json(message_with("", &[informe]))
+    };
+
+    let (first, second) = tokio::join!(send(), send());
+
+    let refused: Vec<_> = [&first, &second]
+        .into_iter()
+        .filter(|response| response.status() == 422)
+        .collect();
+    assert_eq!(refused.len(), 1, "exactly one Mensaje is refused");
+    refused[0].assert_invalid(&["attachment_ids.0"]);
+    assert_eq!(Message::query().count().await?, 1);
+    let stored: Vec<String> = storage::all_files("attachments")?.try_collect().await?;
+    assert_eq!(stored, [Attachment::find_or_fail(informe).await?.path]);
     Ok(())
 }
