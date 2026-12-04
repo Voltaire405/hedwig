@@ -1,9 +1,10 @@
-use laravel::db::{self, Builder};
+use laravel::db::{self, Builder, col};
 use laravel::model::{BelongsTo, HasMany, IntoEager, Relation, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
+use serde::Serialize;
 
-use crate::models::{Attachment, Conversation, Kind, User};
+use crate::models::{Attachment, Conversation, User};
 
 const EXCERPT_LENGTH: usize = 100;
 
@@ -25,22 +26,19 @@ pub struct Message {
 }
 
 impl Message {
-    // A Mensaje's Archivos go in the order its sender listed them.
     pub fn in_listed_order(attachments: Builder<Attachment>) -> Builder<Attachment> {
         attachments.order_by(Attachment::position)
     }
 
-    // What showing a Mensaje needs: who sent it and its Archivos.
-    pub fn shown_with() -> impl IntoEager<Self> {
+    pub fn sender_and_attachments() -> impl IntoEager<Self> {
         (Self::user, Self::attachments.query(Self::in_listed_order))
     }
 
-    // What the list of Conversaciones and the browser notice show of a Mensaje. `attachments` must
-    // come ordered by position, and be empty when the Mensaje has none.
+    // `attachments` must come ordered by position, and be empty when the Mensaje has none.
     pub fn excerpt(body: Option<&str>, attachments: &[Attachment]) -> String {
         match body.filter(|text| !text.is_empty()) {
             Some(text) => text.chars().take(EXCERPT_LENGTH).collect(),
-            None => attachments_excerpt(attachments),
+            None => Attachment::excerpt_of(attachments),
         }
     }
 
@@ -77,20 +75,25 @@ impl Message {
     }
 }
 
-// m:ss, with the seconds cut rather than rounded, as a media player counts them.
-fn minutes_and_seconds(duration_ms: i32) -> String {
-    let seconds = duration_ms / 1000;
-    format!("{}:{:02}", seconds / 60, seconds % 60)
+// What every participant sees of a Hilo alike, so a single notice can carry it to both.
+#[derive(Serialize, db::FromRow)]
+pub struct ThreadActivity {
+    parent_id: i64,
+    replies: i64,
+    last_reply_at: Timestamp,
 }
 
-fn attachments_excerpt(attachments: &[Attachment]) -> String {
-    match attachments {
-        [] => String::new(),
-        [note] if note.kind == Kind::VoiceNote => {
-            format!("Nota de audio ({})", minutes_and_seconds(note.duration_ms.unwrap_or(0)))
-        }
-        [only] => only.name.clone(),
-        [first, rest @ ..] if rest.len() == 1 => format!("{} y 1 archivo más", first.name),
-        [first, rest @ ..] => format!("{} y {} archivos más", first.name, rest.len()),
+impl ThreadActivity {
+    pub async fn of(parent: &Message) -> laravel::Result<Option<Self>> {
+        db::table("messages")
+            .select((
+                col("parent_id"),
+                col("*").count().alias("replies"),
+                col("created_at").max().alias("last_reply_at"),
+            ))
+            .filter(col("parent_id").eq(parent.id))
+            .group_by(["parent_id"])
+            .first()
+            .await
     }
 }

@@ -1,8 +1,7 @@
 use laravel::broadcast::{Broadcast, Channel};
 use laravel::event::Event;
 
-use crate::http::handlers::messages::ThreadActivity;
-use crate::models::{Attachment, Conversation, Message, User};
+use crate::models::{Attachment, Conversation, Message, ThreadActivity, User};
 
 #[derive(Event)]
 pub struct ExampleEvent {

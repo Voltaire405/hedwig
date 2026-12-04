@@ -16,8 +16,6 @@ pub async fn show(
     user.authorize(AttachmentPolicy::view, &attachment).await?;
 
     let name = attachment.download_name(zone.tz.as_deref()).await?;
-    let url = attachment
-        .temporary_url(Disposition::Attachment { name: &name })
-        .await?;
+    let url = attachment.temporary_url(Disposition::Download { name: &name }).await?;
     Ok(Redirect::to(url))
 }

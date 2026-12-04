@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::storage;
 use serde::Serialize;
 
-use crate::models::{Attachment, AttachmentPolicy, Conversation, ConversationPolicy, Kind, User};
+use crate::models::{Attachment, AttachmentKind, AttachmentPolicy, Conversation, ConversationPolicy, User};
 use crate::support::bucket::Disposition;
 
 const UPLOAD_WINDOW_MINUTES: i64 = 30;
@@ -13,7 +13,7 @@ const UPLOAD_WINDOW_MINUTES: i64 = 30;
 #[validate(authorize(ConversationPolicy::view, route("conversation")))]
 pub struct StoreAttachment {
     #[validate(required, label = "clase")]
-    kind: Kind,
+    kind: AttachmentKind,
     #[validate(required, max_length(255), label = "nombre")]
     name: String,
     #[validate(required, max_length(255), label = "tipo")]

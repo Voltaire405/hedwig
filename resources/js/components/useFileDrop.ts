@@ -2,7 +2,7 @@ import { useState, type DragEvent } from 'react';
 
 const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
 
-// Props to spread on the area that takes dropped Archivos; without them the browser would open the Archivo instead.
+// Without preventing the default, the browser would open the dropped Archivo instead of handing it over.
 export function useFileDrop(onFiles: (files: File[]) => void) {
     const [active, setActive] = useState(false);
 

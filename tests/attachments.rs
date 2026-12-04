@@ -137,7 +137,7 @@ async fn hu_10_5_a_file_that_never_arrived_is_not_sent(app: Application) -> lara
         .acting_as(&ana)
         .json(message_with("", &[missing.id]))
         .await
-        .assert_invalid(&["attachment_ids"]);
+        .assert_invalid(&["attachment_ids.0"]);
 
     assert_eq!(Message::query().count().await?, 0);
     assert_eq!(Attachment::find_or_fail(missing.id).await?.message_id, None);
@@ -156,7 +156,8 @@ async fn hu_10_5_a_file_that_arrived_incomplete_is_not_sent(app: Application) ->
         .acting_as(&ana)
         .json(json!({ "body": "Te mando los dos", "attachment_ids": [whole, cut.id], "client_id": laravel::str::uuid().to_string() }))
         .await
-        .assert_invalid(&["attachment_ids"]);
+        .assert_invalid(&["attachment_ids.1"])
+        .assert_valid(&["attachment_ids.0"]);
 
     assert_eq!(Message::query().count().await?, 0);
     assert_eq!(Attachment::find_or_fail(whole).await?.message_id, None);
@@ -193,7 +194,7 @@ async fn hu_10_10_someone_elses_file_cannot_be_sent(app: Application) -> laravel
             .acting_as(&ana)
             .json(message_with("", &ids))
             .await
-            .assert_invalid(&["attachment_ids"]);
+            .assert_invalid(&["attachment_ids.0"]);
     }
 
     assert_eq!(Message::query().count().await?, 1);
@@ -345,7 +346,8 @@ async fn hu_10_5_a_failed_send_leaves_every_file_pending_so_a_retry_still_works(
         .acting_as(&ana)
         .json(message.clone())
         .await
-        .assert_invalid(&["attachment_ids"]);
+        .assert_invalid(&["attachment_ids.1"])
+        .assert_valid(&["attachment_ids.0"]);
 
     assert_eq!(Attachment::find_or_fail(whole.id).await?.path, whole.path);
     disk.assert_exists(&whole.path).await;
@@ -530,5 +532,118 @@ async fn hu_10_9_a_file_of_any_type_goes_with_its_text(app: Application) -> lara
         .equals("messages.0.attachments.0.name", "instalador.exe")
         .equals("messages.0.attachments.0.content_type", "application/x-msdownload");
 
+    Ok(())
+}
+
+async fn send_twice_at_once(app: &Application, sender: &User, conversation: &Conversation, message: serde_json::Value) {
+    let send = || {
+        app.post(messages_url(conversation))
+            .acting_as(sender)
+            .json(message.clone())
+    };
+    let (first, second) = tokio::join!(send(), send());
+    for response in [first, second] {
+        response.assert_redirect_to(format!("/conversations/{}", conversation.id));
+    }
+}
+
+#[laravel::test]
+async fn hu_02_7_a_simultaneous_retry_with_files_does_not_duplicate_the_message(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+    let anexo = upload(&app, &ana, &conversation, "anexo.pdf", "%PDF").await;
+
+    send_twice_at_once(&app, &ana, &conversation, message_with("", &[informe, anexo])).await;
+
+    assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_02_7_the_retry_that_loses_the_race_leaves_no_copies_behind(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+    let anexo = upload(&app, &ana, &conversation, "anexo.pdf", "%PDF").await;
+
+    send_twice_at_once(&app, &ana, &conversation, message_with("", &[informe, anexo])).await;
+
+    let mut stored: Vec<String> = storage::all_files("attachments")?.try_collect().await?;
+    stored.sort();
+    let mut sent = vec![
+        Attachment::find_or_fail(informe).await?.path,
+        Attachment::find_or_fail(anexo).await?.path,
+    ];
+    sent.sort();
+    assert_eq!(stored, sent);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_6_every_refused_file_gets_its_own_error_so_only_those_go_up_again(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, luis, conversation) = pair().await?;
+    let whole = upload(&app, &ana, &conversation, "anexo.pdf", "%PDF-1.7").await;
+    let luis_file = upload(&app, &luis, &conversation, "de-luis.pdf", "%PDF").await;
+    let cut = sign(&app, &ana, &conversation, pdf("informe.pdf", 8)).await;
+    storage::put(&cut.path, "%PDF").await?;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with("", &[whole, luis_file, cut.id]))
+        .await
+        .assert_invalid(&["attachment_ids.1", "attachment_ids.2"])
+        .assert_valid(&["attachment_ids.0", "attachment_ids"]);
+
+    assert_eq!(Message::query().count().await?, 0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_6_a_file_listed_twice_is_refused_the_second_time(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with("", &[informe, informe]))
+        .await
+        .assert_invalid(&["attachment_ids.1"])
+        .assert_valid(&["attachment_ids.0"]);
+
+    assert_eq!(Message::query().count().await?, 0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_10_two_messages_racing_for_one_file_send_it_once_and_leave_no_copies(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+    let send = || {
+        app.post(messages_url(&conversation))
+            .acting_as(&ana)
+            .json(message_with("", &[informe]))
+    };
+
+    let (first, second) = tokio::join!(send(), send());
+
+    let refused: Vec<_> = [&first, &second]
+        .into_iter()
+        .filter(|response| response.status() == 422)
+        .collect();
+    assert_eq!(refused.len(), 1, "exactly one Mensaje is refused");
+    refused[0].assert_invalid(&["attachment_ids.0"]);
+    assert_eq!(Message::query().count().await?, 1);
+    let stored: Vec<String> = storage::all_files("attachments")?.try_collect().await?;
+    assert_eq!(stored, [Attachment::find_or_fail(informe).await?.path]);
     Ok(())
 }
