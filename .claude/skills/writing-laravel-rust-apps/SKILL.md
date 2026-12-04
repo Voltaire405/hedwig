@@ -30,6 +30,8 @@ Start with `<docs>/documentation.md` for the full table of contents, or open the
 | Time, strings, console commands | `time.md`, `strings.md`, `console.md` |
 | Testing | `testing.md` |
 
+When a guide leaves an API question open, read the source. The framework is split across crates (Inertia, including its test assertions, is `inertia-laravel-rust`); `cargo metadata` gives each crate's `manifest_path`.
+
 ## 2. Code Philosophy & File Organization
 
 Write idiomatic Rust guided by Laravel's emphasis on clarity and developer ergonomics:

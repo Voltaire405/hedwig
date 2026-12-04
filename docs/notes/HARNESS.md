@@ -26,4 +26,5 @@ convenciones:
 - **check** · El comentario del `pre-commit` declara que `cargo test` y el build quedan para la CI: prometía más de lo que ejecutaba.
 - **hook** · (local) `~/.claude/hooks/fff_only.py` rechaza `grep`, `rg` y `find` dentro del repo: la regla escrita de usar `fff-mcp` no se cumplía.
 - **limite** · El hook deja pasar tuberías y rutas externas, y se esquiva con `xargs`: previene despistes, no es una barrera.
+- **skill** · `writing-laravel-rust-apps` indica cómo hallar el código fuente del framework: está repartido en crates y buscarlo a ciegas dejó dudas sin resolver.
 - **config** · (local, sin verificar) Habilitado el plugin `mtt-05-productivity-skills`: `/retro` depende de su skill `writing-for-agents`.
