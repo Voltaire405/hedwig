@@ -15,6 +15,7 @@
 | HU-03 | Inicio de sesión | Usuario | Proceso |
 | HU-04 | Cierre de sesión | Usuario | Proceso |
 | HU-05 | Cambio de contraseña | Usuario | Proceso |
+| HU-06 | Avisos de validación en formularios | Usuario | Proceso |
 
 ## Entrada
 
@@ -114,6 +115,23 @@
 8. La nueva contraseña debe ser distinta de la actual.
 9. Tras 5 contraseñas actuales incorrectas dentro de 1 minuto, el cambio de contraseña se rechaza durante 1 minuto, indicando cuánto falta para poder reintentar (la misma regla de HU-03 (4)).
 
+### HU-06: Avisos de validación en formularios
+
+**Como:** Usuario.
+
+**Quiero:** que, cuando un formulario rechaza lo que escribí, el aviso me diga en español qué campo está mal y qué le falta.
+
+**Para:** corregirlo a la primera, sin tener que adivinar qué pide un aviso genérico o en otro idioma.
+
+**Criterios de aceptación:**
+
+1. Esta historia aplica a todos los formularios de Hedwig: el registro del primer Administrador (HU-01), la creación de cuentas (HU-02), el inicio de sesión (HU-03), el cambio de contraseña (HU-05) y el campo de escritura de Mensajes y Respuestas (`mensajes-directos.md` HU-02).
+2. Dado que el Usuario intenta enviar un formulario con campos que no cumplen sus reglas, cuando lo envía, entonces junto a cada uno de esos campos aparece un aviso, y el foco pasa al primero de ellos.
+3. Cada aviso está en español, nombra el campo y dice qué le falta o qué regla incumple, por ejemplo «Escribe tu email» o «El email no tiene un formato válido». Nunca se muestra un aviso genérico ni en otro idioma, como «Please fill out this field».
+4. El aviso de un campo desaparece cuando el Usuario lo corrige.
+5. Los avisos no cambian las reglas de cada formulario: solo cambian cómo se le comunican al Usuario.
+6. El campo de escritura vacío no muestra aviso: el envío no está disponible (`mensajes-directos.md` HU-02 (10)).
+
 ## Fuera de alcance
 
 - Recuperación de contraseña por email.
@@ -123,6 +141,7 @@
 - Restringir los emails a un dominio de la empresa: las cuentas las crea el Administrador, que ya controla quién entra.
 - Cambio obligatorio de contraseña en el primer inicio de sesión: se decidió que sea opcional (HU-05).
 - El contenido de Inicio: lo definen las historias de mensajería (`mensajes-directos.md` HU-05 (8)).
+- Cambiar las reglas de validación de los formularios: HU-06 solo cambia cómo se avisan (HU-06 (5)).
 
 ## Supuestos
 
@@ -133,6 +152,7 @@
 - Cambiar la contraseña exige indicar la actual, para que nadie con acceso momentáneo a una sesión abierta pueda cambiarla (HU-05).
 - Tras cerrar sesión, al volver atrás la barra de direcciones puede seguir mostrando la dirección anterior mientras se ve el inicio de sesión (HU-04).
 - Una contraseña actual incorrecta solo cuenta como intento fallido cuando el resto del formulario es válido (HU-05).
+- El texto exacto de cada aviso de validación, siguiendo la forma de HU-06 (3) (HU-06).
 
 ## Términos nuevos
 
