@@ -36,13 +36,16 @@ pub async fn deliver(
     if let Some(delivered) = delivered_attachments(sender, outgoing.client_id).await? {
         return announce(sender, conversation, parent, body, &delivered).await;
     }
-    let found = Attachment::query()
-        .filter(Attachment::id.is_in(&outgoing.attachment_ids))
-        .get()
-        .await?;
-    let pending = uploaded_and_sendable(found, &outgoing.attachment_ids, sender, conversation).await?;
-    check_voice_note_goes_alone(&pending, body)?;
-    let final_paths = copy_to_final_keys(&pending).await?;
+    let (pending, final_paths) = match copied(sender, conversation, &outgoing).await {
+        Ok(copied) => copied,
+        // A simultaneous retry may have stored the Mensaje and deleted the pending objects meanwhile.
+        Err(error) => {
+            return match delivered_attachments(sender, outgoing.client_id).await? {
+                Some(delivered) => announce(sender, conversation, parent, body, &delivered).await,
+                None => Err(error),
+            };
+        }
+    };
 
     match store(sender, conversation, parent, &outgoing, &final_paths).await {
         Ok(Stored::Sent(sent)) => {
@@ -60,6 +63,22 @@ pub async fn deliver(
             Err(error)
         }
     }
+}
+
+// The pending Archivos, in the order the sender listed them, and the final key each was copied to.
+async fn copied(
+    sender: &User,
+    conversation: &Conversation,
+    outgoing: &Outgoing,
+) -> laravel::Result<(Vec<Attachment>, Vec<String>)> {
+    let found = Attachment::query()
+        .filter(Attachment::id.is_in(&outgoing.attachment_ids))
+        .get()
+        .await?;
+    let pending = uploaded_and_sendable(found, &outgoing.attachment_ids, sender, conversation).await?;
+    check_voice_note_goes_alone(&pending, outgoing.body.as_deref())?;
+    let final_paths = copy_to_final_keys(&pending).await?;
+    Ok((pending, final_paths))
 }
 
 // A retry of a Mensaje already stored broadcasts again, because the first broadcast may be what
