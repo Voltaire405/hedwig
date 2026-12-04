@@ -88,6 +88,14 @@ export function CloseIcon() {
     );
 }
 
+export function PaperPlaneIcon() {
+    return (
+        <Icon>
+            <path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z" />
+        </Icon>
+    );
+}
+
 export function PaperclipIcon() {
     return (
         <Icon>

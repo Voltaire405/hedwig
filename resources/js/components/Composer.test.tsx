@@ -19,6 +19,14 @@ function type(field: HTMLTextAreaElement, value: string) {
     fireEvent.change(field, { target: { value } });
 }
 
+function sendButton() {
+    return screen.getByRole<HTMLButtonElement>('button', { name: 'Enviar' });
+}
+
+function pressEnter(field: HTMLTextAreaElement) {
+    fireEvent.keyDown(field, { key: 'Enter' });
+}
+
 describe('Composer', () => {
     it('HU-02 (8): shows the count against the limit while there is text', () => {
         const field = renderComposer();
@@ -98,6 +106,58 @@ describe('Composer with Archivos', () => {
         fireEvent.submit(field.form!);
 
         expect(onSend).not.toHaveBeenCalled();
+    });
+});
+
+describe('Composer send button', () => {
+    it('HU-02 (10), HU-06 (6): with nothing to send the button is inactive and Enter does nothing', () => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        expect(sendButton().disabled).toBe(true);
+
+        type(field, '  \n ');
+        pressEnter(field);
+
+        expect(sendButton().disabled).toBe(true);
+        expect(onSend).not.toHaveBeenCalled();
+        expect(field.required).toBe(false);
+        expect(field.form!.textContent).not.toMatch(/Escribe un|obligatorio/);
+    });
+
+    it.each([
+        ['click', () => fireEvent.click(sendButton())],
+        ['Enter', pressEnter],
+    ])('HU-02 (10): %s sends the text and the Archivos and leaves the button inactive', (_, send) => {
+        const onSend = vi.fn();
+        const field = renderComposer(onSend);
+        const informe = new File(['%PDF-1.7'], 'informe.pdf', { type: 'application/pdf' });
+        type(field, 'mira');
+        expect(sendButton().disabled).toBe(false);
+        fireEvent.change(screen.getByLabelText('Adjuntar un archivo'), { target: { files: [informe] } });
+
+        send(field);
+
+        expect(onSend).toHaveBeenCalledWith('mira', [informe]);
+        expect(field.value).toBe('');
+        expect(sendButton().disabled).toBe(true);
+    });
+
+    it('HU-02 (10): a rejected Mensaje put back in the field can be sent again', () => {
+        const composer = createRef<ComposerHandle>();
+        render(
+            <Composer
+                ref={composer}
+                id="body"
+                label="Mensaje"
+                placeholder="Escribe"
+                onSend={vi.fn()}
+                onSendVoiceNote={vi.fn()}
+            />,
+        );
+
+        act(() => composer.current?.restore('hola', 'No se pudo.'));
+
+        expect(sendButton().disabled).toBe(false);
     });
 });
 
@@ -220,7 +280,7 @@ describe('Composer adding and removing Archivos', () => {
         fireEvent.submit(field.form!);
 
         expect(onSend).not.toHaveBeenCalled();
-        expect(field.required).toBe(true);
+        expect(sendButton().disabled).toBe(true);
     });
 
     it('HU-10 (7): the tenth Archivo fits and the eleventh is refused with the maximum', () => {
@@ -265,7 +325,7 @@ describe('Composer adding and removing Archivos', () => {
     });
 
     it('HU-10 (8): an Archivo of exactly 1 GB is added and a bigger one is refused', () => {
-        const field = renderComposer();
+        renderComposer();
 
         choose(sized('justo.mkv', 1024 ** 3));
         choose(sized('enorme.mkv', 1024 ** 3 + 1));
@@ -273,17 +333,17 @@ describe('Composer adding and removing Archivos', () => {
         expect(screen.getByText('justo.mkv')).toBeTruthy();
         expect(screen.queryByText('enorme.mkv')).toBeNull();
         expect(screen.getByText('«enorme.mkv» supera el máximo de 1 GB.')).toBeTruthy();
-        expect(field.required).toBe(false);
+        expect(sendButton().disabled).toBe(false);
     });
 
     it('HU-10 (11): an empty Archivo is not added and the Usuario is told it is empty', () => {
-        const field = renderComposer();
+        renderComposer();
 
         choose(pdf('vacio.txt', ''));
 
         expect(screen.queryByText('vacio.txt')).toBeNull();
         expect(screen.getByText('«vacio.txt» está vacío.')).toBeTruthy();
-        expect(field.required).toBe(true);
+        expect(sendButton().disabled).toBe(true);
     });
 
     it('HU-10 (8, 11): the refused Archivos of a batch do not stop the good ones', () => {
@@ -361,7 +421,7 @@ describe('Composer recording a Nota de audio', () => {
 
         expect(onSendVoiceNote).not.toHaveBeenCalled();
         expect(microphone.stop).toHaveBeenCalled();
-        expect(screen.queryByRole('button', { name: 'Enviar la nota de audio' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Descartar la nota de audio' })).toBeNull();
         expect(screen.getByRole('button', { name: 'Grabar una nota de audio' })).toBeTruthy();
     });
 
@@ -388,21 +448,26 @@ describe('Composer recording a Nota de audio', () => {
 
         expect(FakeMediaRecorder.last.state).toBe('inactive');
         expect(screen.getByText('0:00 / 15:00')).toBeTruthy();
-        fireEvent.click(screen.getByRole('button', { name: 'Enviar la nota de audio' }));
+        fireEvent.click(sendButton());
         expect(onSendVoiceNote).toHaveBeenCalledWith({ blob: expect.any(Blob), durationMs: 15 * 60 * 1000 });
     });
 
-    it('HU-11 (5): sends the Nota de audio alone and leaves the text in the field', async () => {
+    it.each([
+        ['click', () => fireEvent.click(sendButton())],
+        ['Enter', pressEnter],
+    ])('HU-11 (5, 11): %s sends the Nota de audio alone and leaves text and Archivos for later', async (_, send) => {
         const onSend = vi.fn();
         const onSendVoiceNote = vi.fn();
         const field = renderComposer(onSend, onSendVoiceNote);
+        const informe = pdf('informe.pdf');
         type(field, 'luego te escribo');
+        choose(informe);
         await pressRecord();
         await wait(42_000);
         fireEvent.click(screen.getByRole('button', { name: 'Detener la grabación' }));
         await wait(0);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Enviar la nota de audio' }));
+        send(field);
 
         expect(onSendVoiceNote).toHaveBeenCalledTimes(1);
         const [{ blob, durationMs }] = onSendVoiceNote.mock.calls[0];
@@ -410,8 +475,31 @@ describe('Composer recording a Nota de audio', () => {
         expect(blob.type).toBe('audio/webm;codecs=opus');
         expect(onSend).not.toHaveBeenCalled();
         expect(field.value).toBe('luego te escribo');
-        expect(screen.queryByRole('button', { name: 'Enviar la nota de audio' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Descartar la nota de audio' })).toBeNull();
         expect(revokeObjectURL).toHaveBeenCalledWith('blob:nota-de-audio');
+
+        send(field);
+
+        expect(onSend).toHaveBeenCalledWith('luego te escribo', [informe]);
+    });
+
+    it('HU-02 (10), HU-11 (11): a waiting Nota de audio activates the only send button', async () => {
+        renderComposer();
+        await pressRecord();
+        expect(sendButton().disabled).toBe(true);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Detener la grabación' }));
+        await wait(0);
+
+        expect(sendButton().disabled).toBe(false);
+        expect(screen.getAllByRole('button', { name: /^Enviar/ })).toHaveLength(1);
+    });
+
+    it('HU-02 (10): the send button stays in sight when the browser cannot record', () => {
+        vi.stubGlobal('MediaRecorder', undefined);
+        renderComposer();
+
+        expect(sendButton()).toBeTruthy();
     });
 
     it('HU-11 (3): discarding the Nota de audio sends nothing', async () => {
@@ -488,7 +576,7 @@ describe('Composer announcing that it is recording', () => {
         await wait(0);
         expect(onRecordingChange.mock.calls).toEqual([[true], [false]]);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Enviar la nota de audio' }));
+        fireEvent.click(sendButton());
         expect(onRecordingChange.mock.calls).toEqual([[true], [false]]);
     });
 

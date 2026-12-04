@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FakeMediaRecorder, getUserMedia, microphone } from './testFixtures';
+import { useVoiceRecorder } from './useVoiceRecorder';
 import { VoiceRecorder } from './VoiceRecorder';
 
 let permissionStatus: EventTarget & { state: PermissionState };
@@ -18,8 +19,12 @@ function stubBrowser(navigatorProps: object = { mediaDevices: { getUserMedia } }
     });
 }
 
+function Recorder() {
+    return <VoiceRecorder recorder={useVoiceRecorder()} />;
+}
+
 async function renderRecorder() {
-    render(<VoiceRecorder onSend={vi.fn()} />);
+    render(<Recorder />);
     await act(async () => {});
 }
 

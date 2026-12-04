@@ -10,8 +10,9 @@ import {
 
 import { admitFiles } from '@/components/admitFiles';
 import { fileSize } from '@/components/fileSize';
-import { CloseIcon, PaperclipIcon } from '@/components/icons';
+import { CloseIcon, PaperclipIcon, PaperPlaneIcon } from '@/components/icons';
 import type { VoiceNote } from '@/components/useOutbox';
+import { useVoiceRecorder } from '@/components/useVoiceRecorder';
 import { VoiceRecorder } from '@/components/VoiceRecorder';
 
 const MAX_MESSAGE_LENGTH = 4000;
@@ -68,6 +69,14 @@ export default function Composer({
     const [length, setLength] = useState(0);
     const [rejection, setRejection] = useState<string>();
     const [files, setFiles] = useState<File[]>([]);
+    const [hasText, setHasText] = useState(false);
+    const recorder = useVoiceRecorder();
+    const canSend = hasText || files.length > 0 || recorder.recording.status === 'recorded';
+
+    const measureText = (textarea: HTMLTextAreaElement) => {
+        setLength(fitToLimit(textarea));
+        setHasText(textarea.value.trim() !== '');
+    };
 
     const addFiles = (incoming: File[]) => {
         const admitted = admitFiles(files, incoming);
@@ -84,7 +93,7 @@ export default function Composer({
                 if (field.current) {
                     const draft = field.current.value;
                     field.current.value = draft.trim() === '' ? body : `${body}\n${draft}`;
-                    setLength(fitToLimit(field.current));
+                    measureText(field.current);
                 }
                 setRejection(error);
             },
@@ -95,6 +104,11 @@ export default function Composer({
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        if (recorder.recording.status === 'recorded') {
+            onSendVoiceNote(recorder.recording.note);
+            recorder.discard();
+            return;
+        }
         const body = field.current?.value ?? '';
         if (body.trim() === '' && files.length === 0) {
             return;
@@ -103,8 +117,8 @@ export default function Composer({
         onSend(body, files);
         if (field.current) {
             field.current.value = '';
+            measureText(field.current);
         }
-        setLength(0);
         setFiles([]);
     };
 
@@ -119,7 +133,6 @@ export default function Composer({
                 id={id}
                 name="body"
                 rows={2}
-                required={files.length === 0}
                 autoFocus={autoFocus}
                 onKeyDown={(event) => {
                     if (event.key === 'ArrowUp' && event.currentTarget.value === '' && onArrowUpWhenEmpty) {
@@ -137,7 +150,7 @@ export default function Composer({
                     }
                 }}
                 onChange={(event) => {
-                    setLength(fitToLimit(event.currentTarget));
+                    measureText(event.currentTarget);
                     onDraftChange?.(event.currentTarget.value);
                 }}
                 placeholder={placeholder}
@@ -178,7 +191,18 @@ export default function Composer({
                         }}
                     />
                 </label>
-                <VoiceRecorder onSend={onSendVoiceNote} onRecordingChange={onRecordingChange} />
+                <div className="flex flex-1 items-center justify-end gap-2">
+                    <VoiceRecorder recorder={recorder} onRecordingChange={onRecordingChange} />
+                    <button
+                        type="submit"
+                        disabled={!canSend}
+                        aria-label="Enviar"
+                        title="Enviar"
+                        className="rounded-md bg-brand-700 p-1.5 text-white hover:bg-brand-800 disabled:opacity-50"
+                    >
+                        <PaperPlaneIcon />
+                    </button>
+                </div>
             </div>
             {length > 0 && (
                 <p className="text-right text-xs text-zinc-500">

@@ -3,18 +3,17 @@ import { useEffect } from 'react';
 import { lightAction, textAction } from '@/components/actions';
 import { minutesAndSeconds } from '@/components/duration';
 import { MicrophoneIcon, StopIcon } from '@/components/icons';
-import type { VoiceNote } from '@/components/useOutbox';
 import { useVoiceRecorder } from '@/components/useVoiceRecorder';
 import { VoiceNotePlayer } from '@/components/VoiceNotePlayer';
 
 export function VoiceRecorder({
-    onSend,
+    recorder,
     onRecordingChange,
 }: {
-    onSend: (note: VoiceNote) => void;
+    recorder: ReturnType<typeof useVoiceRecorder>;
     onRecordingChange?: (recording: boolean) => void;
 }) {
-    const { recording, microphone, start, stop, cancel, discard } = useVoiceRecorder();
+    const { recording, microphone, start, stop, cancel, discard } = recorder;
     const isRecording = recording.status === 'recording';
 
     useEffect(() => {
@@ -65,17 +64,6 @@ export function VoiceRecorder({
                     className={`${textAction} ${lightAction}`}
                 >
                     Descartar
-                </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        onSend(recording.note);
-                        discard();
-                    }}
-                    aria-label="Enviar la nota de audio"
-                    className={`${textAction} bg-brand-700 text-white hover:bg-brand-800`}
-                >
-                    Enviar
                 </button>
             </div>
         );
