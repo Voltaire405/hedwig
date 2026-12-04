@@ -15,3 +15,4 @@
 ## Comments
 
 - Heredado de la revisión del ticket 17: reintentar un Mensaje ya guardado vuelve a emitir el evento, así que quien lo recibe con Hedwig fuera de la vista puede tener dos avisos del mismo Mensaje. Comprobarlo junto con HU-09 (6, 7).
+- 2026-12-04: el diseño está decidido en `.scratch/completar-historias/spec.md`, «One notice per browser and per Conversación» (líder con Web Locks, visibilidad por `BroadcastChannel`, `tag` por Conversación con `renotify`, `message_id` repetido ignorado). HU-09 (5, 7) se enmendaron: cuentan solo las pestañas del mismo navegador. HU-09 quedó entera en `[ ]` y se verifica completa de nuevo al cerrar este ticket.
