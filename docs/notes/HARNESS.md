@@ -20,6 +20,10 @@ convenciones:
 
 - **test** · La página `Error` se aserta en 404 y 403: comprobar solo el status no detecta que deje de renderizarse.
 - **test** · Props y flash se leen con accesores que distinguen ausente de `null`: indexar el JSON daba por buena una prop inexistente.
+- **check** · `scripts/test-check.sh` prohíbe indexar props y flash: la revisión no lo había detectado y es una regla mecánica.
+- **check** · El mismo script exige un `component("…")` por página: nada avisaba de una página sin test.
+- **check** · El script corre en `pre-commit` y CI (CI sin verificar): una regla que no se ejecuta sola se olvida.
+- **check** · El comentario del `pre-commit` declara que `cargo test` y el build quedan para la CI: prometía más de lo que ejecutaba.
 - **hook** · (local) `~/.claude/hooks/fff_only.py` rechaza `grep`, `rg` y `find` dentro del repo: la regla escrita de usar `fff-mcp` no se cumplía.
 - **limite** · El hook deja pasar tuberías y rutas externas, y se esquiva con `xargs`: previene despistes, no es una barrera.
 - **config** · (local, sin verificar) Habilitado el plugin `mtt-05-productivity-skills`: `/retro` depende de su skill `writing-for-agents`.

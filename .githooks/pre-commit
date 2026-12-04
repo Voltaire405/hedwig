@@ -1,7 +1,10 @@
 #!/bin/sh
-# Runs the CI checks for the kinds of files being committed. The checks read the working tree, so
-# unstaged edits to the same files are checked too.
+# Runs the quick CI checks: the test conventions on every commit, the rest for the kinds of files
+# being committed. `cargo test` and the asset build are left to CI. The checks read the working tree,
+# so unstaged edits to the same files are checked too.
 set -e
+
+sh scripts/test-check.sh
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
 
