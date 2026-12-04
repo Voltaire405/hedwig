@@ -1,0 +1,98 @@
+# Docker Compose build pack for Coolify, running the release image from GHCR. Domains go in Coolify's UI:
+# web on port 8000, reverb on 8080.
+
+x-app: &app
+    image: ghcr.io/voltaire405/hedwig:${HEDWIG_VERSION:?}
+    restart: unless-stopped
+    environment: &env
+        APP_KEY: ${APP_KEY}
+        APP_URL: ${APP_URL}
+        DATABASE_URL: ${DATABASE_URL}
+        DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-10}
+        REDIS_URL: ${REDIS_URL:-}
+        SESSION_DRIVER: ${SESSION_DRIVER:-database}
+        SESSION_ENCRYPT: 'true'
+        CACHE_STORE: ${CACHE_STORE:-database}
+        QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+        BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
+        BROADCAST_CONNECTION: reverb
+        REVERB_APP_ID: ${REVERB_APP_ID}
+        REVERB_APP_KEY: ${REVERB_APP_KEY}
+        REVERB_APP_SECRET: ${REVERB_APP_SECRET}
+        # The app publishes to Reverb inside the Compose network; browsers connect to the VITE_REVERB_* address...
+        VITE_REVERB_HOST: ${VITE_REVERB_HOST}
+        VITE_REVERB_PORT: ${VITE_REVERB_PORT:-443}
+        VITE_REVERB_SCHEME: ${VITE_REVERB_SCHEME:-https}
+        REVERB_HOST: reverb
+        REVERB_PORT: '8080'
+        REVERB_SCHEME: http
+        REVERB_APP_ACCEPT_CLIENT_EVENTS_FROM: members
+        FILESYSTEM_DISK: s3
+        AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+        AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+        AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-auto}
+        AWS_BUCKET: ${AWS_BUCKET}
+        AWS_ENDPOINT: ${AWS_ENDPOINT}
+        AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-false}
+        MAIL_MAILER: ${MAIL_MAILER:-log}
+        MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+        MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Hedwig}
+        RESEND_API_KEY: ${RESEND_API_KEY:-}
+        LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+    migrate:
+        <<: *app
+        command: ['migrate', '--force']
+        restart: 'no'
+        exclude_from_hc: true
+
+    web:
+        <<: *app
+        depends_on:
+            migrate: { condition: service_completed_successfully }
+        healthcheck:
+            test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8000/up']
+            interval: 10s
+            timeout: 3s
+            start_period: 5s
+            retries: 3
+        deploy:
+            resources:
+                limits: { cpus: '1', memory: 256M }
+
+    queue:
+        <<: *app
+        command: ['queue:work']
+        environment:
+            <<: *env
+            DB_MAX_CONNECTIONS: ${QUEUE_DB_MAX_CONNECTIONS:-5}
+        depends_on:
+            migrate: { condition: service_completed_successfully }
+        deploy:
+            resources:
+                limits: { cpus: '0.5', memory: 256M }
+
+    reverb:
+        <<: *app
+        command: ['reverb:start']
+        healthcheck:
+            test: ['CMD', 'curl', '-sS', '-o', '/dev/null', 'http://127.0.0.1:8080']
+            interval: 10s
+            timeout: 3s
+            retries: 3
+        deploy:
+            resources:
+                limits: { cpus: '0.5', memory: 256M }
+
+    scheduler:
+        <<: *app
+        command: ['schedule:work']
+        environment:
+            <<: *env
+            DB_MAX_CONNECTIONS: '2'
+        depends_on:
+            migrate: { condition: service_completed_successfully }
+        deploy:
+            resources:
+                limits: { cpus: '0.25', memory: 128M }
