@@ -42,11 +42,10 @@ impl From<&User> for Participant {
 async fn conversation_list(user: &User) -> laravel::Result<serde_json::Value> {
     let summaries = ConversationSummary::for_user(user).await?;
     let last_ids: Vec<i64> = summaries.iter().map(|summary| summary.last_message_id).collect();
-    let last_attachments = Attachment::query()
-        .filter(Attachment::message_id.is_in(&last_ids))
-        .order_by(Attachment::position)
-        .get()
-        .await?;
+    let last_attachments =
+        Message::in_listed_order(Attachment::query().filter(Attachment::message_id.is_in(&last_ids)))
+            .get()
+            .await?;
 
     Ok(summaries
         .into_iter()

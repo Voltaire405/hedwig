@@ -152,10 +152,7 @@ impl Thread {
         let last_read = parent.last_reply_read_by(viewer).await?;
         let mut messages = Message::query()
             .filter(Message::id.eq(parent.id) | Message::parent_id.eq(parent.id))
-            .with((
-                Message::user,
-                Message::attachments.query(|attachments| attachments.order_by(Attachment::position)),
-            ))
+            .with(Message::shown_with())
             .order_by(col("id"))
             .get()
             .await?
@@ -194,10 +191,7 @@ impl History {
             query = query.filter(Message::id.lt(before));
         }
         let mut messages = query
-            .with((
-                Message::user,
-                Message::attachments.query(|attachments| attachments.order_by(Attachment::position)),
-            ))
+            .with(Message::shown_with())
             .order_by(col("id").desc())
             .limit(MESSAGES_PER_BATCH + 1)
             .get()
@@ -347,11 +341,7 @@ async fn find_delivered(user: &User, client_id: Uuid) -> laravel::Result<Option<
 
 // A retry names its Archivos again, but only those the stored Mensaje carries are safe to show.
 async fn attachments_of(message: &Message) -> laravel::Result<Vec<Attachment>> {
-    Attachment::query()
-        .filter(Attachment::message_id.eq(message.id))
-        .order_by(Attachment::position)
-        .get()
-        .await
+    Message::in_listed_order(message.attachments()).get().await
 }
 
 // Only the sender's own pending Archivos of this Conversación can go out.
