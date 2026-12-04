@@ -275,6 +275,7 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                                 sender={myName}
                                 onRetry={() => outbox.retry(message)}
                                 onCancel={() => outbox.cancel(message)}
+                                onDiscard={() => outbox.discard(message)}
                             />
                         ))}
                     </ol>
@@ -386,6 +387,7 @@ function ThreadPanel({
                         sender={myName}
                         onRetry={() => outbox.retry(message)}
                         onCancel={() => outbox.cancel(message)}
+                        onDiscard={() => outbox.discard(message)}
                     />
                 ))}
             </ol>

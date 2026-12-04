@@ -253,5 +253,11 @@ export function useOutbox(key: string, url: string, { attachmentsUrl, onRejected
         [key],
     );
 
-    return { outgoing, send, sendVoiceNote, retry, cancel };
+    // Only a No enviado Mensaje: while one goes out, cancelling is the way out.
+    const discard = useCallback(
+        (message: Outgoing) => changeMessage(key, message.client_id, (pending) => (pending.failed ? null : pending)),
+        [key],
+    );
+
+    return { outgoing, send, sendVoiceNote, retry, cancel, discard };
 }
