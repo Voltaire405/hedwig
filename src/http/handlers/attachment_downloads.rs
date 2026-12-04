@@ -13,11 +13,9 @@ pub async fn show(
     mut attachment: Attachment,
     Query(zone): Query<DownloadZone>,
 ) -> laravel::Result<Redirect> {
-    attachment.load(Attachment::conversation).await?;
     user.authorize(AttachmentPolicy::view, &attachment).await?;
-    attachment.load(Attachment::message).await?;
 
-    let name = attachment.download_name(zone.tz.as_deref());
+    let name = attachment.download_name(zone.tz.as_deref()).await?;
     let url = attachment
         .temporary_url(Disposition::Attachment { name: &name })
         .await?;

@@ -7,13 +7,7 @@ use laravel::testing::prelude::*;
 
 mod support;
 
-async fn pair() -> laravel::Result<(User, User, Conversation)> {
-    let ana = create!(User::factory() { name: "Ana Pérez", email: "ana@hedwig.test" }).await?;
-    let luis = create!(User::factory() { name: "Luis Gómez", email: "luis@hedwig.test" }).await?;
-    let conversation = Conversation::between(&ana, &luis).await?;
-
-    Ok((ana, luis, conversation))
-}
+use support::{message_with, pair};
 
 // An Archivo whose bytes already reached the bucket, ready to go out with a Mensaje.
 async fn uploaded(conversation: &Conversation, sender: &User, name: &str) -> laravel::Result<i64> {
@@ -27,14 +21,6 @@ async fn uploaded(conversation: &Conversation, sender: &User, name: &str) -> lar
     storage::put(&attachment.path, "PK").await?;
 
     Ok(attachment.id)
-}
-
-fn message_with(text: &str, attachment_ids: &[i64]) -> serde_json::Value {
-    serde_json::json!({
-        "body": text,
-        "attachment_ids": attachment_ids,
-        "client_id": laravel::str::uuid().to_string(),
-    })
 }
 
 #[laravel::test]

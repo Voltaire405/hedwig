@@ -8,20 +8,52 @@ const REPEAT_MS = 2000;
 // arrives, such as when the other tab closes mid-sentence.
 const STALE_MS = SILENCE_MS + REPEAT_MS;
 
-// `thread` names the Hilo being written in, or null for the Conversación itself.
-type Typing = { typing: boolean; user_id: number; thread: number | null };
+type Signal = 'typing' | 'recording';
 
-type Recording = { recording: boolean; user_id: number; thread: number | null };
+// `thread` names the Hilo being written in, or null for the Conversación itself.
+type Whisper = { user_id: number; thread: number | null } & Partial<Record<Signal, boolean>>;
+
+type Channel = ReturnType<typeof useEcho>['channel'];
 
 type Options = { conversationId: number; me: number; other: number; threadId?: number; lastIncomingMessageId?: number };
+
+// The sender's own other tabs are on the channel too, so only the other participant counts.
+function useSignalFromOther(channel: Channel, enabled: boolean, other: number, thread: number | null, signal: Signal) {
+    const [active, setActive] = useState(false);
+    const stale = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+    useEffect(() => {
+        const subscription = enabled ? channel() : null;
+        const listener = (whisper: Whisper) => {
+            if (whisper.user_id !== other || whisper.thread !== thread) {
+                return;
+            }
+            const on = whisper[signal] ?? false;
+            clearTimeout(stale.current);
+            setActive(on);
+            if (on) {
+                stale.current = setTimeout(() => setActive(false), STALE_MS);
+            }
+        };
+        subscription?.listenForWhisper(signal, listener);
+
+        return () => {
+            subscription?.stopListeningForWhisper(signal, listener);
+            clearTimeout(stale.current);
+        };
+    }, [channel, enabled, other, thread, signal]);
+
+    const clear = useCallback(() => {
+        clearTimeout(stale.current);
+        setActive(false);
+    }, []);
+
+    return [active, clear] as const;
+}
 
 export function useTypingIndicator({ conversationId, me, other, threadId, lastIncomingMessageId }: Options) {
     const enabled = me !== other;
     const thread = threadId ?? null;
-    const [otherIsTyping, setOtherIsTyping] = useState(false);
-    const [otherIsRecording, setOtherIsRecording] = useState(false);
-    const stale = useRef<ReturnType<typeof setTimeout>>(undefined);
-    const staleRecording = useRef<ReturnType<typeof setTimeout>>(undefined);
     const repeatRecording = useRef<ReturnType<typeof setInterval>>(undefined);
     const stopRecordingRef = useRef<() => void>(undefined);
     const silence = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -42,52 +74,16 @@ export function useTypingIndicator({ conversationId, me, other, threadId, lastIn
         [],
     );
     const { channel } = useEcho(`conversations.${conversationId}`);
+    const [otherIsTyping, clearTyping] = useSignalFromOther(channel, enabled, other, thread, 'typing');
+    // The announcements repeat while the recording lasts, so a Hilo opened midway shows it too.
+    const [otherIsRecording] = useSignalFromOther(channel, enabled, other, thread, 'recording');
 
-    useEffect(() => {
-        const subscription = enabled ? channel() : null;
-        // The sender's own other tabs are on the channel too, so only the other participant counts.
-        const listener = (signal: Typing) => {
-            const { typing, user_id } = signal;
-            if (user_id !== other || signal.thread !== thread) {
-                return;
-            }
-            clearTimeout(stale.current);
-            setOtherIsTyping(typing);
-            if (typing) {
-                stale.current = setTimeout(() => setOtherIsTyping(false), STALE_MS);
-            }
-        };
-        // The announcements repeat while the recording lasts, so a Hilo opened midway shows it too.
-        const recordingListener = (signal: Recording) => {
-            if (signal.user_id !== other || signal.thread !== thread) {
-                return;
-            }
-            clearTimeout(staleRecording.current);
-            setOtherIsRecording(signal.recording);
-            if (signal.recording) {
-                staleRecording.current = setTimeout(() => setOtherIsRecording(false), STALE_MS);
-            }
-        };
-        subscription?.listenForWhisper('typing', listener);
-        subscription?.listenForWhisper('recording', recordingListener);
-
-        return () => {
-            subscription?.stopListeningForWhisper('typing', listener);
-            subscription?.stopListeningForWhisper('recording', recordingListener);
-            clearTimeout(stale.current);
-            clearTimeout(staleRecording.current);
-        };
-    }, [channel, enabled, other, thread]);
-
-    useEffect(() => {
-        clearTimeout(stale.current);
-        setOtherIsTyping(false);
-    }, [lastIncomingMessageId]);
+    useEffect(() => clearTyping(), [clearTyping, lastIncomingMessageId]);
 
     const whisper = useCallback(
-        (typing: boolean) => {
+        (signal: Signal, on: boolean) => {
             if (enabled) {
-                channel()?.whisper('typing', { typing, user_id: me, thread } satisfies Typing);
+                channel()?.whisper(signal, { [signal]: on, user_id: me, thread } satisfies Whisper);
             }
         },
         [channel, enabled, me, thread],
@@ -96,7 +92,7 @@ export function useTypingIndicator({ conversationId, me, other, threadId, lastIn
     const stopTyping = useCallback(() => {
         clearTimeout(silence.current);
         lastSent.current = 0;
-        whisper(false);
+        whisper('typing', false);
     }, [whisper]);
 
     stopTypingRef.current = stopTyping;
@@ -111,19 +107,10 @@ export function useTypingIndicator({ conversationId, me, other, threadId, lastIn
             silence.current = setTimeout(stopTyping, SILENCE_MS);
             if (Date.now() - lastSent.current >= REPEAT_MS) {
                 lastSent.current = Date.now();
-                whisper(true);
+                whisper('typing', true);
             }
         },
         [stopTyping, whisper],
-    );
-
-    const whisperRecording = useCallback(
-        (recording: boolean) => {
-            if (enabled) {
-                channel()?.whisper('recording', { recording, user_id: me, thread } satisfies Recording);
-            }
-        },
-        [channel, enabled, me, thread],
     );
 
     const onRecordingChange = useCallback(
@@ -134,12 +121,12 @@ export function useTypingIndicator({ conversationId, me, other, threadId, lastIn
             }
             clearInterval(repeatRecording.current);
             repeatRecording.current = undefined;
-            whisperRecording(recording);
+            whisper('recording', recording);
             if (recording) {
-                repeatRecording.current = setInterval(() => whisperRecording(true), REPEAT_MS);
+                repeatRecording.current = setInterval(() => whisper('recording', true), REPEAT_MS);
             }
         },
-        [whisperRecording],
+        [whisper],
     );
 
     stopRecordingRef.current = () => onRecordingChange(false);

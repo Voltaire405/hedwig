@@ -17,6 +17,8 @@ export type Outgoing = { client_id: string; body: string; uploads: Upload[]; fai
 
 type Options = { attachmentsUrl: string; onRejected: (body: string, error: string) => void };
 
+type Destination = Options & { key: string; url: string };
+
 type SignedUpload = { id: number; url: string; method: string; headers: Record<string, string> };
 
 // Kept outside the page so a Mensaje still pending or No enviado survives leaving its Conversación
@@ -62,6 +64,19 @@ function changeUpload(key: string, clientId: string, index: number, update: Part
     }));
 }
 
+// Only a change of a whole percent reaches the store, so the history doesn't repaint on every event.
+function reportProgress(key: string, clientId: string, index: number, progress: number) {
+    const current = find(key, clientId)?.uploads[index];
+    if (current && Math.floor(current.progress * 100) === Math.floor(progress * 100)) {
+        return;
+    }
+    changeUpload(key, clientId, index, { progress });
+}
+
+function pendingUpload(file: File, kind: Upload['kind'] = 'file', durationMs: number | null = null): Upload {
+    return { file, kind, durationMs, progress: 0, attachmentId: null };
+}
+
 function find(key: string, clientId: string) {
     return outboxes.get(key)?.find((message) => message.client_id === clientId);
 }
@@ -70,7 +85,6 @@ function find(key: string, clientId: string) {
 // the Conversación, and cancelling has to reach them. Present only while a Mensaje's Archivos go up.
 const uploading = new Map<string, AbortController>();
 
-// The bytes go straight to the bucket, so Hedwig only signs each Archivo and then refers to it.
 async function upload(
     attachmentsUrl: string,
     { file, kind, durationMs }: Upload,
@@ -112,8 +126,7 @@ function put(signed: SignedUpload, file: File, signal: AbortSignal, onProgress: 
     });
 }
 
-// Uploads only the Archivos that have not reached the bucket yet, and waits for all of them so a
-// retry never starts while one is still going up. False if any failed or the Mensaje was cancelled.
+// Waits for every upload, so a retry never starts while one is still going up.
 async function uploadMissing(key: string, clientId: string, attachmentsUrl: string) {
     const controller = new AbortController();
     uploading.set(clientId, controller);
@@ -124,7 +137,7 @@ async function uploadMissing(key: string, clientId: string, attachmentsUrl: stri
         missing.map(async ({ pending, index }) => {
             changeUpload(key, clientId, index, { progress: 0 });
             const attachmentId = await upload(attachmentsUrl, pending, controller.signal, (progress) =>
-                changeUpload(key, clientId, index, { progress }),
+                reportProgress(key, clientId, index, progress),
             );
             changeUpload(key, clientId, index, { progress: 1, attachmentId });
         }),
@@ -134,68 +147,76 @@ async function uploadMissing(key: string, clientId: string, attachmentsUrl: stri
     return !controller.signal.aborted && results.every((result) => result.status === 'fulfilled');
 }
 
+function markFailed(key: string, clientId: string) {
+    changeMessage(key, clientId, (pending) => ({ ...pending, failed: true }));
+}
+
+// Hedwig does not say which Archivo it refused, so the retry uploads them all.
+function resetUploads(message: Outgoing): Upload[] {
+    return message.uploads.map((upload) => ({ ...upload, progress: 0, attachmentId: null }));
+}
+
+function post({ key, url, onRejected }: Destination, clientId: string) {
+    const message = find(key, clientId);
+    if (!message) {
+        return;
+    }
+    const failed = () => {
+        markFailed(key, clientId);
+
+        return false;
+    };
+    router.post(
+        url,
+        {
+            body: message.body,
+            attachment_ids: message.uploads.map((upload) => upload.attachmentId),
+            client_id: clientId,
+        },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            // A second Mensaje sent before the first one returns must not cancel it.
+            async: true,
+            onSuccess: () => changeMessage(key, clientId, () => null),
+            onError: (errors) => {
+                const error = errors.body ?? errors.attachment_ids ?? 'No se pudo enviar el Mensaje.';
+                if (message.uploads.length === 0) {
+                    changeMessage(key, clientId, () => null);
+                    onRejected(message.body, error);
+                    return;
+                }
+                // Unlike a text alone, the Archivos stay with the No enviado Mensaje (HU-10 (6)).
+                changeMessage(key, clientId, (pending) => ({
+                    ...pending,
+                    failed: true,
+                    error,
+                    uploads: resetUploads(pending),
+                }));
+            },
+            onHttpException: failed,
+            onNetworkError: failed,
+        },
+    );
+}
+
+function deliver(destination: Destination, clientId: string) {
+    const { key, attachmentsUrl } = destination;
+    if (find(key, clientId)?.uploads.every((upload) => upload.attachmentId !== null)) {
+        post(destination, clientId);
+        return;
+    }
+    void uploadMissing(key, clientId, attachmentsUrl).then((uploaded) =>
+        uploaded ? post(destination, clientId) : markFailed(key, clientId),
+    );
+}
+
 // `key` must name the Usuario as well as the place the Mensaje goes to.
 export function useOutbox(key: string, url: string, { attachmentsUrl, onRejected }: Options) {
     const outgoing = useSyncExternalStore(subscribe, () => outboxes.get(key) ?? empty);
 
-    const deliver = useCallback(
-        (clientId: string) => {
-            const failed = () => {
-                changeMessage(key, clientId, (pending) => ({ ...pending, failed: true }));
-
-                return false;
-            };
-
-            const post = () => {
-                const message = find(key, clientId);
-                if (!message) {
-                    return;
-                }
-                router.post(
-                    url,
-                    {
-                        body: message.body,
-                        attachment_ids: message.uploads.map((upload) => upload.attachmentId),
-                        client_id: clientId,
-                    },
-                    {
-                        preserveScroll: true,
-                        preserveState: true,
-                        // A second Mensaje sent before the first one returns must not cancel it.
-                        async: true,
-                        onSuccess: () => changeMessage(key, clientId, () => null),
-                        onError: (errors) => {
-                            const error = errors.body ?? errors.attachment_ids ?? 'No se pudo enviar el Mensaje.';
-                            if (message.uploads.length === 0) {
-                                changeMessage(key, clientId, () => null);
-                                onRejected(message.body, error);
-                                return;
-                            }
-                            // Unlike a text alone, the Archivos stay with the No enviado Mensaje (HU-10 (6)).
-                            // Hedwig does not say which Archivo it refused, so the retry uploads them all.
-                            changeMessage(key, clientId, (pending) => ({
-                                ...pending,
-                                failed: true,
-                                error,
-                                uploads: pending.uploads.map((upload) => ({
-                                    ...upload,
-                                    progress: 0,
-                                    attachmentId: null,
-                                })),
-                            }));
-                        },
-                        onHttpException: failed,
-                        onNetworkError: failed,
-                    },
-                );
-            };
-
-            if (find(key, clientId)?.uploads.every((upload) => upload.attachmentId !== null)) {
-                post();
-                return;
-            }
-            void uploadMissing(key, clientId, attachmentsUrl).then((uploaded) => (uploaded ? post() : failed()));
-        },
+    const deliverHere = useCallback(
+        (clientId: string) => deliver({ key, url, attachmentsUrl, onRejected }, clientId),
         [attachmentsUrl, key, onRejected, url],
     );
 
@@ -203,16 +224,16 @@ export function useOutbox(key: string, url: string, { attachmentsUrl, onRejected
         (body: string, uploads: Upload[]) => {
             const message = { client_id: crypto.randomUUID(), body, uploads, failed: false, error: null };
             change(key, (current) => [...current, message]);
-            deliver(message.client_id);
+            deliverHere(message.client_id);
         },
-        [deliver, key],
+        [deliverHere, key],
     );
 
     const send = useCallback(
         (body: string, files: File[] = []) =>
             enqueue(
                 body,
-                files.map((file) => ({ file, kind: 'file', durationMs: null, progress: 0, attachmentId: null })),
+                files.map((file) => pendingUpload(file)),
             ),
         [enqueue],
     );
@@ -221,13 +242,7 @@ export function useOutbox(key: string, url: string, { attachmentsUrl, onRejected
     const sendVoiceNote = useCallback(
         ({ blob, durationMs }: VoiceNote) =>
             enqueue('', [
-                {
-                    file: new File([blob], 'Nota de audio', { type: blob.type }),
-                    kind: 'voice_note',
-                    durationMs,
-                    progress: 0,
-                    attachmentId: null,
-                },
+                pendingUpload(new File([blob], 'Nota de audio', { type: blob.type }), 'voice_note', durationMs),
             ]),
         [enqueue],
     );
@@ -235,9 +250,9 @@ export function useOutbox(key: string, url: string, { attachmentsUrl, onRejected
     const retry = useCallback(
         (message: Outgoing) => {
             changeMessage(key, message.client_id, (pending) => ({ ...pending, failed: false, error: null }));
-            deliver(message.client_id);
+            deliverHere(message.client_id);
         },
-        [deliver, key],
+        [deliverHere, key],
     );
 
     // Only while the Archivos go up: once the Mensaje is posted it may already have reached Hedwig.

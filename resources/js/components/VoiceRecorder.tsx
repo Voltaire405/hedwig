@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
 
+import { lightAction, textAction } from '@/components/actions';
 import { minutesAndSeconds } from '@/components/duration';
 import { MicrophoneIcon, StopIcon } from '@/components/icons';
 import type { VoiceNote } from '@/components/useOutbox';
 import { useVoiceRecorder } from '@/components/useVoiceRecorder';
 import { VoiceNotePlayer } from '@/components/VoiceNotePlayer';
-
-const textAction = 'rounded-md px-2 py-1 text-xs font-medium';
 
 export function VoiceRecorder({
     onSend,
@@ -38,7 +37,7 @@ export function VoiceRecorder({
                     type="button"
                     onClick={cancel}
                     aria-label="Cancelar la grabación"
-                    className={`${textAction} text-zinc-700 hover:bg-zinc-100`}
+                    className={`${textAction} ${lightAction}`}
                 >
                     Cancelar
                 </button>
@@ -63,7 +62,7 @@ export function VoiceRecorder({
                     type="button"
                     onClick={discard}
                     aria-label="Descartar la nota de audio"
-                    className={`${textAction} text-zinc-700 hover:bg-zinc-100`}
+                    className={`${textAction} ${lightAction}`}
                 >
                     Descartar
                 </button>

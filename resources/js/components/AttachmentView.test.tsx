@@ -2,26 +2,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AttachmentView } from './AttachmentView';
-import type { Attachment } from './MessageItem';
+import { attachment } from './testFixtures';
 
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
 });
-
-function attachment(content_type: string, name = 'archivo', overrides: Partial<Attachment> = {}): Attachment {
-    return {
-        id: 6,
-        kind: 'file',
-        name,
-        content_type,
-        size: 1_572_864,
-        duration_ms: null,
-        url: '/attachments/6',
-        download_url: '/attachments/6/download',
-        ...overrides,
-    };
-}
 
 function browserPlays(answer: '' | 'maybe' | 'probably') {
     vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue(answer);

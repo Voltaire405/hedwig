@@ -4,7 +4,7 @@ import { AttachmentView } from '@/components/AttachmentView';
 import Avatar from '@/components/Avatar';
 import { minutesAndSeconds } from '@/components/duration';
 import { fileSize } from '@/components/fileSize';
-import type { Outgoing } from '@/components/useOutbox';
+import type { Outgoing, useOutbox } from '@/components/useOutbox';
 
 export type Participant = { id: number; name: string; email: string };
 export type ThreadActivity = { parent_id: number; replies: number; last_reply_at: string };
@@ -89,18 +89,16 @@ export function MessageItem({ message, onReply, children }: Props) {
     );
 }
 
+type OutgoingActions = Pick<ReturnType<typeof useOutbox>, 'retry' | 'cancel' | 'discard'>;
+
 export function OutgoingItem({
     message,
     sender,
-    onRetry,
-    onCancel,
-    onDiscard,
+    outbox,
 }: {
     message: Outgoing;
     sender?: string;
-    onRetry: () => void;
-    onCancel: () => void;
-    onDiscard: () => void;
+    outbox: OutgoingActions;
 }) {
     const uploading = message.uploads.some((upload) => upload.attachmentId === null);
 
@@ -113,10 +111,18 @@ export function OutgoingItem({
                     {message.failed ? (
                         <span className="text-xs text-red-600">
                             No enviado.{message.error && ` ${message.error}`}{' '}
-                            <button type="button" onClick={onRetry} className="font-medium underline">
+                            <button
+                                type="button"
+                                onClick={() => outbox.retry(message)}
+                                className="font-medium underline"
+                            >
                                 Reintentar
                             </button>{' '}
-                            <button type="button" onClick={onDiscard} className="font-medium underline">
+                            <button
+                                type="button"
+                                onClick={() => outbox.discard(message)}
+                                className="font-medium underline"
+                            >
                                 Descartar
                             </button>
                         </span>
@@ -124,7 +130,11 @@ export function OutgoingItem({
                         <span className="text-xs text-zinc-500">
                             Enviando…{' '}
                             {uploading && (
-                                <button type="button" onClick={onCancel} className="font-medium underline">
+                                <button
+                                    type="button"
+                                    onClick={() => outbox.cancel(message)}
+                                    className="font-medium underline"
+                                >
                                     Cancelar
                                 </button>
                             )}

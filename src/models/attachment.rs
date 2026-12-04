@@ -56,18 +56,21 @@ impl Attachment {
         format!("attachments/{}/{}", self.conversation_id, laravel::str::uuid())
     }
 
-    // Needs `Attachment::message` loaded. A Nota de audio has no name of its own, so it takes the
-    // moment it was sent, in the IANA time zone of whoever downloads it, or in UTC when that zone
-    // is missing or unknown.
-    pub fn download_name(&self, time_zone: Option<&str>) -> String {
-        match (self.kind, self.message.as_ref()) {
-            (Kind::VoiceNote, Some(message)) => format!(
+    // A Nota de audio has no name of its own, so it takes the moment it was sent, in the IANA time
+    // zone of whoever downloads it, or in UTC when that zone is missing or unknown.
+    pub async fn download_name(&mut self, time_zone: Option<&str>) -> laravel::Result<String> {
+        if self.kind != Kind::VoiceNote {
+            return Ok(self.name.clone());
+        }
+        self.load(Attachment::message).await?;
+        Ok(match self.message.as_ref() {
+            Some(message) => format!(
                 "Nota de audio {}{}",
                 local_minute(message.created_at, time_zone),
                 audio_extension(&self.content_type)
             ),
-            _ => self.name.clone(),
-        }
+            None => self.name.clone(),
+        })
     }
 
     pub async fn temporary_url(&self, disposition: Disposition<'_>) -> laravel::Result<String> {
@@ -98,20 +101,21 @@ fn audio_extension(content_type: &str) -> &'static str {
 
 pub struct AttachmentPolicy;
 
-// Needs `Attachment::conversation` loaded. A pending Archivo belongs to no Mensaje yet, so only
-// whoever uploaded it may see it.
+// A pending Archivo belongs to no Mensaje yet, so only whoever uploaded it may see it.
 #[policy]
 impl AttachmentPolicy {
-    pub fn view(user: &User, attachment: &Attachment) -> Access {
+    pub async fn view(user: &User, attachment: &Attachment) -> laravel::Result<Access> {
         let visible = match attachment.message_id {
-            Some(_) => attachment.conversation.has_participant(user),
+            Some(_) => Conversation::find_or_fail(attachment.conversation_id)
+                .await?
+                .has_participant(user),
             None => attachment.user_id == user.id,
         };
-        if visible {
+        Ok(if visible {
             Access::allow()
         } else {
             Access::deny_as_not_found()
-        }
+        })
     }
 }
 

@@ -8,29 +8,9 @@ use serde_json::json;
 
 mod support;
 
+use support::{attachments_url, message_with, messages_url, pair, recorded, upload, voice_note};
+
 const FIFTEEN_MINUTES_MS: i64 = 15 * 60 * 1000;
-
-async fn pair() -> laravel::Result<(User, User, Conversation)> {
-    let ana = create!(User::factory() { name: "Ana Pérez", email: "ana@hedwig.test" }).await?;
-    let luis = create!(User::factory() { name: "Luis Gómez", email: "luis@hedwig.test" }).await?;
-    let conversation = Conversation::between(&ana, &luis).await?;
-
-    Ok((ana, luis, conversation))
-}
-
-fn attachments_url(conversation: &Conversation) -> String {
-    format!("/conversations/{}/attachments", conversation.id)
-}
-
-fn voice_note(duration_ms: serde_json::Value) -> serde_json::Value {
-    json!({
-        "kind": "voice_note",
-        "name": "Nota de audio",
-        "content_type": "audio/webm;codecs=opus",
-        "size": 4,
-        "duration_ms": duration_ms,
-    })
-}
 
 #[laravel::test]
 async fn hu_11_4_a_voice_note_of_up_to_15_minutes_gets_an_upload_url(app: Application) -> laravel::Result<()> {
@@ -84,45 +64,6 @@ async fn hu_11_4_a_voice_note_needs_its_duration(app: Application) -> laravel::R
     Ok(())
 }
 
-fn messages_url(conversation: &Conversation) -> String {
-    format!("/conversations/{}/messages", conversation.id)
-}
-
-// The browser PUTs the recording straight to the bucket; here it goes to the fake disk at the signed key.
-async fn recorded(app: &Application, user: &User, conversation: &Conversation, duration_ms: i64) -> i64 {
-    let response = app
-        .post(attachments_url(conversation))
-        .acting_as(user)
-        .json(voice_note(json!(duration_ms)))
-        .await;
-    response.assert_created();
-    let attachment = Attachment::find_or_fail(response.json()["id"].as_i64().expect("the id"))
-        .await
-        .expect("the pending Nota de audio");
-    storage::put(&attachment.path, "OggS").await.expect("the upload");
-
-    attachment.id
-}
-
-async fn uploaded_file(app: &Application, user: &User, conversation: &Conversation) -> i64 {
-    let response = app
-        .post(attachments_url(conversation))
-        .acting_as(user)
-        .json(json!({ "kind": "file", "name": "informe.pdf", "content_type": "application/pdf", "size": 8 }))
-        .await;
-    response.assert_created();
-    let attachment = Attachment::find_or_fail(response.json()["id"].as_i64().expect("the id"))
-        .await
-        .expect("the pending Archivo");
-    storage::put(&attachment.path, "%PDF-1.7").await.expect("the upload");
-
-    attachment.id
-}
-
-fn message(body: &str, ids: &[i64]) -> serde_json::Value {
-    json!({ "body": body, "attachment_ids": ids, "client_id": laravel::str::uuid().to_string() })
-}
-
 #[laravel::test]
 async fn hu_11_6_a_sent_voice_note_appears_in_the_conversation_with_its_duration(
     app: Application,
@@ -133,7 +74,7 @@ async fn hu_11_6_a_sent_voice_note_appears_in_the_conversation_with_its_duration
 
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .json(message("", &[note]))
+        .json(message_with("", &[note]))
         .await
         .assert_redirect_to(format!("/conversations/{}", conversation.id));
 
@@ -163,7 +104,7 @@ async fn hu_11_5_a_voice_note_with_text_is_rejected(app: Application) -> laravel
 
     app.post(messages_url(&conversation))
         .acting_as(&ana)
-        .json(message("Escúchala", &[note]))
+        .json(message_with("Escúchala", &[note]))
         .await
         .assert_invalid(&["attachment_ids"]);
 
@@ -177,13 +118,13 @@ async fn hu_11_5_a_voice_note_with_files_is_rejected(app: Application) -> larave
     storage::fake("s3")?;
     let (ana, _, conversation) = pair().await?;
     let note = recorded(&app, &ana, &conversation, 42_000).await;
-    let informe = uploaded_file(&app, &ana, &conversation).await;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
     let another_note = recorded(&app, &ana, &conversation, 3_000).await;
 
     for ids in [[informe, note], [note, another_note]] {
         app.post(messages_url(&conversation))
             .acting_as(&ana)
-            .json(message("", &ids))
+            .json(message_with("", &ids))
             .await
             .assert_invalid(&["attachment_ids"]);
     }
@@ -209,7 +150,7 @@ async fn hu_11_6_a_voice_note_can_be_a_reply(app: Application) -> laravel::Resul
         conversation.id, topic.id
     ))
     .acting_as(&ana)
-    .json(message("", &[note]))
+    .json(message_with("", &[note]))
     .await
     .assert_redirect();
 
@@ -223,7 +164,7 @@ async fn send_voice_note(app: &Application, sender: &User, conversation: &Conver
     let note = recorded(app, sender, conversation, duration_ms).await;
     app.post(messages_url(conversation))
         .acting_as(sender)
-        .json(message("", &[note]))
+        .json(message_with("", &[note]))
         .await
         .assert_redirect();
 }
@@ -277,7 +218,7 @@ async fn download_address_of_a_voice_note(app: &Application, query: &str) -> lar
     app.travel(3.minutes());
     app.post(messages_url(&conversation))
         .acting_as(&luis)
-        .json(message("", &[note]))
+        .json(message_with("", &[note]))
         .await
         .assert_redirect();
 

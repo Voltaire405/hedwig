@@ -74,8 +74,7 @@ pub async fn store(
     }))
 }
 
-pub async fn show(user: Authenticated<User>, mut attachment: Attachment) -> laravel::Result<Redirect> {
-    attachment.load(Attachment::conversation).await?;
+pub async fn show(user: Authenticated<User>, attachment: Attachment) -> laravel::Result<Redirect> {
     user.authorize(AttachmentPolicy::view, &attachment).await?;
 
     Ok(Redirect::to(attachment.temporary_url(Disposition::Inline).await?))

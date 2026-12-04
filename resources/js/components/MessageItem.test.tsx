@@ -2,22 +2,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MessageItem, OutgoingItem, type Attachment, type Message } from './MessageItem';
+import { attachment } from './testFixtures';
 import type { Outgoing, Upload } from './useOutbox';
 
 afterEach(cleanup);
-
-function attachment(id: number, name: string, content_type: string, size: number): Attachment {
-    return {
-        id,
-        kind: 'file',
-        name,
-        content_type,
-        size,
-        duration_ms: null,
-        url: `/attachments/${id}`,
-        download_url: `/attachments/${id}/download`,
-    };
-}
 
 function message(body: string | null, attachments: Attachment[]): Message {
     return {
@@ -35,8 +23,8 @@ describe('MessageItem with Archivos', () => {
         render(
             <MessageItem
                 message={message('Te paso los dos', [
-                    attachment(7, 'anexo.xlsx', 'application/vnd.ms-excel', 2048),
-                    attachment(6, 'informe.pdf', 'application/pdf', 1_572_864),
+                    attachment('application/vnd.ms-excel', 'anexo.xlsx', { id: 7, size: 2048 }),
+                    attachment('application/pdf', 'informe.pdf', { id: 6, size: 1_572_864 }),
                 ])}
             />,
         );
@@ -49,7 +37,11 @@ describe('MessageItem with Archivos', () => {
     });
 
     it('HU-12 (6, 7): shows an Archivo with its name, type and size, ready to download', () => {
-        render(<MessageItem message={message(null, [attachment(6, 'informe.pdf', 'application/pdf', 1_572_864)])} />);
+        render(
+            <MessageItem
+                message={message(null, [attachment('application/pdf', 'informe.pdf', { id: 6, size: 1_572_864 })])}
+            />,
+        );
 
         expect(screen.getByText('informe.pdf')).toBeTruthy();
         expect(screen.getByText('application/pdf · 1,5 MB')).toBeTruthy();
@@ -62,9 +54,9 @@ describe('MessageItem with Archivos', () => {
         render(
             <MessageItem
                 message={message(null, [
-                    attachment(5, 'foto.png', 'image/png', 4096),
-                    attachment(6, 'informe.pdf', 'application/pdf', 1_572_864),
-                    attachment(7, 'todo.zip', 'application/zip', 2048),
+                    attachment('image/png', 'foto.png', { id: 5, size: 4096 }),
+                    attachment('application/pdf', 'informe.pdf', { id: 6, size: 1_572_864 }),
+                    attachment('application/zip', 'todo.zip', { id: 7, size: 2048 }),
                 ])}
             />,
         );
@@ -92,9 +84,7 @@ function renderOutgoing(message: Outgoing, onDiscard = () => {}) {
         <OutgoingItem
             message={message}
             sender="Ana Pérez"
-            onRetry={() => {}}
-            onCancel={() => {}}
-            onDiscard={onDiscard}
+            outbox={{ retry: () => {}, cancel: () => {}, discard: onDiscard }}
         />,
     );
 }
