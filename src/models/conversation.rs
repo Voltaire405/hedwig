@@ -3,7 +3,7 @@ use laravel::db;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
 use laravel::time::Timestamp;
 
-use crate::models::User;
+use crate::models::{Message, User};
 
 #[model]
 pub struct Conversation {
@@ -33,6 +33,27 @@ impl Conversation {
             Err(error) if db::is_unique_violation(&error) => Self::query().filter(pair).first_or_fail().await,
             Err(error) => Err(error),
         }
+    }
+
+    // Reads the Conversación as the viewer left it, so call it before marking it read.
+    pub async fn first_unread_message_id_for(&self, user: &User) -> laravel::Result<Option<i64>> {
+        let me = user.id;
+        let last_read = if me == self.first_user_id {
+            self.first_user_last_read_message_id
+        } else {
+            self.second_user_last_read_message_id
+        }
+        .unwrap_or(0);
+
+        Message::query()
+            .filter(
+                Message::conversation_id.eq(self.id)
+                    & Message::parent_id.is_null()
+                    & Message::user_id.ne(me)
+                    & Message::id.gt(last_read),
+            )
+            .min(Message::id)
+            .await
     }
 
     pub async fn mark_read_by(&mut self, user: &User) -> laravel::Result<()> {

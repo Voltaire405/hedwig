@@ -131,6 +131,7 @@ pub async fn show(
         }
         None => None,
     };
+    let first_unread_message_id = conversation.first_unread_message_id_for(&user).await?;
     // On a narrow screen the Hilo covers the Conversación, and only the browser knows the screen;
     // a page load without the header, such as a refresh, has not shown the Conversación yet.
     if thread.is_none() || request.header(CONVERSATION_VISIBLE).is_some() {
@@ -146,6 +147,7 @@ pub async fn show(
             participant => Participant::from(&participant),
             messages => inertia::live(history.messages, new_message_listeners(&user)?),
             has_older => history.has_older,
+            first_unread_message_id => first_unread_message_id,
             thread => inertia::live(thread, new_message_listeners(&user)?),
             conversations => live_list(&user).await?,
         },

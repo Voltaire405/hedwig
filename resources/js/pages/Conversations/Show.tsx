@@ -19,6 +19,7 @@ type Props = {
     participant: Participant;
     messages: Message[];
     has_older: boolean;
+    first_unread_message_id: number | null;
     thread: Thread | null;
 };
 
@@ -100,7 +101,14 @@ export default function Show(props: Props) {
     return <ConversationView key={props.conversation.id} {...props} />;
 }
 
-function ConversationView({ conversation, participant, messages: recent, has_older, thread }: Props) {
+function ConversationView({
+    conversation,
+    participant,
+    messages: recent,
+    has_older,
+    first_unread_message_id,
+    thread,
+}: Props) {
     const list = useRef<HTMLOListElement>(null);
     // Each visit only brings the latest batch, so once a Mensaje is sent the oldest one in it falls
     // out; keeping every batch received avoids a gap between the loaded history and the latest batch.
@@ -273,13 +281,14 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                         {messages.length === 0 && outbox.outgoing.length === 0 && (
                             <li className="text-sm text-zinc-600">Aún no hay Mensajes. Escribe el primero.</li>
                         )}
-                        {messages.map((message) => (
-                            <MessageItem
-                                key={message.id}
-                                message={message}
-                                onReply={() => router.visit(threadHref(conversation.id, message.id), threadVisit)}
-                            >
-                                {message.thread && (
+                        <MessagesWithUnread
+                            messages={messages}
+                            firstUnreadId={first_unread_message_id}
+                            firstUnreadProp="first_unread_message_id"
+                            viewerId={conversation.viewer_id}
+                            itemProps={(message) => ({
+                                onReply: () => router.visit(threadHref(conversation.id, message.id), threadVisit),
+                                children: message.thread && (
                                     <Link
                                         href={threadHref(conversation.id, message.id)}
                                         {...threadVisit}
@@ -292,9 +301,9 @@ function ConversationView({ conversation, participant, messages: recent, has_old
                                             </span>
                                         )}
                                     </Link>
-                                )}
-                            </MessageItem>
-                        ))}
+                                ),
+                            })}
+                        />
                         {outbox.outgoing.map((message) => (
                             <OutgoingItem key={message.client_id} message={message} sender={myName} outbox={outbox} />
                         ))}

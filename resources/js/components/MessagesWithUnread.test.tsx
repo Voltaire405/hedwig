@@ -84,6 +84,41 @@ describe('MessagesWithUnread in a Hilo', () => {
     });
 });
 
+describe('MessagesWithUnread in a Conversación', () => {
+    const conversation = (messages: Message[], firstUnreadId: number | null) => (
+        <ol>
+            <MessagesWithUnread
+                messages={messages}
+                firstUnreadId={firstUnreadId}
+                firstUnreadProp="first_unread_message_id"
+                viewerId={viewerId}
+                itemProps={({ id }) => ({ onReply: () => {}, children: <a href="/hilo">Hilo de {id}</a> })}
+            />
+        </ol>
+    );
+
+    it('HU-04 (6): shows the line once the first Mensaje No leído is loaded from older history', () => {
+        const { rerender } = render(conversation([reply(12), reply(13)], 11));
+        expect(screen.queryByText('Nuevo')).toBeNull();
+        expect([highlighted(12), highlighted(13)]).toEqual([true, true]);
+
+        rerender(conversation([reply(10), reply(11), reply(12), reply(13)], 11));
+
+        const line = screen.getByText('Nuevo');
+        expect(follows(screen.getByText('Respuesta 10'), line)).toBe(true);
+        expect(follows(line, screen.getByText('Respuesta 11'))).toBe(true);
+        expect([highlighted(10), highlighted(11)]).toEqual([false, true]);
+    });
+
+    it('HU-04 (6): keeps what each Mensaje offers, read or No leído', () => {
+        render(conversation([reply(10), reply(11)], 11));
+
+        expect(screen.getAllByRole('button', { name: 'Responder en hilo' })).toHaveLength(2);
+        expect(screen.getByText('Hilo de 10')).toBeTruthy();
+        expect(screen.getByText('Hilo de 11')).toBeTruthy();
+    });
+});
+
 describe('MessagesWithUnread once the Usuario leaves', () => {
     it('HU-04 (7): drops the mark from the page kept in history, so going back does not bring it back', () => {
         render(hilo([reply(10)], 10));

@@ -259,3 +259,69 @@ async fn hu_07_7_a_reply_notice_names_its_sender(app: Application) -> laravel::R
 
     Ok(())
 }
+
+async fn first_unread_message(app: &Application, user: &User, url: String) -> serde_json::Value {
+    let page = app.get(url).acting_as(user).await.assert_inertia();
+    page.page().props["first_unread_message_id"].clone()
+}
+
+#[laravel::test]
+async fn hu_04_6_the_conversation_marks_its_first_unread_message(app: Application) -> laravel::Result<()> {
+    let (ana, luis, conversation) = pair().await?;
+    say(&conversation, &luis, "Leído").await?;
+    app.get(conversation_url(&conversation))
+        .acting_as(&ana)
+        .await
+        .assert_ok();
+    let first_new = say(&conversation, &luis, "Nuevo").await?;
+    say(&conversation, &luis, "Otro nuevo").await?;
+
+    let url = conversation_url(&conversation);
+    assert_eq!(first_unread_message(&app, &ana, url.clone()).await, first_new.id);
+    assert_eq!(first_unread_message(&app, &ana, url).await, serde_json::Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_04_6_nothing_is_marked_when_every_message_is_read(app: Application) -> laravel::Result<()> {
+    let (ana, luis, conversation) = pair().await?;
+    say(&conversation, &luis, "Leído").await?;
+    app.get(conversation_url(&conversation))
+        .acting_as(&ana)
+        .await
+        .assert_ok();
+
+    let url = conversation_url(&conversation);
+    assert_eq!(first_unread_message(&app, &ana, url).await, serde_json::Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_04_6_own_messages_and_replies_are_not_the_first_unread_message(app: Application) -> laravel::Result<()> {
+    let (ana, luis, conversation) = pair().await?;
+    let topic = say(&conversation, &ana, "Mía").await?;
+    reply(&app, &conversation, &topic, &luis, "Respuesta sin leer").await;
+    let first_new = say(&conversation, &luis, "Suyo").await?;
+
+    let url = conversation_url(&conversation);
+    assert_eq!(first_unread_message(&app, &ana, url).await, first_new.id);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_04_6_a_thread_covering_the_conversation_keeps_its_unread_messages_marked(
+    app: Application,
+) -> laravel::Result<()> {
+    let (ana, luis, conversation) = pair().await?;
+    let first_new = say(&conversation, &luis, "Suyo").await?;
+
+    let thread = thread_url(&conversation, &first_new);
+    assert_eq!(first_unread_message(&app, &ana, thread).await, first_new.id);
+    let url = conversation_url(&conversation);
+    assert_eq!(first_unread_message(&app, &ana, url).await, first_new.id);
+
+    Ok(())
+}

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type ComponentProps } from 'react';
 
 import { MessageItem, type Message } from '@/components/MessageItem';
 
@@ -8,9 +8,10 @@ type Props = {
     firstUnreadId: number | null;
     firstUnreadProp: 'first_unread_message_id' | 'thread.first_unread_reply_id';
     viewerId: number;
+    itemProps?: (message: Message) => Pick<ComponentProps<typeof MessageItem>, 'onReply' | 'children'>;
 };
 
-export function MessagesWithUnread({ messages, firstUnreadId, firstUnreadProp, viewerId }: Props) {
+export function MessagesWithUnread({ messages, firstUnreadId, firstUnreadProp, viewerId, itemProps }: Props) {
     // Fixed on mount: whatever arrives while this stays open is on screen, so it is read already.
     // A range of ids rather than a list also covers older ones that are loaded later.
     const [unread] = useState(() => ({ first: firstUnreadId, last: messages.at(-1)?.id ?? 0 }));
@@ -35,7 +36,7 @@ export function MessagesWithUnread({ messages, firstUnreadId, firstUnreadProp, v
                     <span className="h-px flex-1 bg-brand-300" />
                 </li>
             )}
-            <MessageItem message={message} unread={isUnread(message)} />
+            <MessageItem message={message} unread={isUnread(message)} {...itemProps?.(message)} />
         </Fragment>
     ));
 }
