@@ -26,18 +26,15 @@ pub struct Message {
 }
 
 impl Message {
-    // A Mensaje's Archivos go in the order its sender listed them.
     pub fn in_listed_order(attachments: Builder<Attachment>) -> Builder<Attachment> {
         attachments.order_by(Attachment::position)
     }
 
-    // What showing a Mensaje needs: who sent it and its Archivos.
     pub fn shown_with() -> impl IntoEager<Self> {
         (Self::user, Self::attachments.query(Self::in_listed_order))
     }
 
-    // What the list of Conversaciones and the browser notice show of a Mensaje. `attachments` must
-    // come ordered by position, and be empty when the Mensaje has none.
+    // `attachments` must come ordered by position, and be empty when the Mensaje has none.
     pub fn excerpt(body: Option<&str>, attachments: &[Attachment]) -> String {
         match body.filter(|text| !text.is_empty()) {
             Some(text) => text.chars().take(EXCERPT_LENGTH).collect(),
