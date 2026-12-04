@@ -32,22 +32,49 @@ pub async fn deliver(
     parent: Option<&Message>,
     outgoing: Outgoing,
 ) -> laravel::Result<()> {
-    let body = outgoing.body.as_deref();
     if let Some(delivered) = delivered_attachments(sender, outgoing.client_id).await? {
-        return announce(sender, conversation, parent, body, &delivered).await;
+        return announce(sender, conversation, parent, outgoing.body.as_deref(), &delivered).await;
     }
-    let (pending, final_paths) = match copied(sender, conversation, &outgoing).await {
-        Ok(copied) => copied,
-        // A simultaneous retry may have stored the Mensaje and deleted the pending objects meanwhile.
-        Err(error) => {
-            return match delivered_attachments(sender, outgoing.client_id).await? {
-                Some(delivered) => announce(sender, conversation, parent, body, &delivered).await,
-                None => Err(error),
-            };
-        }
+    let pending = match sendable_pending(sender, conversation, &outgoing).await {
+        Ok(pending) => pending,
+        Err(error) => return announce_if_delivered(sender, conversation, parent, &outgoing, error).await,
     };
 
-    match store(sender, conversation, parent, &outgoing, &final_paths).await {
+    // Its own task, so a request dropped by its timeout or by a closed tab still stores the Mensaje
+    // or deletes its copies: a copy dropped halfway would stay at a key no row records.
+    let (sender, conversation, parent) = (sender.clone(), conversation.clone(), parent.cloned());
+    task::spawn(async move { send(&sender, &conversation, parent.as_ref(), &outgoing, pending).await }).await?
+}
+
+// The pending Archivos, in the order the sender listed them.
+async fn sendable_pending(
+    sender: &User,
+    conversation: &Conversation,
+    outgoing: &Outgoing,
+) -> laravel::Result<Vec<Attachment>> {
+    let found = Attachment::query()
+        .filter(Attachment::id.is_in(&outgoing.attachment_ids))
+        .get()
+        .await?;
+    let pending = uploaded_and_sendable(found, &outgoing.attachment_ids, sender, conversation).await?;
+    check_voice_note_goes_alone(&pending, outgoing.body.as_deref())?;
+    Ok(pending)
+}
+
+async fn send(
+    sender: &User,
+    conversation: &Conversation,
+    parent: Option<&Message>,
+    outgoing: &Outgoing,
+    pending: Vec<Attachment>,
+) -> laravel::Result<()> {
+    let body = outgoing.body.as_deref();
+    let final_paths = match copy_to_final_keys(&pending).await {
+        Ok(final_paths) => final_paths,
+        Err(error) => return announce_if_delivered(sender, conversation, parent, outgoing, error).await,
+    };
+
+    match store(sender, conversation, parent, outgoing, &final_paths).await {
         Ok(Stored::Sent(sent)) => {
             let announced = announce(sender, conversation, parent, body, &sent).await;
             let pending_paths: Vec<String> = pending.into_iter().map(|attachment| attachment.path).collect();
@@ -65,20 +92,18 @@ pub async fn deliver(
     }
 }
 
-// The pending Archivos, in the order the sender listed them, and the final key each was copied to.
-async fn copied(
+// A simultaneous retry may have stored the Mensaje and deleted the pending objects meanwhile.
+async fn announce_if_delivered(
     sender: &User,
     conversation: &Conversation,
+    parent: Option<&Message>,
     outgoing: &Outgoing,
-) -> laravel::Result<(Vec<Attachment>, Vec<String>)> {
-    let found = Attachment::query()
-        .filter(Attachment::id.is_in(&outgoing.attachment_ids))
-        .get()
-        .await?;
-    let pending = uploaded_and_sendable(found, &outgoing.attachment_ids, sender, conversation).await?;
-    check_voice_note_goes_alone(&pending, outgoing.body.as_deref())?;
-    let final_paths = copy_to_final_keys(&pending).await?;
-    Ok((pending, final_paths))
+    error: laravel::Error,
+) -> laravel::Result<()> {
+    match delivered_attachments(sender, outgoing.client_id).await? {
+        Some(delivered) => announce(sender, conversation, parent, outgoing.body.as_deref(), &delivered).await,
+        None => Err(error),
+    }
 }
 
 // A retry of a Mensaje already stored broadcasts again, because the first broadcast may be what
