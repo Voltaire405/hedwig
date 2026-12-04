@@ -26,7 +26,7 @@ export function VoiceRecorder({
         return () => onRecordingChange?.(false);
     }, [isRecording, onRecordingChange]);
 
-    if (recording.status === 'recording') {
+    if (isRecording) {
         return (
             <div className="flex flex-1 items-center gap-2 text-sm">
                 <span aria-hidden className="size-2 animate-pulse rounded-full bg-red-600" />

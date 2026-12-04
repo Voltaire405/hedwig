@@ -25,19 +25,11 @@ type Session = {
     limit?: ReturnType<typeof setTimeout>;
 };
 
-function clearTick(session: Session) {
-    clearInterval(session.tick);
-}
-
-function clearLimit(session: Session) {
-    clearTimeout(session.limit);
-}
-
 // The duration comes from the clock rather than from the recording, which Chrome saves without one.
 function endClock(session: Session) {
     session.durationMs ??= Math.min(Date.now() - session.startedAt, MAX_VOICE_NOTE_MS);
-    clearTick(session);
-    clearLimit(session);
+    clearInterval(session.tick);
+    clearTimeout(session.limit);
 }
 
 function canRecord() {
