@@ -6,9 +6,13 @@
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Un fallo de `getUserMedia` como `NotReadableError` o `AbortError` muestra el aviso, y el botón de grabar sigue disponible
-- [ ] Tests de Vitest con `getUserMedia` simulado: micrófono ocupado y reintento que funciona
-- [ ] Comprobaciones locales en verde y la app arranca
-- [ ] Los criterios HU citados pasan
+- [x] Un fallo de `getUserMedia` como `NotReadableError` o `AbortError` muestra el aviso, y el botón de grabar sigue disponible
+- [x] Tests de Vitest con `getUserMedia` simulado: micrófono ocupado y reintento que funciona
+- [x] Comprobaciones locales en verde y la app arranca
+- [x] Los criterios HU citados pasan
+
+## Comments
+
+Cubierto con Vitest (`getUserMedia` simulado con `NotReadableError` y `AbortError`, y reintento que graba). No se probó con el micrófono ocupado de verdad en un navegador real.
