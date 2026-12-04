@@ -1,0 +1,16 @@
+---
+title: Implementaciones por sesión
+description: Qué se implementó en cada sesión de trabajo y en qué estado quedó. Consultar para retomar un trabajo, conocer el estado reciente del código o encontrar la sesión que introdujo un cambio.
+formato: "- **<ámbito>** · <qué se implementó> (<HU, ticket o porqué>) · <hecho | pendiente: lo que falta>"
+convenciones:
+  - Una línea corta por implementación; la escribe su primer commit y los siguientes la actualizan hasta dejarla en hecho.
+  - Solo hechos comprobados; nada de supuestos, causas probables ni planes. Lo que falta va en «pendiente».
+  - El ámbito es el del commit; la HU se cita como <archivo> HU-NN (criterios) y el ticket por su ruta, sin repetir su texto.
+  - Cada sesión va bajo un encabezado «## AAAA-MM-DD · <tema>», la más reciente arriba.
+  - Lo reemplazado no se borra; se marca (reemplazado AAAA-MM-DD: <por qué>).
+---
+
+## 2026-12-04 · Tests de páginas Inertia
+
+- **tests** · La página `Error` se aserta en 404 y 403 (solo se comprobaba el status) · hecho
+- **tests** · Las aserciones Inertia distinguen una prop nula de una ausente (una prop perdida pasaba por nula) · hecho

@@ -26,5 +26,6 @@ convenciones:
 - **hook** · `.claude/hooks/fff_only.py` bloquea `grep`, `rg` y `find` en el repo: desde `~/.claude` no viajaba con el repo.
 - **check** · (reemplazado 2026-12-04: pasó a `bitacora-check.sh`) `pre-commit` exige una línea en este archivo al cambiar el harness: pedirlo por escrito no bastaba.
 - **check** · `.claude/hooks/bitacora-check.sh` exige la línea de la bitácora; lo ejecutan el hook de commit de Claude y `pre-commit`: el `pre-commit` hay que activarlo en cada clon y `--no-verify` lo salta.
+- **docs** · `SESSION.md` lleva una línea por implementación con su estado: una por commit repetía el historial de git.
 - **config** · (local) Plugin `mtt-05-productivity-skills` habilitado: `/retro` usa su skill `writing-for-agents`.
 - **docs** · El plugin `harness` (`/setup-harness`) instala esta bitácora y sus hooks en otro proyecto: para no empezar de cero.

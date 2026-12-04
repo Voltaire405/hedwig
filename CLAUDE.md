@@ -65,9 +65,12 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 User stories (HU) in `docs/historias/` are the source of truth for how the system should behave: specs, tickets, code and tests answer to them, cite them and never restate them. They change only through the `elicitar-historias` skill, where the user approves each change; skills call it when an HU is missing or has a gap. See `docs/agents/user-stories.md`.
 
-### Harness notes
+### Bitácora
 
-`docs/bitacora/HARNESS.md` records why the checks, hooks, skills and test conventions are as they are. Read it before changing one of them or when a past mistake recurs, and add a line there for each change, following its front matter.
+`docs/bitacora/` holds two logs. Each file's front matter sets its format, and `.claude/hooks/bitacora-check.sh`, run before every commit, refuses one that changes their subject without a line in them:
+
+- `HARNESS.md`: why the checks, hooks, skills and test conventions are as they are. Read it before changing one of them or when a past mistake recurs.
+- `SESSION.md`: each implementation and its state, kept current by the commits that build it.
 
 ## Local test environment
 
