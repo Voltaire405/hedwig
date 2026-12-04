@@ -80,6 +80,9 @@ jobs:
 
             - name: Test
               run: npm test
+              env:
+                  # laravel-vite-plugin refuses to start its dev server in CI, and vitest loads it the same way...
+                  LARAVEL_BYPASS_ENV_CHECK: 1
 
             - name: Build assets
               run: npm run build

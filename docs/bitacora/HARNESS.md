@@ -18,6 +18,7 @@ convenciones:
 
 ## 2026-12-04
 
+- **check** · El paso de tests del frontend en CI fija `LARAVEL_BYPASS_ENV_CHECK=1`: `laravel-vite-plugin` aborta su servidor en CI y vitest lo arranca, así que `npm test` fallaba en el primer CI del repo.
 - **check** · El workflow `Release` rechaza un tag que no sea `vMAJOR.MINOR.PATCH` igual a la versión de `Cargo.toml`, y publica la imagen en GHCR compilada en un runner nativo por arquitectura: una release publica solo la versión que declara, y Rust emulado con QEMU tarda horas.
 - **test** · Props y flash se leen con `prop()` y `flash()`: indexar el JSON devuelve `null` también si no existen.
 - **check** · `scripts/test-check.sh` prohíbe indexar props y flash y exige un `component()` por página: la revisión no detectó ninguno de los dos casos.
