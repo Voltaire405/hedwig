@@ -20,7 +20,7 @@ El navegador sube cada Archivo y cada Nota de audio directamente a un bucket pri
   - `HU-05 (15)`;
   - `HU-09 (9)`;
   - `HU-10 (all)`, con el criterio 11 añadido;
-  - `HU-11 (all)`;
+  - `HU-11 (all)`, con el criterio 10 añadido;
   - `HU-12 (all)`, con el criterio 8 enmendado.
 - **Se apoya en**, sin cambiar su comportamiento: `HU-02 (4, 5, 6, 7)`, `HU-04 (3, 5)`, `HU-06 (5)`.
 
@@ -124,7 +124,7 @@ Todas van dentro del grupo `Authenticate`.
   - después de detener, escuchar la Nota de audio, enviarla o descartarla;
   - la grabación se detiene sola a los 15 minutos;
   - la duración la mide el cliente;
-  - estados del permiso: se pide solo al empezar (HU-11 (7)); si está bloqueado, se muestra el aviso (HU-11 (8)); si no hay soporte, el botón de grabar no aparece (HU-11 (9));
+  - estados del permiso: se pide solo al empezar (HU-11 (7)); si está bloqueado, se muestra el aviso (HU-11 (8)); si falla por otra causa, el aviso de que no se pudo usar (HU-11 (10)); si no hay soporte, el botón de grabar no aparece (HU-11 (9));
   - al salir de la Conversación o del Hilo, la grabación o la Nota de audio sin enviar se descartan.
 - **`useOutbox`:**
   - cada Mensaje saliente lleva sus `File` o el `Blob` de la Nota de audio y un estado de avance por Archivo;
