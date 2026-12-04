@@ -647,3 +647,97 @@ async fn hu_10_10_two_messages_racing_for_one_file_send_it_once_and_leave_no_cop
     assert_eq!(stored, [Attachment::find_or_fail(informe).await?.path]);
     Ok(())
 }
+
+#[laravel::test]
+async fn hu_10_10_another_message_naming_a_sent_file_cannot_replace_it(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let pending = sign(&app, &ana, &conversation, pdf("informe.pdf", 8)).await;
+    storage::put(&pending.path, "%PDF-1.7").await?;
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with("", &[pending.id]))
+        .await
+        .assert_redirect();
+    let sent_path = Attachment::find_or_fail(pending.id).await?.path;
+
+    storage::put(&pending.path, "EVIL-BYTE").await?;
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with("", &[pending.id]))
+        .await
+        .assert_invalid(&["attachment_ids.0"]);
+
+    disk.assert_contents(&sent_path, "%PDF-1.7").await;
+    assert_eq!(Message::query().count().await?, 1);
+    Ok(())
+}
+
+async fn final_copies() -> laravel::Result<Vec<String>> {
+    let mut copies: Vec<String> = storage::all_files("attachments")?.try_collect().await?;
+    copies.sort();
+    Ok(copies)
+}
+
+#[laravel::test]
+async fn hu_02_7_retrying_a_send_cut_off_after_copying_leaves_no_orphan_copies(
+    app: Application,
+) -> laravel::Result<()> {
+    let disk = storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+    let anexo = upload(&app, &ana, &conversation, "anexo.pdf", "%PDF").await;
+    let pending_paths = [
+        Attachment::find_or_fail(informe).await?.path,
+        Attachment::find_or_fail(anexo).await?.path,
+    ];
+    let message = message_with("", &[informe, anexo]);
+    let send = app
+        .post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message.clone())
+        .into_future();
+
+    // Drops the request, as the timeout or a closed tab do, as soon as the first copy lands.
+    let mut send = Box::pin(send);
+    while final_copies().await?.is_empty() {
+        tokio::select! {
+            biased;
+            _ = &mut send => panic!("the send finished before it could be cut off"),
+            () = tokio::task::yield_now() => {}
+        }
+    }
+    drop(send);
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message)
+        .await
+        .assert_redirect_to(format!("/conversations/{}", conversation.id));
+    for _ in 0..500 {
+        if Message::query().count().await? == 1 && disk_holds_no(&pending_paths).await? {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+
+    assert_eq!(Message::query().count().await?, 1);
+    let mut sent = vec![
+        Attachment::find_or_fail(informe).await?.path,
+        Attachment::find_or_fail(anexo).await?.path,
+    ];
+    sent.sort();
+    assert_eq!(final_copies().await?, sent);
+    for path in &pending_paths {
+        disk.assert_missing(path).await;
+    }
+    Ok(())
+}
+
+async fn disk_holds_no(paths: &[String]) -> laravel::Result<bool> {
+    for path in paths {
+        if storage::exists(path).await? {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}

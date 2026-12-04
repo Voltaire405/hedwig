@@ -1,4 +1,5 @@
 use laravel::auth::{Auth, Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::Timeout;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
@@ -30,12 +31,16 @@ pub fn routes(route: &mut Router) {
             route.post("/conversations", conversations::store);
             route.get("/conversations/{conversation}", conversations::show);
             route.get("/conversations/{conversation}/messages", messages::index);
-            route.post("/conversations/{conversation}/messages", messages::store);
+            route
+                .post("/conversations/{conversation}/messages", messages::store)
+                .middleware(sending_files());
             route.post("/conversations/{conversation}/attachments", attachments::store);
-            route.post(
-                "/conversations/{conversation}/messages/{message}/replies",
-                replies::store,
-            );
+            route
+                .post(
+                    "/conversations/{conversation}/messages/{message}/replies",
+                    replies::store,
+                )
+                .middleware(sending_files());
             route.get("/attachments/{attachment}", attachments::show);
             route.get("/attachments/{attachment}/download", attachment_downloads::show);
             route.get("/users", users::index);
@@ -53,4 +58,10 @@ pub fn routes(route: &mut Router) {
             }
         });
     });
+}
+
+// Sending copies each Archivo in the bucket, and R2 copies 1 GB in up to 35 s. Even one after
+// another, a Mensaje's 10 Archivos fit in 6 minutes.
+fn sending_files() -> Timeout {
+    Timeout::after(10.minutes())
 }
