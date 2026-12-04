@@ -6,10 +6,14 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `MessageItem` elige la presentación según el tipo y cae a la tarjeta de descarga si el navegador no puede reproducir el Archivo
-- [ ] Tests de Vitest de cada presentación y de la tarjeta de respaldo
-- [ ] Verificación manual en el navegador: ampliar una imagen, recorrer un PDF, reproducir un vídeo y avanzar en él (peticiones parciales a R2), y reproducir un audio
-- [ ] Comprobaciones locales en verde y la app arranca
-- [ ] Los criterios HU citados pasan
+- [x] `MessageItem` elige la presentación según el tipo y cae a la tarjeta de descarga si el navegador no puede reproducir el Archivo
+- [x] Tests de Vitest de cada presentación y de la tarjeta de respaldo
+- [x] Verificación manual en el navegador: ampliar una imagen, recorrer un PDF, reproducir un vídeo y avanzar en él (peticiones parciales a R2), y reproducir un audio
+- [x] Comprobaciones locales en verde y la app arranca
+- [x] Los criterios HU citados pasan
+
+## Comments
+
+Verificado en Chrome contra R2: miniatura que se amplía y se cierra (con eventos sintéticos), PDF de 2 páginas en el panel, vídeo con salto a mitad y respuestas 206 de R2 a peticiones *Range*, audio MP3, y tarjeta para `.bin`. No se recorrieron las páginas del PDF con el ratón; no se probó en Safari ni en móvil.

@@ -6,8 +6,8 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] La tarea está registrada en el planificador cada hora
-- [ ] Test directo de la tarea: borra los pendientes antiguos, con su fila y su objeto; respeta los recientes y los ya asignados; borra la fila aunque el objeto ya no exista
-- [ ] Comprobaciones locales en verde y la app arranca
+- [x] La tarea está registrada en el planificador cada hora
+- [x] Test directo de la tarea: borra los pendientes antiguos, con su fila y su objeto; respeta los recientes y los ya asignados; borra la fila aunque el objeto ya no exista
+- [x] Comprobaciones locales en verde y la app arranca

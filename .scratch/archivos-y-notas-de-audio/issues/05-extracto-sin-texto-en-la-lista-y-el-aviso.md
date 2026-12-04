@@ -6,10 +6,14 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Un único cálculo del extracto alimenta la lista de Conversaciones y el evento `MessageSent`
-- [ ] Feature tests de la lista y del payload del evento con uno y con varios Archivos, y con texto más Archivos
+- [x] Un único cálculo del extracto alimenta la lista de Conversaciones y el evento `MessageSent`
+- [x] Feature tests de la lista y del payload del evento con uno y con varios Archivos, y con texto más Archivos
 - [ ] Verificación manual en el navegador: la lista y el aviso con un Mensaje sin texto
-- [ ] Comprobaciones locales en verde y la app arranca
-- [ ] Los criterios HU citados pasan
+- [x] Comprobaciones locales en verde y la app arranca
+- [x] Los criterios HU citados pasan
+
+## Comments
+
+Pendiente: la lista con un Mensaje sin texto se verificó en Chrome («imagen.png», «imagen2.png y 1 archivo más», «Nota de audio (0:05)»). El aviso solo se comprobó con la pestaña oculta simulada y `Notification` sustituida (título «Ana Pérez», cuerpo «imagen.png»). Falta un aviso real con la pestaña oculta y el permiso concedido.

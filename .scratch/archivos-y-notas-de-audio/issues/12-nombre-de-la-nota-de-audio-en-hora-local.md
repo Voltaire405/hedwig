@@ -6,9 +6,9 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] El enlace de descarga de una Nota de audio lleva la zona horaria del navegador y el nombre usa esa hora; sin zona, o con una inválida, UTC
-- [ ] Feature tests de la descarga con una zona válida, inválida y ausente
-- [ ] Comprobaciones locales en verde y la app arranca
-- [ ] Los criterios HU citados pasan
+- [x] El enlace de descarga de una Nota de audio lleva la zona horaria del navegador y el nombre usa esa hora; sin zona, o con una inválida, UTC
+- [x] Feature tests de la descarga con una zona válida, inválida y ausente
+- [x] Comprobaciones locales en verde y la app arranca
+- [x] Los criterios HU citados pasan

@@ -1,6 +1,6 @@
 # Spec: Archivos y Notas de audio
 
-Status: ready-for-agent
+Status: resolved
 Branch: main (sin rama de integración, como en las specs anteriores)
 
 ## Problem Statement

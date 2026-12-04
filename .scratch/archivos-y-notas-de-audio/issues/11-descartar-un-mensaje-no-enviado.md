@@ -6,10 +6,14 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Un Mensaje o una Respuesta No enviados muestran «Descartar» junto a «Reintentar», y al descartarlos desaparecen de la cola
-- [ ] Tests de Vitest de `useOutbox` y del Mensaje saliente: descartar un No enviado de texto y uno con Archivos
-- [ ] Verificación manual en el navegador
-- [ ] Comprobaciones locales en verde y la app arranca
-- [ ] Los criterios HU citados pasan
+- [x] Un Mensaje o una Respuesta No enviados muestran «Descartar» junto a «Reintentar», y al descartarlos desaparecen de la cola
+- [x] Tests de Vitest de `useOutbox` y del Mensaje saliente: descartar un No enviado de texto y uno con Archivos
+- [x] Verificación manual en el navegador
+- [x] Comprobaciones locales en verde y la app arranca
+- [x] Los criterios HU citados pasan
+
+## Comments
+
+Verificado en Chrome: «Descartar» en un No enviado de texto, uno con Archivos en la Conversación y otro en un Hilo. En los tres desaparece y el destinatario no recibe nada.

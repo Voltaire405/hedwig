@@ -6,10 +6,14 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `useTypingIndicator` transmite y muestra el estado de grabación con las mismas reglas de canal, Hilo y Conversación consigo mismo
-- [ ] Tests de Vitest del estado de grabación
-- [ ] Verificación manual en el navegador con dos sesiones
-- [ ] Comprobaciones locales en verde y la app arranca
-- [ ] Los criterios HU citados pasan
+- [x] `useTypingIndicator` transmite y muestra el estado de grabación con las mismas reglas de canal, Hilo y Conversación consigo mismo
+- [x] Tests de Vitest del estado de grabación
+- [x] Verificación manual en el navegador con dos sesiones
+- [x] Comprobaciones locales en verde y la app arranca
+- [x] Los criterios HU citados pasan
+
+## Comments
+
+Verificado en Chrome con dos sesiones, en la Conversación y en un Hilo: el indicador aparece y desaparece al detener y al cancelar.
