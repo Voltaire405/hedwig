@@ -51,9 +51,13 @@ impl Attachment {
         format!("uploads/{}/{}", conversation.id, laravel::str::uuid())
     }
 
-    // A key the browser never receives, so the upload address, valid for 30 minutes, can't replace a sent Archivo.
-    pub fn new_final_path(&self) -> String {
-        format!("attachments/{}/{}", self.conversation_id, laravel::str::uuid())
+    // Outside `uploads/`, so the upload address, valid for 30 minutes, can't replace a sent Archivo.
+    // Derived from the pending key, so every attempt to send it copies to the same key: a send cut
+    // off after copying leaves a copy that the retry overwrites, or that the purge of the pending
+    // Archivo deletes.
+    pub fn final_path(&self) -> String {
+        let pending_name = self.path.rsplit('/').next().unwrap_or(&self.path);
+        format!("attachments/{}/{pending_name}", self.conversation_id)
     }
 
     // A Nota de audio has no name of its own, so it takes the moment it was sent, in the IANA time

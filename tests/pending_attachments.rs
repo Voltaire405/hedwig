@@ -34,6 +34,20 @@ async fn it_deletes_old_pending_files_with_their_rows_and_objects(_app: Applicat
 }
 
 #[laravel::test]
+async fn it_deletes_the_copy_a_send_cut_off_after_copying_left(_app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("s3")?;
+    let abandoned = attachment(25, "uploads/1/abandoned", None).await?;
+    storage::put(&abandoned.path, "bytes").await?;
+    storage::copy(&abandoned.path, &abandoned.final_path()).await?;
+
+    purge_stale_attachments().await?;
+
+    disk.assert_missing(&abandoned.final_path()).await;
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn it_keeps_recent_pending_files(_app: Application) -> laravel::Result<()> {
     let disk = storage::fake("s3")?;
     let recent = attachment(23, "uploads/1/recent", None).await?;

@@ -290,7 +290,6 @@ async fn hu_10_10_a_sent_file_moves_to_a_key_the_upload_url_never_covered(app: A
 
     let sent = Attachment::find_or_fail(pending.id).await?;
     assert!(sent.path.starts_with(&format!("attachments/{}/", conversation.id)));
-    assert_ne!(sent.path.rsplit('/').next(), pending.path.rsplit('/').next());
     disk.assert_contents(&sent.path, "%PDF-1.7").await;
     disk.assert_missing(&pending.path).await;
     Ok(())
@@ -643,6 +642,28 @@ async fn hu_10_10_two_messages_racing_for_one_file_send_it_once_and_leave_no_cop
     assert_eq!(refused.len(), 1, "exactly one Mensaje is refused");
     refused[0].assert_invalid(&["attachment_ids.0"]);
     assert_eq!(Message::query().count().await?, 1);
+    let stored: Vec<String> = storage::all_files("attachments")?.try_collect().await?;
+    assert_eq!(stored, [Attachment::find_or_fail(informe).await?.path]);
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_10_5_retrying_a_send_cut_off_after_copying_leaves_no_orphan_copies(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let (ana, _, conversation) = pair().await?;
+    let informe = upload(&app, &ana, &conversation, "informe.pdf", "%PDF-1.7").await;
+    let pending = Attachment::find_or_fail(informe).await?;
+    // What a send cut off between the copy and the transaction leaves in the bucket.
+    storage::copy(&pending.path, &pending.final_path()).await?;
+
+    app.post(messages_url(&conversation))
+        .acting_as(&ana)
+        .json(message_with("", &[informe]))
+        .await
+        .assert_redirect();
+
     let stored: Vec<String> = storage::all_files("attachments")?.try_collect().await?;
     assert_eq!(stored, [Attachment::find_or_fail(informe).await?.path]);
     Ok(())
