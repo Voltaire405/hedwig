@@ -47,7 +47,21 @@ Los Archivos y las Notas de audio se guardan en un bucket privado de R2: uno de 
 ]
 ```
 
-En producción, `AllowedOrigins` lleva el origen de Hedwig. `content-type` hace falta porque el navegador envía el tipo del Archivo en el `PUT`.
+En producción, `AllowedOrigins` lleva solo el origen de Hedwig, `["https://hedwig.gedsys.co"]`.
+
+- **Solo dos métodos:** `PUT` para que el navegador suba al bucket y `GET` para que lo descargue. Permitir `POST` o `DELETE` no aporta nada y deja más operaciones abiertas desde el navegador.
+- **`AllowedHeaders` es obligatorio:** el navegador envía el tipo del Archivo en el `PUT` (`Content-Type: audio/webm`, por ejemplo), y sin `content-type` en la lista R2 no lo permite y el navegador cancela la subida sin que el servidor vea nada.
+
+Para comprobar la política sin el navegador, la respuesta debe ser 204 e incluir `Access-Control-Allow-Headers: content-type`:
+
+```bash
+curl -s -o /dev/null -D - -X OPTIONS "https://<bucket>.<account-id>.r2.cloudflarestorage.com/x" \
+  -H 'Origin: https://hedwig.gedsys.co' \
+  -H 'Access-Control-Request-Method: PUT' \
+  -H 'Access-Control-Request-Headers: content-type'
+```
+
+Si R2 responde 403 con *CORS not configured for this bucket*, la política no está guardada en ese bucket.
 
 En `.env`, con un token de R2 de lectura y escritura sobre el bucket:
 
