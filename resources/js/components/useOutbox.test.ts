@@ -8,6 +8,7 @@ type Visit = {
     onSuccess: () => void;
     onError: (errors: Record<string, string>) => void;
     onNetworkError: () => boolean;
+    onCancel: () => void;
 };
 
 const posts: Visit[] = [];
@@ -120,6 +121,16 @@ describe('useOutbox', () => {
         const back = openOutbox(key);
 
         expect(back.result.current.outgoing).toMatchObject([{ body: 'hola', failed: true }]);
+    });
+
+    // Going back to a Conversación cancels what is in flight, and Inertia reports that as no error.
+    it('HU-02 (6): marks No enviado a Mensaje whose send is cancelled', () => {
+        const outbox = openOutbox(freshKey('conversation-1'));
+        act(() => outbox.result.current.send('hola'));
+
+        act(() => posts[0].onCancel());
+
+        expect(outbox.result.current.outgoing).toMatchObject([{ body: 'hola', failed: true }]);
     });
 
     it('HU-02 (6): a send that fails after switching Conversación marks the Mensaje of its own Conversación', () => {

@@ -214,6 +214,9 @@ function post({ key, url, onRejected }: Destination, clientId: string) {
             },
             onHttpException: failed,
             onNetworkError: failed,
+            // Going back to a Conversación cancels what is in flight. Retrying one that did arrive
+            // does not duplicate it.
+            onCancel: failed,
         },
     );
 }
