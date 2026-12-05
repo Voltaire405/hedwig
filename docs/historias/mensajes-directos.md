@@ -11,7 +11,7 @@
 | ID | Historia | Rol | Grupo | Implementada |
 |---|---|---|---|---|
 | HU-01 | Inicio de Conversaciones | Usuario | Proceso | 7/7 |
-| HU-02 | Envío de Mensajes | Usuario | Proceso | 0/11 |
+| HU-02 | Envío de Mensajes | Usuario | Proceso | 1/11 |
 | HU-03 | Indicador «está escribiendo» | Usuario | Proceso | 6/6 |
 | HU-06 | Respuestas en Hilos | Usuario | Proceso | 5/5 |
 | HU-08 | Activación de avisos del navegador | Usuario | Proceso | 8/8 |
@@ -68,7 +68,7 @@
 8. [ ] Mientras el Usuario escribe un Mensaje, ve cuántos caracteres lleva y el máximo de 4000, y no puede escribir más de 4000.
 9. [ ] El remitente puede descartar un Mensaje o una Respuesta No enviados (6): desaparecen de su Conversación o de su Hilo y ya no se reintentan. Si llegaron a Hedwig de todos modos (7), antes o después de descartarlos, el destinatario los recibe y el remitente los ve al recargar.
 10. [ ] El Usuario envía un Mensaje o una Respuesta con la tecla Enter o con el botón «Enviar», que está siempre visible junto al campo de escritura de la Conversación y del Hilo. Mientras no haya nada que enviar (2), el botón está inactivo y Enter no hace nada ni muestra ningún aviso.
-11. [ ] Dado que el Usuario está más arriba en la Conversación o en el Hilo, por ejemplo leyendo Mensajes anteriores, cuando envía un Mensaje o una Respuesta con texto, Archivos (HU-10) o una Nota de audio (HU-11), entonces la vista baja hasta el final y lo que envió queda a la vista. Reintentar un Mensaje o una Respuesta No enviados (6) no mueve la vista. Cuando llega un Mensaje o una Respuesta del otro participante, la vista lo sigue solo si el Usuario ya estaba al final; si estaba más arriba, no se mueve.
+11. [x] Dado que el Usuario está más arriba en la Conversación o en el Hilo, por ejemplo leyendo Mensajes anteriores, cuando envía un Mensaje o una Respuesta con texto, Archivos (HU-10) o una Nota de audio (HU-11), entonces la vista baja hasta el final y lo que envió queda a la vista. Reintentar un Mensaje o una Respuesta No enviados (6) no mueve la vista. Cuando llega un Mensaje o una Respuesta del otro participante, la vista lo sigue solo si el Usuario ya estaba al final; si estaba más arriba, no se mueve.
 
 ### HU-03: Indicador «está escribiendo»
 
@@ -368,6 +368,7 @@ HU-02 se enmendó con el criterio 11, que indica dónde queda la vista después 
 | HU-02 | 8 | Cumple | `Composer.test.tsx` HU-02 (8); `tests/messages.rs` `hu_02_8_*` |
 | HU-02 | 9 | Cumple | `useOutbox.test.ts` y `MessageItem.test.tsx` HU-02 (9) |
 | HU-02 | 10 | Cumple | `Composer.test.tsx` HU-02 (10) |
+| HU-02 | 11 | Cumple | `useFollowLatest.test.ts` HU-02 (11); prueba manual del Responsable en el navegador, 2026-12-05 |
 | HU-03 | 1 | Cumple | Chrome: «Luis Gómez está escribiendo…» en la Conversación de Ana en 0,2 s |
 | HU-03 | 2 | Cumple | Chrome: desaparece al enviar, al vaciar el campo (0,1 s) y a los 5 s sin escribir; `useTypingIndicator.test.ts` HU-03 (2) |
 | HU-03 | 3 | Cumple | `tests/realtime.rs` `hu_03_3_*` |
