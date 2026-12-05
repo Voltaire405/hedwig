@@ -11,7 +11,11 @@ const page = vi.hoisted(() => ({
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
-    Link: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
+    Link: ({ href, method, children }: { href: string; method?: string; children: ReactNode }) => (
+        <a href={href} data-method={method}>
+            {children}
+        </a>
+    ),
     usePage: () => page,
     router: { on: () => () => {} },
 }));
@@ -38,7 +42,10 @@ describe('Error page', () => {
         const view = open('/no-existe', signedIn);
 
         expect(view.getByRole('navigation', { name: 'Secciones' })).toBeTruthy();
-        expect(view.getByText('Cerrar sesión').closest('a')?.getAttribute('href')).toBe('/logout');
+        const logout = view.getByText('Cerrar sesión').closest('a');
+        expect(logout?.getAttribute('href')).toBe('/logout');
+        // A plain visit to that address gets the error page again instead of signing out.
+        expect(logout?.getAttribute('data-method')).toBe('delete');
         expect(view.getByText('Not Found')).toBeTruthy();
     });
 
