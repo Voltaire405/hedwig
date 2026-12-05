@@ -7,7 +7,7 @@ use crate::http::handlers::home;
 pub const JUST_SIGNED_IN: &str = "just_signed_in";
 
 #[middleware]
-pub async fn redirect_home_from_inaccessible_page(request: Request, next: Next) -> laravel::Result<Response> {
+pub async fn redirect_home_from_inaccessible_requested_page(request: Request, next: Next) -> laravel::Result<Response> {
     let just_signed_in = request.session()?.has(JUST_SIGNED_IN);
     let response = next.run(request).await;
 

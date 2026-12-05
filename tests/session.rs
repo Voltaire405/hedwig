@@ -469,7 +469,6 @@ async fn hu_03_2_a_missing_address_requested_meanwhile_does_not_replace_the_requ
     Ok(())
 }
 
-// What the browser does: it opens the page without a session, signs in and follows the redirect.
 async fn sign_in_towards(app: &Application, page: &str) -> TestResponse {
     let requested = app.get(page).await;
     let login = app
