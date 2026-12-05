@@ -1,5 +1,6 @@
-use app::models::User;
+use app::models::{Conversation, User};
 use laravel::model::create;
+use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use support::{PASSWORD, log_in, user};
 
@@ -464,6 +465,104 @@ async fn hu_03_2_a_missing_address_requested_meanwhile_does_not_replace_the_requ
         .await
         .assert_redirect_to("/password/edit")
         .assert_authenticated_as(&user);
+
+    Ok(())
+}
+
+// What the browser does: it opens the page without a session, signs in and follows the redirect.
+async fn sign_in_towards(app: &Application, page: &str) -> TestResponse {
+    let requested = app.get(page).await;
+    let login = app
+        .post("/login")
+        .with_cookies_from(&requested)
+        .form([("email", "ana@hedwig.test"), ("password", PASSWORD)])
+        .await;
+    login.assert_redirect_to(page);
+
+    app.get(page).with_cookies_from(&login).await
+}
+
+async fn conversation_of_other_users() -> laravel::Result<String> {
+    let luis = User::factory().create().await?;
+    let carmen = User::factory().create().await?;
+    let conversation = Conversation::between(&luis, &carmen).await?;
+
+    Ok(format!("/conversations/{}", conversation.id))
+}
+
+#[laravel::test]
+async fn hu_03_8_a_requested_conversation_of_other_users_leads_to_the_home(app: Application) -> laravel::Result<()> {
+    user().await?;
+    let page = conversation_of_other_users().await?;
+
+    sign_in_towards(&app, &page).await.assert_redirect_to("/");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_8_a_requested_address_that_does_not_exist_leads_to_the_home(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    sign_in_towards(&app, "/conversations/999999")
+        .await
+        .assert_redirect_to("/");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_8_a_requested_page_forbidden_to_the_user_leads_to_the_home(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    sign_in_towards(&app, "/users/create").await.assert_redirect_to("/");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_8_an_accessible_requested_page_is_shown(app: Application) -> laravel::Result<()> {
+    user().await?;
+
+    sign_in_towards(&app, "/password/edit")
+        .await
+        .assert_inertia()
+        .component("Password/Edit");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_8_only_the_requested_page_leads_to_the_home_instead_of_the_error(
+    app: Application,
+) -> laravel::Result<()> {
+    user().await?;
+    let page = conversation_of_other_users().await?;
+    let redirected = sign_in_towards(&app, &page).await;
+
+    app.get(&page)
+        .with_cookies_from(&redirected)
+        .await
+        .assert_not_found()
+        .assert_inertia()
+        .component("Error");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_8_after_an_accessible_requested_page_an_inaccessible_one_shows_the_error(
+    app: Application,
+) -> laravel::Result<()> {
+    user().await?;
+    let shown = sign_in_towards(&app, "/password/edit").await;
+
+    app.get("/users/create")
+        .with_cookies_from(&shown)
+        .await
+        .assert_forbidden()
+        .assert_inertia()
+        .component("Error");
 
     Ok(())
 }

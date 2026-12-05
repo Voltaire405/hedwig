@@ -3,7 +3,7 @@ use laravel::validation::PasswordRule;
 use laravel::{Application, inertia, model};
 
 use crate::config::services::ReverbClient;
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, example_middleware, redirect_home_from_inaccessible_page};
 use crate::models::User;
 use crate::routes;
 
@@ -31,7 +31,9 @@ pub fn configure() -> ApplicationBuilder {
             // In production the only way in is the platform's proxy (Coolify's Traefik), on a private Docker network...
             middleware.trust_proxies(["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]);
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
+                // Ahead of Inertia's, so that it sees the final status of the error page that one renders.
+                web.append(redirect_home_from_inaccessible_page)
+                    .append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
             });
         })

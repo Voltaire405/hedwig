@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | HU-01 | Registro del primer Administrador | Persona que pone en marcha Hedwig | Entrada | 7/7 |
 | HU-02 | Creación de cuentas de Usuario | Administrador | Entrada | 11/11 |
-| HU-03 | Inicio de sesión | Usuario | Proceso | 0/8 |
+| HU-03 | Inicio de sesión | Usuario | Proceso | 8/8 |
 | HU-04 | Cierre de sesión | Usuario | Proceso | 0/5 |
 | HU-05 | Cambio de contraseña | Usuario | Proceso | 0/9 |
 | HU-06 | Avisos de validación en formularios | Usuario | Proceso | 7/7 |
@@ -71,14 +71,14 @@
 
 **Criterios de aceptación:**
 
-1. [ ] Dado que una persona no ha iniciado sesión, cuando intenta abrir cualquier dirección de Hedwig, exista o no, distinta del inicio de sesión y del registro de HU-01, entonces se le lleva al inicio de sesión.
-2. [ ] Dado que el email y la contraseña son correctos, cuando inicia sesión, entonces vuelve a la página que había pedido o, si no pidió ninguna, a Inicio.
-3. [ ] Dado que el email o la contraseña son incorrectos, cuando intenta iniciar sesión, entonces ve el mensaje «Las credenciales no son válidas», sin indicar cuál de los dos falló, para no revelar qué emails tienen cuenta.
-4. [ ] Tras 5 intentos fallidos con el mismo email dentro de 1 minuto, los siguientes intentos con ese email se rechazan durante 1 minuto, indicando cuánto falta para poder reintentar. Pasado ese minuto, vuelve a haber 5 intentos.
-5. [ ] El Usuario puede marcar «Recordarme» para que su sesión siga abierta en ese navegador aunque lo cierre.
-6. [ ] Dado que un Usuario ya ha iniciado sesión, cuando abre la página de inicio de sesión, entonces se le lleva a Inicio.
-7. [ ] El email y la contraseña son obligatorios; un email con formato no válido se trata como credenciales no válidas (3).
-8. [ ] Dado que la página que había pedido no es accesible para el Usuario que inicia sesión, por ejemplo la Conversación de otro Usuario, cuando inicia sesión, entonces va a Inicio en lugar de a esa página (2), para no mostrarle un error ni revelar que esa dirección existe.
+1. [x] Dado que una persona no ha iniciado sesión, cuando intenta abrir cualquier dirección de Hedwig, exista o no, distinta del inicio de sesión y del registro de HU-01, entonces se le lleva al inicio de sesión.
+2. [x] Dado que el email y la contraseña son correctos, cuando inicia sesión, entonces vuelve a la página que había pedido o, si no pidió ninguna, a Inicio.
+3. [x] Dado que el email o la contraseña son incorrectos, cuando intenta iniciar sesión, entonces ve el mensaje «Las credenciales no son válidas», sin indicar cuál de los dos falló, para no revelar qué emails tienen cuenta.
+4. [x] Tras 5 intentos fallidos con el mismo email dentro de 1 minuto, los siguientes intentos con ese email se rechazan durante 1 minuto, indicando cuánto falta para poder reintentar. Pasado ese minuto, vuelve a haber 5 intentos.
+5. [x] El Usuario puede marcar «Recordarme» para que su sesión siga abierta en ese navegador aunque lo cierre.
+6. [x] Dado que un Usuario ya ha iniciado sesión, cuando abre la página de inicio de sesión, entonces se le lleva a Inicio.
+7. [x] El email y la contraseña son obligatorios; un email con formato no válido se trata como credenciales no válidas (3).
+8. [x] Dado que la página que había pedido no es accesible para el Usuario que inicia sesión, por ejemplo la Conversación de otro Usuario, cuando inicia sesión, entonces va a Inicio en lugar de a esa página (2), para no mostrarle un error ni revelar que esa dirección existe.
 
 ### HU-04: Cierre de sesión
 

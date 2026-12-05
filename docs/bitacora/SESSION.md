@@ -10,6 +10,10 @@ convenciones:
   - Lo reemplazado no se borra; se marca (reemplazado AAAA-MM-DD: <por qué>).
 ---
 
+## 2026-12-04 · Completar las historias de usuario
+
+- **auth** · Tras iniciar sesión, una página pedida que responde 403 o 404 lleva a Inicio; HU-03 verificada de nuevo completa (autenticacion HU-03 (1-8); `.scratch/completar-historias/issues/02-pagina-pedida-inaccesible-lleva-a-inicio.md`) · hecho
+
 ## 2026-12-04 · Verificación de las HU
 
 - **database** · El seeder `messaging` crea un Administrador sin Conversaciones (`admin@hedwig.test`) y 20 Empleados más, para verificar en el navegador el resumen de cuenta, la lista vacía y el tope de la búsqueda (autenticacion HU-02 (6, 7, 10, 11); mensajes-directos HU-01 (7), HU-05 (7)) · hecho

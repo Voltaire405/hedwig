@@ -5,6 +5,7 @@ use laravel::prelude::*;
 
 use crate::http::failed_attempts;
 use crate::http::handlers::{home, notification_prompt};
+use crate::http::middleware::JUST_SIGNED_IN;
 use crate::models::User;
 
 #[laravel::input]
@@ -37,7 +38,9 @@ pub async fn store(auth: Auth<User>, Valid(login): Valid<Login>) -> laravel::Res
 
     auth.login(&user).remember(login.remember).await?;
 
-    Ok(Redirect::intended(home::show, ()).without_cookie(notification_prompt::DISMISSED))
+    Ok(Redirect::intended(home::show, ())
+        .with(JUST_SIGNED_IN, true)
+        .without_cookie(notification_prompt::DISMISSED))
 }
 
 pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {
