@@ -47,5 +47,5 @@ Sin verificar en el navegador:
 - El envío cancelado se reprodujo con un `pageshow` simulado, no con una vuelta real.
 - El «Atrás» a un Hilo desde otro documento solo tiene tests.
 
-Pendiente, fuera de este ticket: el posible Leído sin verse con «Atrás» repetido (Q3 del diseño) aún no tiene ticket.
+Fuera de este ticket: el posible Leído sin verse con «Atrás» repetido (Q3 del diseño) está en `05-atras-repetido-puede-marcar-leido-sin-verse.md`.
 

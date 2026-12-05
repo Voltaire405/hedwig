@@ -68,7 +68,7 @@ Qué se acepta: se toca un estado de historial que pertenece a Inertia, y una ve
 Decididas el 2026-12-04, al verificar en Chrome.
 
 - **Q2 no bastaba: la Conversación responde con `Cache-Control: no-store`.** Al volver con «Atrás», Chrome sirvió el documento desde su caché HTTP (`transferSize` 0): no hubo Apertura, el Mensaje llegado mientras tanto no apareció y volvió la línea «Nuevo» anterior. Con la cabecera, el documento llega de la red. Se descartó recargar desde el cliente cuando el documento venía de la caché, porque depende de una señal del navegador.
-- **Consecuencia sobre Q1.** Chrome ya no guarda en la caché de ida y vuelta un documento cargado con esa cabecera (`response-cache-control-no-store`), y lo carga de nuevo (Q2). Sí guarda uno cargado en otra dirección que llegó a la Conversación navegando dentro de la app, que es donde actúa Q1.
+- **Consecuencia sobre Q1.** Chrome ya no guarda en la caché de ida y vuelta un documento cargado con esa cabecera (`response-cache-control-no-store`), y lo carga de nuevo (Q2). Sí guarda uno cargado en otra dirección que llegó a la Conversación navegando dentro de la app, que es donde actúa Q1. En un documento cargado directamente en la Conversación, la vuelta es por Q2 y se pierden los Mensajes No enviados y el texto a medio escribir, como al recargar (HU-02 (6)).
 - **Un envío cancelado queda No enviado.** El riesgo de `router.cancelAll` se reprodujo con un `pageshow` simulado: el Mensaje se quedaba en «Enviando…». `useOutbox.ts` trata ahora la cancelación como un fallo (HU-02 (6, 7)), lo que cubre también el «Atrás» de `popstate`. La visita de Q1 sigue cancelando.
 
 ## Routine choices
