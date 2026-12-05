@@ -13,8 +13,8 @@
 | HU-01 | Registro del primer Administrador | Persona que pone en marcha Hedwig | Entrada | 7/7 |
 | HU-02 | Creación de cuentas de Usuario | Administrador | Entrada | 11/11 |
 | HU-03 | Inicio de sesión | Usuario | Proceso | 8/8 |
-| HU-04 | Cierre de sesión | Usuario | Proceso | 0/5 |
-| HU-05 | Cambio de contraseña | Usuario | Proceso | 0/9 |
+| HU-04 | Cierre de sesión | Usuario | Proceso | 5/5 |
+| HU-05 | Cambio de contraseña | Usuario | Proceso | 9/9 |
 | HU-06 | Avisos de validación en formularios | Usuario | Proceso | 7/7 |
 
 ## Entrada
@@ -90,11 +90,11 @@
 
 **Criterios de aceptación:**
 
-1. [ ] Dado que el Usuario ha iniciado sesión, cuando cierra sesión, entonces se le lleva al inicio de sesión.
-2. [ ] Tras cerrar sesión, abrir cualquier página de Hedwig lleva al inicio de sesión, aunque se hubiera marcado «Recordarme» (HU-03 (5)).
-3. [ ] El Usuario puede cerrar sesión desde cualquier página de Hedwig con la sesión iniciada, incluida la página de error que ve al abrir una dirección que no existe o que no puede ver. Esa página se muestra dentro de Hedwig, con su navegación y el menú de la cuenta, para que el Usuario no quede sin salida.
-4. [ ] Cerrar sesión desactiva el «Recordarme» del Usuario en todos sus navegadores; sus otras sesiones abiertas siguen.
-5. [ ] Tras cerrar sesión, volver atrás en el navegador no muestra el contenido visto con la sesión abierta, sino que lleva al inicio de sesión.
+1. [x] Dado que el Usuario ha iniciado sesión, cuando cierra sesión, entonces se le lleva al inicio de sesión.
+2. [x] Tras cerrar sesión, abrir cualquier página de Hedwig lleva al inicio de sesión, aunque se hubiera marcado «Recordarme» (HU-03 (5)).
+3. [x] El Usuario puede cerrar sesión desde cualquier página de Hedwig con la sesión iniciada, incluida la página de error que ve al abrir una dirección que no existe o que no puede ver. Esa página se muestra dentro de Hedwig, con su navegación y el menú de la cuenta, para que el Usuario no quede sin salida.
+4. [x] Cerrar sesión desactiva el «Recordarme» del Usuario en todos sus navegadores; sus otras sesiones abiertas siguen.
+5. [x] Tras cerrar sesión, volver atrás en el navegador no muestra el contenido visto con la sesión abierta, sino que lleva al inicio de sesión.
 
 ### HU-05: Cambio de contraseña
 
@@ -106,15 +106,15 @@
 
 **Criterios de aceptación:**
 
-1. [ ] El cambio es opcional: el Usuario puede seguir usando la contraseña generada en HU-02 sin cambiarla.
-2. [ ] Para cambiarla, el Usuario indica su contraseña actual, la nueva y la confirmación de la nueva.
-3. [ ] Dado que la contraseña actual es incorrecta, cuando intenta cambiarla, entonces la contraseña no cambia y se le informa.
-4. [ ] La nueva contraseña cumple la regla de HU-01 (4).
-5. [ ] Dado que los datos son válidos, cuando confirma el cambio, entonces a partir de ese momento solo la nueva contraseña permite iniciar sesión.
-6. [ ] El Usuario puede ir a cambiar su contraseña desde cualquier página de Hedwig con la sesión iniciada, incluida la página de error (HU-04 (3)).
-7. [ ] Dado que los datos son válidos, cuando confirma el cambio, entonces se cierran sus sesiones en los demás dispositivos y la actual sigue abierta.
-8. [ ] La nueva contraseña debe ser distinta de la actual.
-9. [ ] Tras 5 contraseñas actuales incorrectas dentro de 1 minuto, el cambio de contraseña se rechaza durante 1 minuto, indicando cuánto falta para poder reintentar (la misma regla de HU-03 (4)).
+1. [x] El cambio es opcional: el Usuario puede seguir usando la contraseña generada en HU-02 sin cambiarla.
+2. [x] Para cambiarla, el Usuario indica su contraseña actual, la nueva y la confirmación de la nueva.
+3. [x] Dado que la contraseña actual es incorrecta, cuando intenta cambiarla, entonces la contraseña no cambia y se le informa.
+4. [x] La nueva contraseña cumple la regla de HU-01 (4).
+5. [x] Dado que los datos son válidos, cuando confirma el cambio, entonces a partir de ese momento solo la nueva contraseña permite iniciar sesión.
+6. [x] El Usuario puede ir a cambiar su contraseña desde cualquier página de Hedwig con la sesión iniciada, incluida la página de error (HU-04 (3)).
+7. [x] Dado que los datos son válidos, cuando confirma el cambio, entonces se cierran sus sesiones en los demás dispositivos y la actual sigue abierta.
+8. [x] La nueva contraseña debe ser distinta de la actual.
+9. [x] Tras 5 contraseñas actuales incorrectas dentro de 1 minuto, el cambio de contraseña se rechaza durante 1 minuto, indicando cuánto falta para poder reintentar (la misma regla de HU-03 (4)).
 
 ### HU-06: Avisos de validación en formularios
 

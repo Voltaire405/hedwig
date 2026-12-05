@@ -12,7 +12,7 @@ convenciones:
 
 ## 2026-12-04 · Completar las historias de usuario
 
-- **auth** · La página de error con sesión se muestra dentro del layout de Hedwig (autenticacion HU-04 (3), HU-05 (6); `.scratch/completar-historias/issues/01-pagina-de-error-dentro-de-hedwig.md`) · pendiente: las direcciones que solo aceptan acciones y volver a verificar HU-04 y HU-05
+- **auth** · La página de error con sesión se muestra dentro del layout de Hedwig, y las direcciones que solo aceptan acciones responden como una que no existe en vez de un 405 sin sesión; HU-04 y HU-05 verificadas de nuevo completas (autenticacion HU-04 (1-5), HU-05 (1-9); `.scratch/completar-historias/issues/01-pagina-de-error-dentro-de-hedwig.md`) · hecho
 - **messaging** · «Atrás» a una Conversación dejada la vuelve a pedir en vez de restaurarla; HU-04 (1-8) verificada de nuevo (mensajes-directos HU-04 (9); `.scratch/completar-historias/issues/03-atras-pone-al-dia-la-conversacion.md`) · pendiente: HU-04 (9) al volver desde otro documento
 - **auth** · Tras iniciar sesión, una página pedida que responde 403 o 404 lleva a Inicio; HU-03 verificada de nuevo completa (autenticacion HU-03 (1-8); `.scratch/completar-historias/issues/02-pagina-pedida-inaccesible-lleva-a-inicio.md`) · hecho
 
@@ -20,7 +20,7 @@ convenciones:
 
 - **database** · El seeder `messaging` crea un Administrador sin Conversaciones (`admin@hedwig.test`) y 20 Empleados más, para verificar en el navegador el resumen de cuenta, la lista vacía y el tope de la búsqueda (autenticacion HU-02 (6, 7, 10, 11); mensajes-directos HU-01 (7), HU-05 (7)) · hecho
 - **docs** · Casillas de implementación en `autenticacion.md` (46/46) y `mensajes-directos.md` (104/107); pendientes HU-09 (5, 6, 7), sin construir (`.scratch/mensajes-directos/issues/18-un-aviso-por-conversacion-y-entre-pestanas.md`) · hecho
-- **docs** · Enmienda de los HU gaps de la verificación: autenticacion HU-03 (8) (hecho), HU-04 (3), HU-05 (6) y mensajes-directos HU-04 (9), HU-09 (5, 7) · pendiente: construir los criterios nuevos o modificados y volver a verificar autenticacion HU-04, HU-05 y mensajes-directos HU-04, HU-09
+- **docs** · Enmienda de los HU gaps de la verificación: autenticacion HU-03 (8) (hecho), HU-04 (3), HU-05 (6) y mensajes-directos HU-04 (9), HU-09 (5, 7) · pendiente: construir los criterios nuevos o modificados y volver a verificar mensajes-directos HU-04, HU-09
 ## 2026-12-04 · Despliegue con Docker y releases
 
 - **build** · Imagen Docker de producción en tres etapas sobre `debian:trixie-slim` con `curl`, usuario sin privilegios y perfil release con LTO (despliegue en contenedores) · hecho

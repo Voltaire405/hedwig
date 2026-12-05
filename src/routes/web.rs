@@ -48,16 +48,30 @@ pub fn routes(route: &mut Router) {
             route.post("/users", users::store);
         });
 
-        // Not behind `Authenticate`: it would remember the missing address as the page to return
-        // to after logging in, so a stray request, such as for an icon, would replace the page the
-        // guest asked for.
-        route.fallback(async |auth: Auth<User>| -> laravel::Result<Redirect> {
-            match auth.user().await? {
-                Some(_) => Err(laravel::abort(404)),
-                None => Ok(redirect!(session::create)),
-            }
-        });
+        // Only forms and scripts use these addresses. Without a GET route, opening one gets the
+        // router's own 405, which comes before the session and so offers no way back into Hedwig.
+        for action_only in [
+            "/password",
+            "/logout",
+            "/notification-prompt",
+            "/conversations/{conversation}/attachments",
+            "/conversations/{conversation}/messages/{message}/replies",
+            "/broadcasting/auth",
+        ] {
+            route.get(action_only, missing_page);
+        }
+
+        route.fallback(missing_page);
     });
+}
+
+// Not behind `Authenticate`: it would remember the missing address as the page to return to after
+// logging in, so a stray request, such as for an icon, would replace the page the guest asked for.
+async fn missing_page(auth: Auth<User>) -> laravel::Result<Redirect> {
+    match auth.user().await? {
+        Some(_) => Err(laravel::abort(404)),
+        None => Ok(redirect!(session::create)),
+    }
 }
 
 // Sending copies each Archivo in the bucket, and R2 copies 1 GB in up to 35 s. Even one after

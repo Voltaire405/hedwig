@@ -2,6 +2,15 @@ use app::models::{Conversation, Message, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
+const ACTION_ONLY_ADDRESSES: [&str; 6] = [
+    "/logout",
+    "/password",
+    "/notification-prompt",
+    "/conversations/1/attachments",
+    "/conversations/1/messages/1/replies",
+    "/broadcasting/auth",
+];
+
 #[laravel::test]
 async fn hu_03_1_a_guest_is_sent_to_the_login(app: Application) -> laravel::Result<()> {
     User::factory().create().await?;
@@ -51,6 +60,38 @@ async fn a_user_opening_a_missing_address_gets_not_found(app: Application) -> la
         .assert_inertia()
         .component("Error")
         .equals("error.status", 404);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_03_1_a_guest_opening_an_address_that_only_takes_actions_is_sent_to_the_login(
+    app: Application,
+) -> laravel::Result<()> {
+    User::factory().create().await?;
+
+    for address in ACTION_ONLY_ADDRESSES {
+        app.get(address).await.assert_redirect_to("/login");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn hu_04_3_a_user_opening_an_address_that_only_takes_actions_gets_the_error_page(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    for address in ACTION_ONLY_ADDRESSES {
+        app.get(address)
+            .acting_as(&user)
+            .await
+            .assert_not_found()
+            .assert_inertia()
+            .component("Error")
+            .equals("auth.user.id", user.id);
+    }
 
     Ok(())
 }
