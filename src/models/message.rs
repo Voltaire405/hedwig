@@ -59,12 +59,23 @@ impl Message {
         )
     }
 
-    pub async fn mark_thread_read_by(&self, user: &User) -> laravel::Result<()> {
+    pub async fn has_unread_replies_for(&self, user: &User) -> laravel::Result<bool> {
+        let last_read = self.last_reply_read_by(user).await?;
+        let first_unread: Option<i64> = Self::query()
+            .filter(Self::parent_id.eq(self.id) & Self::user_id.ne(user.id) & Self::id.gt(last_read))
+            .min(Self::id)
+            .await?;
+
+        Ok(first_unread.is_some())
+    }
+
+    pub async fn mark_thread_read_by(&self, user: &User, up_to: i64) -> laravel::Result<()> {
         let (me, parent) = (user.id, self.id);
-        // GREATEST keeps a slower request that saw fewer Respuestas from moving the mark back.
+        // GREATEST keeps a slower request that showed fewer Respuestas from moving the mark back.
         db::query!(
             "INSERT INTO thread_reads (user_id, message_id, last_read_reply_id, created_at, updated_at)
-             SELECT {me}, {parent}, COALESCE(MAX(id), 0), NOW(), NOW() FROM messages WHERE parent_id = {parent}
+             SELECT {me}, {parent}, COALESCE(MAX(id), 0), NOW(), NOW() FROM messages
+             WHERE parent_id = {parent} AND id <= {up_to}
              ON CONFLICT (user_id, message_id) DO UPDATE
                 SET last_read_reply_id = GREATEST(thread_reads.last_read_reply_id, EXCLUDED.last_read_reply_id),
                     updated_at = NOW()"

@@ -151,6 +151,7 @@ async fn hu_05_3_messages_from_the_other_participant_are_unread_until_opened(app
 
     app.get(format!("/conversations/{}", conversation.id))
         .acting_as(&ana)
+        .header(support::CONVERSATION_READ, support::EVERYTHING)
         .await
         .assert_ok();
 
@@ -214,6 +215,7 @@ async fn the_list_is_shared_with_the_open_conversation(app: Application) -> lara
 
     app.get(format!("/conversations/{}", conversation.id))
         .acting_as(&ana)
+        .header(support::CONVERSATION_READ, support::EVERYTHING)
         .await
         .assert_inertia()
         .has_count("conversations", 1)

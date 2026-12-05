@@ -18,7 +18,7 @@
 | HU-10 | Envío de Archivos | Usuario | Proceso | 11/11 |
 | HU-11 | Grabación de Notas de audio | Usuario | Proceso | 11/11 |
 | HU-04 | Consulta de una Conversación | Usuario | Salida | 9/9 |
-| HU-05 | Lista de Conversaciones | Usuario | Salida | 0/15 |
+| HU-05 | Lista de Conversaciones | Usuario | Salida | 15/15 |
 | HU-07 | Consulta de un Hilo | Usuario | Salida | 9/9 |
 | HU-09 | Avisos de Mensajes nuevos | Usuario | Salida | 0/9 |
 | HU-12 | Consulta y descarga de Archivos y Notas de audio | Usuario | Salida | 8/8 |
@@ -197,21 +197,21 @@
 
 **Criterios de aceptación:**
 
-1. [ ] Dado que el Usuario consulta su lista, cuando se muestra, entonces ve sus Conversaciones con al menos un Mensaje (HU-01 (5)), primero la del Mensaje más reciente.
-2. [ ] Cada Conversación muestra el nombre del otro participante (el propio, en la Conversación consigo mismo), un extracto y la hora del último Mensaje, y cuántos Mensajes no ha leído el Usuario.
-3. [ ] Un Mensaje enviado por el otro participante queda No leído hasta que el Usuario abre la Conversación y la tiene a la vista, en el sentido de HU-09 (1). Entonces todos sus Mensajes pasan a Leídos, y el contador desaparece si no quedan Respuestas No leídas (10). Abrirla sin tenerla a la vista, como en una pestaña en segundo plano, no los pasa a Leídos hasta que la ve.
-4. [ ] Los Mensajes que llegan mientras el Usuario tiene la Conversación abierta y a la vista no cuentan como No leídos. Si la pestaña de Hedwig no está a la vista, o un Hilo tapa la Conversación por completo (HU-07 (2)), los Mensajes que llegan quedan No leídos hasta que el Usuario vuelve a verla.
-5. [ ] Los Mensajes del propio Usuario nunca cuentan como No leídos, tampoco en la Conversación consigo mismo.
-6. [ ] Dado que llega un Mensaje nuevo, cuando el Usuario tiene la lista a la vista, entonces la lista se actualiza sin recargar: esa Conversación pasa al primer lugar y su contador aumenta.
-7. [ ] Si el Usuario no tiene ninguna Conversación, se muestra «Aún no tienes Conversaciones».
-8. [ ] La lista se ve tanto en la sección Mensajes directos como en Inicio, con el mismo contenido en ambas.
-9. [ ] Una Respuesta (HU-06) cuenta como el último Mensaje de su Conversación: la sube al primer lugar (1), da el extracto y la hora (2) y actualiza la lista sin recargar (6).
-10. [ ] Una Respuesta enviada por el otro participante queda No leída hasta que el Usuario abre su Hilo y lo tiene a la vista, aunque tenga la Conversación abierta. Abrirlo sin tenerlo a la vista, como en una pestaña en segundo plano, no la pasa a Leída hasta que lo ve. Mientras tanto, suma al contador de la Conversación.
-11. [ ] Las Respuestas que llegan mientras el Usuario tiene su Hilo abierto y a la vista no cuentan como No leídas. Si la pestaña de Hedwig no está a la vista, quedan No leídas hasta que el Usuario vuelve a ver el Hilo.
-12. [ ] Dado que el Usuario tiene Mensajes o Respuestas No leídos en alguna Conversación, cuando ve la navegación, entonces los enlaces «Inicio» y «Mensajes directos» muestran un punto rojo, sin número, también si está en una de esas secciones.
-13. [ ] Dado que el Usuario no tiene nada No leído, cuando ve la navegación, entonces ninguno de los dos enlaces muestra el punto.
-14. [ ] El punto aparece y desaparece sin recargar en cualquier pantalla de Hedwig con la sesión iniciada; ante un Mensaje o una Respuesta nuevos del otro participante, aparece en menos de 5 segundos. Si el Usuario lee lo pendiente en otra pestaña o en otro dispositivo, las demás ponen el punto al día cuando navega en ellas o cuando se envía otro Mensaje o Respuesta en sus Conversaciones.
-15. [ ] Si el último Mensaje o la última Respuesta no tienen texto, el extracto (2) depende de lo que lleven: con un solo Archivo, su nombre, por ejemplo «informe.pdf»; con varios Archivos, el nombre del primero y cuántos más, por ejemplo «informe.pdf y 2 archivos más»; con una Nota de audio, «Nota de audio» con su duración, por ejemplo «Nota de audio (0:42)». Si tienen texto, el extracto es el texto, aunque también lleven Archivos.
+1. [x] Dado que el Usuario consulta su lista, cuando se muestra, entonces ve sus Conversaciones con al menos un Mensaje (HU-01 (5)), primero la del Mensaje más reciente.
+2. [x] Cada Conversación muestra el nombre del otro participante (el propio, en la Conversación consigo mismo), un extracto y la hora del último Mensaje, y cuántos Mensajes no ha leído el Usuario.
+3. [x] Un Mensaje enviado por el otro participante queda No leído hasta que el Usuario abre la Conversación y la tiene a la vista, en el sentido de HU-09 (1). Entonces todos sus Mensajes pasan a Leídos, y el contador desaparece si no quedan Respuestas No leídas (10). Abrirla sin tenerla a la vista, como en una pestaña en segundo plano, no los pasa a Leídos hasta que la ve.
+4. [x] Los Mensajes que llegan mientras el Usuario tiene la Conversación abierta y a la vista no cuentan como No leídos. Si la pestaña de Hedwig no está a la vista, o un Hilo tapa la Conversación por completo (HU-07 (2)), los Mensajes que llegan quedan No leídos hasta que el Usuario vuelve a verla.
+5. [x] Los Mensajes del propio Usuario nunca cuentan como No leídos, tampoco en la Conversación consigo mismo.
+6. [x] Dado que llega un Mensaje nuevo, cuando el Usuario tiene la lista a la vista, entonces la lista se actualiza sin recargar: esa Conversación pasa al primer lugar y su contador aumenta.
+7. [x] Si el Usuario no tiene ninguna Conversación, se muestra «Aún no tienes Conversaciones».
+8. [x] La lista se ve tanto en la sección Mensajes directos como en Inicio, con el mismo contenido en ambas.
+9. [x] Una Respuesta (HU-06) cuenta como el último Mensaje de su Conversación: la sube al primer lugar (1), da el extracto y la hora (2) y actualiza la lista sin recargar (6).
+10. [x] Una Respuesta enviada por el otro participante queda No leída hasta que el Usuario abre su Hilo y lo tiene a la vista, aunque tenga la Conversación abierta. Abrirlo sin tenerlo a la vista, como en una pestaña en segundo plano, no la pasa a Leída hasta que lo ve. Mientras tanto, suma al contador de la Conversación.
+11. [x] Las Respuestas que llegan mientras el Usuario tiene su Hilo abierto y a la vista no cuentan como No leídas. Si la pestaña de Hedwig no está a la vista, quedan No leídas hasta que el Usuario vuelve a ver el Hilo.
+12. [x] Dado que el Usuario tiene Mensajes o Respuestas No leídos en alguna Conversación, cuando ve la navegación, entonces los enlaces «Inicio» y «Mensajes directos» muestran un punto rojo, sin número, también si está en una de esas secciones.
+13. [x] Dado que el Usuario no tiene nada No leído, cuando ve la navegación, entonces ninguno de los dos enlaces muestra el punto.
+14. [x] El punto aparece y desaparece sin recargar en cualquier pantalla de Hedwig con la sesión iniciada; ante un Mensaje o una Respuesta nuevos del otro participante, aparece en menos de 5 segundos. Si el Usuario lee lo pendiente en otra pestaña o en otro dispositivo, las demás ponen el punto al día cuando navega en ellas o cuando se envía otro Mensaje o Respuesta en sus Conversaciones.
+15. [x] Si el último Mensaje o la última Respuesta no tienen texto, el extracto (2) depende de lo que lleven: con un solo Archivo, su nombre, por ejemplo «informe.pdf»; con varios Archivos, el nombre del primero y cuántos más, por ejemplo «informe.pdf y 2 archivos más»; con una Nota de audio, «Nota de audio» con su duración, por ejemplo «Nota de audio (0:42)». Si tienen texto, el extracto es el texto, aunque también lleven Archivos.
 
 ### HU-07: Consulta de un Hilo
 

@@ -1,7 +1,7 @@
 import { createInertiaApp, router } from '@inertiajs/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { liveOptions } from './live';
+import { isLiveReload, liveOptions } from './live';
 
 function showTab(visible: boolean) {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => !visible });
@@ -12,13 +12,16 @@ const channel = { name: 'users.1', type: 'private' };
 
 const pageWithUnreadDot = {
     component: 'Home',
-    props: { errors: {}, hasUnread: false },
+    props: { errors: {}, hasUnread: false, messages: [] },
     url: '/',
     version: null,
     flash: {},
     rememberedState: {},
     rescuedProps: [],
-    liveProps: { hasUnread: { listeners: [{ channel, events: ['MessageSent'] }] } },
+    liveProps: {
+        hasUnread: { listeners: [{ channel, events: ['MessageSent'] }] },
+        messages: { listeners: [{ channel, events: ['MessageSent'] }] },
+    },
 };
 
 afterEach(() => {
@@ -53,6 +56,20 @@ describe('live reloads', () => {
 
         showTab(true);
         await vi.advanceTimersByTimeAsync(10_000);
-        expect(reload).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ only: ['hasUnread'] }));
+        expect(reload).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ only: ['hasUnread', 'messages'] }));
+
+        reload.mockRestore();
+        const visits: Parameters<typeof isLiveReload>[0][] = [];
+        const stop = router.on('before', ({ detail: { visit } }) => {
+            visits.push(visit);
+
+            return false;
+        });
+        arrive?.({});
+        await vi.advanceTimersByTimeAsync(10_000);
+        router.reload({ only: ['messages'] });
+        stop();
+
+        expect(visits.map(isLiveReload)).toEqual([true, false]);
     });
 });

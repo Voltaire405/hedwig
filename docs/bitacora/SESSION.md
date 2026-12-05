@@ -12,6 +12,7 @@ convenciones:
 
 ## 2026-12-04 · Completar las historias de usuario
 
+- **messaging** · Leído lo confirma la página que ya muestra la Conversación o el Hilo, así que salir antes de que responda o abrirlos en una pestaña de fondo no marca nada; HU-05 enmendada y verificada de nuevo completa (mensajes-directos HU-05 (1-15); `.scratch/completar-historias/issues/05-atras-repetido-puede-marcar-leido-sin-verse.md`) · hecho
 - **messaging** · Volver con «Atrás» desde otro documento rehace la apertura de la Conversación, y su respuesta prohíbe que el navegador guarde una copia (Chrome la servía de su caché HTTP sin pedirla); HU-04 (9) verificada (mensajes-directos HU-04 (9); `.scratch/completar-historias/issues/04-atras-desde-otro-documento-marca-lo-nuevo.md`) · hecho
 - **messaging** · Un envío que se cancela, como al volver con «Atrás», queda No enviado con reintento en vez de seguir en «Enviando…» (mensajes-directos HU-02 (6, 7); `.scratch/completar-historias/issues/04-atras-desde-otro-documento-marca-lo-nuevo.md`) · hecho
 - **auth** · La página de error con sesión se muestra dentro del layout de Hedwig, y las direcciones que solo aceptan acciones responden como una que no existe en vez de un 405 sin sesión; HU-04 y HU-05 verificadas de nuevo completas (autenticacion HU-04 (1-5), HU-05 (1-9); `.scratch/completar-historias/issues/01-pagina-de-error-dentro-de-hedwig.md`) · hecho

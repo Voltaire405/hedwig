@@ -125,6 +125,7 @@ async fn hu_05_4_a_message_arriving_with_the_conversation_open_is_read(app: Appl
     let page = app
         .get(format!("/conversations/{}", conversation.id))
         .acting_as(&ana)
+        .header(support::CONVERSATION_READ, support::EVERYTHING)
         .await
         .assert_inertia();
 

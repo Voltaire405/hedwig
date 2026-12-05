@@ -1,6 +1,6 @@
 use laravel::auth::{Access, policy};
 use laravel::db;
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model, update};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
 use crate::models::{Message, User};
@@ -56,27 +56,25 @@ impl Conversation {
             .await
     }
 
-    pub async fn mark_read_by(&mut self, user: &User) -> laravel::Result<()> {
-        let conversation_id = self.id;
-        let last =
-            db::query!("SELECT MAX(id) FROM messages WHERE conversation_id = {conversation_id} AND parent_id IS NULL")
-                .scalar::<Option<i64>>()
-                .await?
-                .flatten();
-
-        // Both columns name the same User in a Conversation with oneself; updating both is harmless.
-        if user.id == self.first_user_id {
-            update!(self {
-                first_user_last_read_message_id: last
-            })
-            .await?;
-        }
-        if user.id == self.second_user_id {
-            update!(self {
-                second_user_last_read_message_id: last
-            })
-            .await?;
-        }
+    pub async fn mark_read_by(&self, user: &User, up_to: i64) -> laravel::Result<()> {
+        let (id, me) = (self.id, user.id);
+        // GREATEST keeps a slower request that showed fewer Mensajes from moving the mark back. Both
+        // columns name the same User in a Conversation with oneself.
+        db::query!(
+            "UPDATE conversations SET
+                first_user_last_read_message_id = CASE WHEN first_user_id = {me}
+                    THEN GREATEST(first_user_last_read_message_id, shown.last)
+                    ELSE first_user_last_read_message_id END,
+                second_user_last_read_message_id = CASE WHEN second_user_id = {me}
+                    THEN GREATEST(second_user_last_read_message_id, shown.last)
+                    ELSE second_user_last_read_message_id END,
+                updated_at = NOW()
+             FROM (SELECT MAX(id) AS last FROM messages
+                   WHERE conversation_id = {id} AND parent_id IS NULL AND id <= {up_to}) AS shown
+             WHERE conversations.id = {id}"
+        )
+        .statement()
+        .await?;
         Ok(())
     }
 

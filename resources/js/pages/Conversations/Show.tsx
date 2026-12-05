@@ -9,6 +9,7 @@ import { threadHref } from '@/components/threadHref';
 import { type MessageSent } from '@/components/useMessageNotices';
 import { useFileDrop } from '@/components/useFileDrop';
 import { useOutbox } from '@/components/useOutbox';
+import { sideBySide, useReadConfirmation } from '@/components/useReadConfirmation';
 import { useTypingIndicator } from '@/components/useTypingIndicator';
 import AppLayout from '@/layouts/AppLayout';
 import { isConversationOnScreen, trackConversationOnScreen } from '@/popstate';
@@ -22,6 +23,7 @@ type Props = {
     has_older: boolean;
     first_unread_message_id: number | null;
     thread: Thread | null;
+    left_unread: { messages: boolean; replies: boolean };
 };
 
 type History = { messages: Message[]; has_older: boolean };
@@ -29,9 +31,6 @@ type History = { messages: Message[]; has_older: boolean };
 const LOAD_OLDER_THRESHOLD = 100;
 
 const dropHighlight = 'rounded-md outline-2 -outline-offset-2 outline-dashed outline-zinc-400';
-
-// The `md` breakpoint, from which the Hilo sits beside the Conversación instead of covering it.
-const sideBySide = () => window.matchMedia('(min-width: 768px)');
 
 const replyTime = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -118,6 +117,7 @@ function ConversationView({
     has_older,
     first_unread_message_id,
     thread,
+    left_unread,
 }: Props) {
     const list = useRef<HTMLOListElement>(null);
     // Each visit only brings the latest batch, so once a Mensaje is sent the oldest one in it falls
@@ -155,10 +155,17 @@ function ConversationView({
 
     useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
 
-    // Not beside an open Hilo, where the request would also mark read Respuestas it does not bring.
+    useReadConfirmation({
+        conversationId: conversation.id,
+        threadId: openThreadId,
+        lastMessageId,
+        lastReplyId: thread?.replies.at(-1)?.id,
+        leftUnread: left_unread,
+    });
+
     useEffect(() => {
         const leave = trackConversationOnScreen(`/conversations/${conversation.id}`);
-        if (restoredInPlace && !threadOpen) {
+        if (restoredInPlace) {
             router.reload({ only: ['messages', 'conversations'] });
         }
         restoredInPlace = false;
@@ -201,35 +208,6 @@ function ConversationView({
             ),
         );
     }, [openThreadId]);
-
-    // The server marks the Conversación read beside an open Hilo only when told it is on screen.
-    useEffect(
-        () =>
-            router.on('before', (event) => {
-                if (sideBySide().matches && event.detail.visit.url.pathname === `/conversations/${conversation.id}`) {
-                    event.detail.visit.headers['X-Conversation-Visible'] = '1';
-                }
-            }),
-        [conversation.id],
-    );
-
-    // A page that loads on the Hilo, or a window widened past the breakpoint, puts the Conversación
-    // on screen without any request, so one is made to mark it read.
-    useEffect(() => {
-        if (!threadOpen) {
-            return;
-        }
-        const query = sideBySide();
-        const markReadWhenBeside = () => {
-            if (query.matches) {
-                router.reload({ only: ['conversations'] });
-            }
-        };
-        markReadWhenBeside();
-        query.addEventListener('change', markReadWhenBeside);
-
-        return () => query.removeEventListener('change', markReadWhenBeside);
-    }, [threadOpen]);
 
     useEffect(() => {
         list.current?.scrollTo({ top: list.current.scrollHeight });

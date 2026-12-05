@@ -45,7 +45,7 @@ There are four independent pieces:
 
 - **Why Inertia cannot do it.** Inertia v3 restores a page from `history.state` on `popstate`, and it has no per-page opt-out. History is encrypted (`encrypt_history(true)`), so the component of the state being restored cannot be read before it is decrypted.
 - **Interceptor.** The app's own `popstate` listener already runs ahead of Inertia's. It recognises a Conversación by the destination URL, `/conversations/{id}` with or without `?thread=`, stops Inertia's restore, and visits that URL again, replacing the history entry.
-  - That request is the same one as opening the Conversación, so the server computes the «Nuevo» line and the highlight and marks the Mensajes read, as it does on open.
+  - That request is the same one as opening the Conversación, so the server computes the «Nuevo» line and the highlight, and the page marks the Mensajes read once it shows them, as on open (`docs/adr/0004-leido-lo-confirma-la-pagina.md`).
 - **Small module.** The decision ("is this destination a Conversación, and is the guard of another page vetoing the navigation") moves out of the app entry point into a small module, so it can be tested.
 - **Unsaved-changes guard.** The guard of `Users/Create` uses the `hedwig:popstate` veto, and it keeps precedence: a vetoed navigation is not refetched.
 - **Back within the same Conversación.** Closing a Hilo with Back keeps today's behavior: it already refetches the Mensajes of a Conversación that stayed on screen. The interceptor acts only when the page being left is not that same Conversación, that is, when the path differs.

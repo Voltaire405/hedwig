@@ -4,7 +4,7 @@ Diseño del ticket `issues/04-atras-desde-otro-documento-marca-lo-nuevo.md`: cum
 
 ## Terms
 
-- **Apertura**: la petición completa de una Conversación. Calcula dónde va la línea «Nuevo» y marca Leídos sus Mensajes. Las peticiones posteriores ya no traen esa línea. *Evitar:* recarga parcial.
+- **Apertura**: la petición completa de una Conversación. Calcula dónde va la línea «Nuevo»; sus Mensajes pasan a Leídos cuando la página los muestra y lo confirma (`docs/adr/0004-leido-lo-confirma-la-pagina.md`). Las peticiones posteriores ya no traen esa línea. *Evitar:* recarga parcial.
 - **Caché de ida y vuelta**: el navegador guarda entero el documento que se deja y lo devuelve tal cual con «Atrás», sin cargarlo de nuevo (bfcache). *Evitar:* caché HTTP.
 
 ## Why

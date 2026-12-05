@@ -9,7 +9,9 @@ use crate::events::MessageSent;
 use crate::http::handlers::messages;
 use crate::models::{Attachment, Conversation, ConversationPolicy, ConversationSummary, Message, User};
 
-const CONVERSATION_VISIBLE: &str = "x-conversation-visible";
+// Sent only by a page that shows what it names, with the id of the last Mensaje or Respuesta shown.
+const CONVERSATION_READ: &str = "x-conversation-read-up-to";
+const THREAD_READ: &str = "x-thread-read-up-to";
 
 #[laravel::input]
 #[validate(anyone)]
@@ -112,13 +114,35 @@ pub async fn store(user: Authenticated<User>, Valid(input): Valid<StoreConversat
     Ok(redirect!(show, &conversation))
 }
 
+fn read_up_to(request: &Request, header: &str) -> Option<i64> {
+    request.header(header)?.parse().ok()
+}
+
+// Tells the page whether to confirm what it shows. Lazy so it is counted after marking, and always
+// sent so that a live reload, which names only the live props, brings it too.
+fn left_unread(user: User, conversation_id: i64, thread: Option<Message>) -> Prop {
+    inertia::always(inertia::lazy(async move || {
+        let conversation = Conversation::find_or_fail(conversation_id).await?;
+        let replies = match &thread {
+            Some(parent) => parent.has_unread_replies_for(&user).await?,
+            None => false,
+        };
+
+        laravel::Result::<serde_json::Value>::Ok(json!({
+            "messages": conversation.first_unread_message_id_for(&user).await?.is_some(),
+            "replies": replies,
+        }))
+    }))
+}
+
 pub async fn show(
     user: Authenticated<User>,
-    mut conversation: Conversation,
+    conversation: Conversation,
     Query(open): Query<OpenThread>,
     request: Request,
 ) -> laravel::Result<Response> {
     user.authorize(ConversationPolicy::view, &conversation).await?;
+    let mut open_thread = None;
     let thread = match open.thread {
         Some(id) => {
             let parent = Message::find_or_fail(id).await?;
@@ -126,19 +150,22 @@ pub async fn show(
                 return Err(laravel::abort(404));
             }
             let thread = messages::Thread::of(&parent, &user).await?;
-            parent.mark_thread_read_by(&user).await?;
+            if let Some(up_to) = read_up_to(&request, THREAD_READ) {
+                parent.mark_thread_read_by(&user, up_to).await?;
+            }
+            open_thread = Some(parent);
             Some(thread)
         }
         None => None,
     };
     let first_unread_message_id = conversation.first_unread_message_id_for(&user).await?;
-    // On a narrow screen the Hilo covers the Conversación, and only the browser knows the screen;
-    // a page load without the header, such as a refresh, has not shown the Conversación yet.
-    if thread.is_none() || request.header(CONVERSATION_VISIBLE).is_some() {
-        conversation.mark_read_by(&user).await?;
+    if let Some(up_to) = read_up_to(&request, CONVERSATION_READ) {
+        conversation.mark_read_by(&user, up_to).await?;
     }
     let participant = User::find_or_fail(conversation.other_participant_id(&user)).await?;
     let history = messages::History::ending_before(&conversation, &user, None).await?;
+
+    let left_unread = left_unread((*user).clone(), conversation.id, open_thread);
 
     let page = inertia::render(
         "Conversations/Show",
@@ -150,6 +177,7 @@ pub async fn show(
             first_unread_message_id => first_unread_message_id,
             thread => inertia::live(thread, new_message_listeners(&user)?),
             conversations => live_list(&user).await?,
+            left_unread => left_unread,
         },
     );
 

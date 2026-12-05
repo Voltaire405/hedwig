@@ -10,7 +10,7 @@ See the **Intención** of `docs/historias/mensajes-directos.md` and `docs/histor
 
 ## Solution
 
-- **Unread Mensajes in the Conversación.** The Conversación page learns which Mensaje was the first No leído at the moment it was opened. The server computes this before it marks the Conversación read, the same way the Hilo already does for its Respuestas.
+- **Unread Mensajes in the Conversación.** The Conversación page learns which Mensaje was the first No leído at the moment it was opened. The server computes this before anything marks the Conversación read, the same way the Hilo already does for its Respuestas.
 - **One shared look for new content.** A single «Nuevo» divider and a single unread highlight, both from the `brand` palette, are used by the Conversación and the Hilo.
 - **Send button.** The shared Composer gains a «Enviar» icon button. It is inactive whenever there is nothing to send.
 - **Validation.** Every form drops native browser validation with `noValidate` and relies on the server's existing Spanish validation messages. On a failed submit, the client moves focus to the first field with an error.
@@ -24,7 +24,7 @@ See the **Intención** of `docs/historias/mensajes-directos.md` and `docs/histor
 
 ## Implementation Decisions
 
-- **Conversación page payload.** It gains `first_unread_message_id` (nullable). This is the oldest Mensaje sent by the other participant after the viewer's read mark, read **before** the Conversación is marked read. Like the Hilo payload, it is captured once on page load and kept for as long as the page stays open.
+- **Conversación page payload.** It gains `first_unread_message_id` (nullable). This is the oldest Mensaje sent by the other participant after the viewer's read mark, read **before** the page confirms it as read (`docs/adr/0004-leido-lo-confirma-la-pagina.md`). Like the Hilo payload, it is captured once on page load and kept for as long as the page stays open.
 - **What counts as unread on screen.** A Mensaje or Respuesta is shown as unread when its id is at or after the first unread id and it was sent by the other participant. The Hilo derives this from the existing `first_unread_reply_id`; the server is not changed for the Hilo.
 - **Arrivals while the page stays open** (`mensajes-directos.md` HU-04 (8), HU-05 (4), HU-07 (9)). Only the ones that arrive out of sight are marked. The `MessageSent` payload carries `message_id`, also on a retried send, and the client marks by that id. It marks it when the list is out of sight at the live event, or goes out of sight before the Mensaje shows up: the tab is hidden or, for the Conversación, a Hilo covers it.
 - **Browser Back.** Going back from a Hilo to a Conversación that stayed on screen requests its Mensajes again, because history restores the old list. A Conversación the Usuario had left is not requested again.
