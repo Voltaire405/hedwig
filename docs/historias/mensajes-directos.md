@@ -18,7 +18,7 @@
 | HU-10 | Envío de Archivos | Usuario | Proceso | 11/11 |
 | HU-11 | Grabación de Notas de audio | Usuario | Proceso | 11/11 |
 | HU-04 | Consulta de una Conversación | Usuario | Salida | 9/9 |
-| HU-05 | Lista de Conversaciones | Usuario | Salida | 15/15 |
+| HU-05 | Lista de Conversaciones | Usuario | Salida | 14/15 |
 | HU-07 | Consulta de un Hilo | Usuario | Salida | 9/9 |
 | HU-09 | Avisos de Mensajes nuevos | Usuario | Salida | 0/9 |
 | HU-12 | Consulta y descarga de Archivos y Notas de audio | Usuario | Salida | 8/8 |
@@ -199,7 +199,7 @@
 
 1. [x] Dado que el Usuario consulta su lista, cuando se muestra, entonces ve sus Conversaciones con al menos un Mensaje (HU-01 (5)), primero la del Mensaje más reciente.
 2. [x] Cada Conversación muestra el nombre del otro participante (el propio, en la Conversación consigo mismo), un extracto y la hora del último Mensaje, y cuántos Mensajes no ha leído el Usuario.
-3. [x] Un Mensaje enviado por el otro participante queda No leído hasta que el Usuario abre la Conversación. Al abrirla, todos sus Mensajes pasan a Leídos, y el contador desaparece si no quedan Respuestas No leídas (10).
+3. [ ] Un Mensaje enviado por el otro participante queda No leído hasta que el Usuario abre la Conversación. Al abrirla, todos sus Mensajes pasan a Leídos, y el contador desaparece si no quedan Respuestas No leídas (10).
 4. [x] Los Mensajes que llegan mientras el Usuario tiene la Conversación abierta y a la vista no cuentan como No leídos. Si la pestaña de Hedwig no está a la vista, o un Hilo tapa la Conversación por completo (HU-07 (2)), los Mensajes que llegan quedan No leídos hasta que el Usuario vuelve a verla.
 5. [x] Los Mensajes del propio Usuario nunca cuentan como No leídos, tampoco en la Conversación consigo mismo.
 6. [x] Dado que llega un Mensaje nuevo, cuando el Usuario tiene la lista a la vista, entonces la lista se actualiza sin recargar: esa Conversación pasa al primer lugar y su contador aumenta.

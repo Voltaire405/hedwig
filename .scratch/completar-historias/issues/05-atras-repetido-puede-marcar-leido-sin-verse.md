@@ -6,7 +6,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Origen
 
@@ -14,5 +14,15 @@ Revisión del ticket 03, sin reproducir. El diseño del ticket 04 (`../design-at
 
 ## Checklist
 
-- [ ] Reproducido o descartado en el navegador.
+- [x] Reproducido o descartado en el navegador.
 - [ ] Si ocurre, corregido con un test.
+
+## Comments
+
+**2026-12-04, reproducido en Chrome** (Ana y Luis, en local):
+
+- Dos «Atrás», el segundo 10 ms después de salir la petición: la visita se canceló a los 14 ms, la Conversación no llegó a verse y los No leídos pasaron de 1 a 0.
+- Un clic en la Conversación y otro en «Mensajes directos» 10 ms después: igual. No es exclusivo de «Atrás»; el servidor marca en la misma petición que la abre.
+
+**Decidido:** se marca al mostrarse. El servidor solo marca cuando la página que ya muestra la Conversación (o el Hilo) lo pide.
+
