@@ -31,7 +31,9 @@ export function useReadConfirmation(shown: Shown) {
         () =>
             router.on('before', ({ detail: { visit } }) => {
                 if (isLiveReload(visit) && isInView(visit.url, latest.current)) {
-                    Object.assign(visit.headers, readHeaders(latest.current, EVERYTHING, EVERYTHING));
+                    // Inertia leaves out of a live reload a prop another request is already fetching.
+                    const brought = (prop: string) => (visit.only.includes(prop) ? EVERYTHING : undefined);
+                    Object.assign(visit.headers, readHeaders(latest.current, brought('messages'), brought('thread')));
                 }
             }),
         [],

@@ -118,8 +118,8 @@ fn read_up_to(request: &Request, header: &str) -> Option<i64> {
     request.header(header)?.parse().ok()
 }
 
-// Tells the page whether to confirm what it shows. Lazy so it is counted after marking, and always
-// sent so that a live reload, which names only the live props, brings it too.
+// Lazy so it is counted after marking, and always sent so that a live reload, which names only the
+// live props, brings it too.
 fn left_unread(user: User, conversation_id: i64, thread: Option<Message>) -> Prop {
     inertia::always(inertia::lazy(async move || {
         let conversation = Conversation::find_or_fail(conversation_id).await?;

@@ -10,7 +10,6 @@ use serde_json::json;
 
 pub const PASSWORD: &str = "Secreta#2026";
 
-// What a page showing the Conversación, or the Hilo, sends to mark it read.
 pub const CONVERSATION_READ: &str = "x-conversation-read-up-to";
 pub const THREAD_READ: &str = "x-thread-read-up-to";
 pub const EVERYTHING: &str = "9223372036854775807";

@@ -67,12 +67,12 @@ const confirm = (shown: Shown) => renderHook((props) => useReadConfirmation(prop
 
 const confirmed = () => reload.mock.calls.map(([options]) => options.headers);
 
-function request(url: string, { live = true } = {}) {
+function request(url: string, { live = true, only = ['messages', 'thread', 'conversations'] } = {}) {
     const visit = {
         url: new URL(url, window.location.href),
         async: true,
         preserveErrors: live,
-        only: ['messages', 'thread', 'conversations'],
+        only,
         headers: {} as Record<string, string>,
     };
     before.forEach((listener) => listener({ detail: { visit } }));
@@ -147,6 +147,18 @@ describe('a live reload of a page in view', () => {
         confirm({ ...thread, leftUnread: { messages: false, replies: false } });
 
         expect(request('/conversations/2?thread=9')).toEqual({
+            'X-Thread-Read-Up-To': String(Number.MAX_SAFE_INTEGER),
+        });
+    });
+
+    it('HU-05 (4, 10): marks only what it asks for', () => {
+        window.history.replaceState(null, '', '/conversations/2?thread=9');
+        confirm({ ...thread, leftUnread: { messages: false, replies: false } });
+
+        expect(request('/conversations/2?thread=9', { only: ['messages'] })).toEqual({
+            'X-Conversation-Read-Up-To': String(Number.MAX_SAFE_INTEGER),
+        });
+        expect(request('/conversations/2?thread=9', { only: ['thread'] })).toEqual({
             'X-Thread-Read-Up-To': String(Number.MAX_SAFE_INTEGER),
         });
     });

@@ -21,8 +21,7 @@ async fn say(conversation: &Conversation, sender: &User, body: &str) -> laravel:
     .await
 }
 
-// As a page that shows what it asked for.
-async fn has_unread(app: &Application, user: &User, url: &str) -> serde_json::Value {
+async fn has_unread_once_shown(app: &Application, user: &User, url: &str) -> serde_json::Value {
     let page = app
         .get(url)
         .acting_as(user)
@@ -39,9 +38,9 @@ async fn hu_05_12_an_unread_message_lights_the_dot_on_any_page(app: Application)
     say(&conversation, &luis, "Hola").await?;
 
     for url in ["/", "/conversations", "/password/edit"] {
-        assert_eq!(has_unread(&app, &ana, url).await, true);
+        assert_eq!(has_unread_once_shown(&app, &ana, url).await, true);
     }
-    assert_eq!(has_unread(&app, &luis, "/").await, false);
+    assert_eq!(has_unread_once_shown(&app, &luis, "/").await, false);
 
     Ok(())
 }
@@ -53,7 +52,7 @@ async fn hu_05_13_opening_the_conversation_turns_the_dot_off(app: Application) -
 
     let url = format!("/conversations/{}", conversation.id);
 
-    assert_eq!(has_unread(&app, &ana, &url).await, false);
+    assert_eq!(has_unread_once_shown(&app, &ana, &url).await, false);
 
     Ok(())
 }
@@ -70,9 +69,9 @@ async fn hu_05_12_an_unread_reply_lights_the_dot_until_its_thread_is_opened(app:
     .form(support::message("Respuesta"))
     .await;
 
-    assert_eq!(has_unread(&app, &ana, "/").await, true);
+    assert_eq!(has_unread_once_shown(&app, &ana, "/").await, true);
     let thread = format!("/conversations/{}?thread={}", conversation.id, message.id);
-    assert_eq!(has_unread(&app, &ana, &thread).await, false);
+    assert_eq!(has_unread_once_shown(&app, &ana, &thread).await, false);
 
     Ok(())
 }

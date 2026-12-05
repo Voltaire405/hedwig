@@ -166,7 +166,7 @@ function ConversationView({
     useEffect(() => {
         const leave = trackConversationOnScreen(`/conversations/${conversation.id}`);
         if (restoredInPlace) {
-            router.reload({ only: ['messages', 'conversations'] });
+            router.reload({ only: ['messages', 'thread', 'conversations'] });
         }
         restoredInPlace = false;
 
