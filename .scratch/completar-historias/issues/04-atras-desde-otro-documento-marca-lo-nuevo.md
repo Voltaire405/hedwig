@@ -24,6 +24,8 @@ En Chrome, con dos sesiones: Ana tiene abierta la Conversación, carga `/passwor
 
 La spec (`../spec.md`, ««Atrás» to a Conversación») solo diseña el caso de `popstate`: falta el diseño de este.
 
+Aparte, de la revisión del ticket 03 y sin reproducir: con dos «Atrás» seguidos que pasan por una Conversación, o «Atrás» y enseguida «Adelante», sale la petición que la abre y el navegador la cancela. Si el servidor la completa igualmente, sus Mensajes quedan Leídos sin haberse visto (HU-05 (3)). Nace de la visita nueva que diseña la spec.
+
 ## Checklist
 
 - [ ] Diseño acordado y escrito en la spec.
