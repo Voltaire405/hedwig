@@ -12,6 +12,8 @@ export type Mark = {
 let held: { path: string; mark: Mark } | null = null;
 let watchingNavigation = false;
 
+export const pathOf = (url: string) => url.split('?')[0];
+
 export const heldMarkOn = (path: string) => (held?.path === path ? held.mark : null);
 
 export function forgetHeldMark() {
@@ -19,7 +21,7 @@ export function forgetHeldMark() {
 }
 
 function forgetIfElsewhere(url: string) {
-    if (url.split('?')[0] !== held?.path) {
+    if (pathOf(url) !== held?.path) {
         forgetHeldMark();
     }
 }

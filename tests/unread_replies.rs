@@ -336,8 +336,6 @@ async fn hu_04_6_a_thread_covering_the_conversation_keeps_its_unread_messages_ma
     Ok(())
 }
 
-// Going back loads the document from the browser's HTTP cache without asking, so a kept copy would
-// show the Conversación as it was and mark nothing read.
 #[laravel::test]
 async fn hu_04_9_the_browser_may_not_keep_a_conversation(app: Application) -> laravel::Result<()> {
     let (ana, luis, conversation) = pair().await?;

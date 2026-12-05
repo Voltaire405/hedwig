@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { Fragment, useEffect, useRef, useState, type ComponentProps } from 'react';
 
-import { heldMarkOn, holdUntilLeaving, type Mark } from '@/components/heldMark';
+import { heldMarkOn, holdUntilLeaving, pathOf, type Mark } from '@/components/heldMark';
 import { MessageItem, type Message } from '@/components/MessageItem';
 import type { MessageSent } from '@/components/useMessageNotices';
 
@@ -47,7 +47,7 @@ export function MessagesWithUnread({
     isCovered,
     itemProps,
 }: Props) {
-    const path = usePage().url.split('?')[0];
+    const path = pathOf(usePage().url);
     const isConversation = threadId === undefined;
     const [mark, setMark] = useState<Mark>(() => {
         const heldMark = firstUnreadId === null && isConversation ? heldMarkOn(path) : null;

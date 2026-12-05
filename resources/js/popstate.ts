@@ -14,7 +14,7 @@ export function trackConversationOnScreen(path: string) {
 
 export const isConversationOnScreen = (path: string) => path === pathOnScreen;
 
-export function visitAgain() {
+export function cancelPendingAndVisitAgain() {
     const { pathname, search } = window.location;
     router.cancelAll({ prefetch: false });
     router.visit(pathname + search, { replace: true });
@@ -34,6 +34,6 @@ export function interceptPopstate(event: Event) {
         event.stopImmediatePropagation();
         // Stopping Inertia's restore also skips its cancelling, and a response still in flight would
         // land on the history entry of the destination.
-        visitAgain();
+        cancelPendingAndVisitAgain();
     }
 }
