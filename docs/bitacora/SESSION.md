@@ -12,6 +12,7 @@ convenciones:
 
 ## 2026-12-04 · Completar las historias de usuario
 
+- **auth** · La página de error con sesión se muestra dentro del layout de Hedwig (autenticacion HU-04 (3), HU-05 (6); `.scratch/completar-historias/issues/01-pagina-de-error-dentro-de-hedwig.md`) · pendiente: las direcciones que solo aceptan acciones y volver a verificar HU-04 y HU-05
 - **messaging** · «Atrás» a una Conversación dejada la vuelve a pedir en vez de restaurarla; HU-04 (1-8) verificada de nuevo (mensajes-directos HU-04 (9); `.scratch/completar-historias/issues/03-atras-pone-al-dia-la-conversacion.md`) · pendiente: HU-04 (9) al volver desde otro documento
 - **auth** · Tras iniciar sesión, una página pedida que responde 403 o 404 lleva a Inicio; HU-03 verificada de nuevo completa (autenticacion HU-03 (1-8); `.scratch/completar-historias/issues/02-pagina-pedida-inaccesible-lleva-a-inicio.md`) · hecho
 

@@ -34,6 +34,8 @@ export default function AppLayout({ title, children }: Props) {
     const onConversationList = path === '/conversations';
     const listsConversations = onConversationList || path.startsWith('/conversations/');
     const inAdmin = can.createUser && adminLinks.some((link) => link.href === path);
+    // The error page keeps the address that failed but receives no list, so the address is not enough.
+    const listFillsNarrowScreen = (onHome || onConversationList) && conversations !== undefined;
 
     return (
         <>
@@ -48,11 +50,11 @@ export default function AppLayout({ title, children }: Props) {
 
                     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden md:py-1.5 md:pr-1.5">
                         <div className="flex min-w-0 flex-1 overflow-hidden md:rounded-lg">
-                            {onHome && (
+                            {onHome && conversations && (
                                 // On mobile, Inicio is the conversation list itself, as in Slack's app.
                                 <Sidebar className="flex flex-1 md:flex-none">
                                     <SidebarSection heading="Canales" empty="Aún no hay canales" />
-                                    <ConversationList conversations={conversations ?? []} />
+                                    <ConversationList conversations={conversations} />
                                 </Sidebar>
                             )}
                             {listsConversations && conversations && (
@@ -73,7 +75,7 @@ export default function AppLayout({ title, children }: Props) {
                             )}
 
                             <div
-                                className={`min-w-0 flex-1 flex-col bg-white ${onHome || onConversationList ? 'hidden md:flex' : 'flex'}`}
+                                className={`min-w-0 flex-1 flex-col bg-white ${listFillsNarrowScreen ? 'hidden md:flex' : 'flex'}`}
                             >
                                 <header className="flex h-12 shrink-0 items-center border-b border-zinc-200 px-4 md:h-14 md:px-6">
                                     <h1 className="truncate text-lg font-bold">{title}</h1>

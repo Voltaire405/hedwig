@@ -1,17 +1,30 @@
 import { cleanup, render } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import ErrorPage from '@/pages/Error';
 
-const live = vi.hoisted(() => ({ handler: null as ((event: { detail: { payload: unknown } }) => void) | null }));
+type LiveHandler = (event: { detail: { payload: unknown } }) => void;
+
+const live = vi.hoisted(() => ({ handlers: new Set<LiveHandler>() }));
 
 vi.mock('@inertiajs/react', () => ({
-    usePage: () => ({ props: { auth: { user: { id: 1 } } } }),
+    Head: () => null,
+    Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
+    usePage: () => ({
+        url: '/no-existe',
+        props: {
+            name: 'Hedwig',
+            auth: { user: { id: 1, name: 'Ana Pérez' } },
+            can: { createUser: false },
+            notificationPrompt: false,
+        },
+    }),
     router: {
         visit: vi.fn(),
-        on: (_event: string, handler: typeof live.handler) => {
-            live.handler = handler;
-            return () => {};
+        on: (_event: string, handler: LiveHandler) => {
+            live.handlers.add(handler);
+            return () => live.handlers.delete(handler);
         },
     },
 }));
@@ -34,10 +47,12 @@ describe('Error page', () => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
         render(<ErrorPage error={{ status: 404, message: 'Not Found' }} />);
 
-        live.handler?.({
-            detail: { payload: { conversation_id: 7, sender_id: 2, sender_name: 'Luis Gómez', excerpt: 'Hola' } },
-        });
+        for (const handler of live.handlers) {
+            handler({
+                detail: { payload: { conversation_id: 7, sender_id: 2, sender_name: 'Luis Gómez', excerpt: 'Hola' } },
+            });
+        }
 
-        expect(shown).toHaveBeenCalledWith('Luis Gómez');
+        expect(shown.mock.calls).toEqual([['Luis Gómez']]);
     });
 });
