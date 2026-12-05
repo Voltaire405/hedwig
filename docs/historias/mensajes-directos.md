@@ -11,7 +11,7 @@
 | ID | Historia | Rol | Grupo | Implementada |
 |---|---|---|---|---|
 | HU-01 | Inicio de Conversaciones | Usuario | Proceso | 7/7 |
-| HU-02 | Envío de Mensajes | Usuario | Proceso | 10/10 |
+| HU-02 | Envío de Mensajes | Usuario | Proceso | 0/11 |
 | HU-03 | Indicador «está escribiendo» | Usuario | Proceso | 6/6 |
 | HU-06 | Respuestas en Hilos | Usuario | Proceso | 5/5 |
 | HU-08 | Activación de avisos del navegador | Usuario | Proceso | 8/8 |
@@ -58,16 +58,17 @@
 
 **Criterios de aceptación:**
 
-1. [x] Dado que el Usuario escribió un texto en una Conversación, cuando lo envía, entonces el Mensaje aparece al final de la Conversación y el campo de escritura queda vacío.
-2. [x] Un Mensaje lleva texto, Archivos (HU-10) o una Nota de audio (HU-11), y no se puede enviar uno sin ninguno de ellos. El texto, si lo hay, tiene entre 1 y 4000 caracteres. Un texto con solo espacios o saltos de línea cuenta como vacío.
-3. [x] El texto de un Mensaje se muestra tal como se escribió, conservando sus saltos de línea, sin formato.
-4. [x] Un Usuario solo puede enviar Mensajes en Conversaciones de las que es participante.
-5. [x] Un Mensaje enviado no se puede editar ni eliminar.
-6. [x] Dado que un Mensaje no se pudo enviar, cuando falla, entonces aparece marcado como No enviado, sin perder su texto, y el remitente puede reintentar el envío. El Mensaje No enviado sigue ahí, con su reintento, si el remitente va a otra Conversación y vuelve; se pierde si recarga la página o cierra Hedwig.
-7. [x] El destinatario no recibe un Mensaje que no llegó a Hedwig mientras el reintento no tenga éxito. Si llegó aunque el remitente lo vea como No enviado, el reintento no lo duplica, porque desde el navegador no se puede saber si llegó.
-8. [x] Mientras el Usuario escribe un Mensaje, ve cuántos caracteres lleva y el máximo de 4000, y no puede escribir más de 4000.
-9. [x] El remitente puede descartar un Mensaje o una Respuesta No enviados (6): desaparecen de su Conversación o de su Hilo y ya no se reintentan. Si llegaron a Hedwig de todos modos (7), antes o después de descartarlos, el destinatario los recibe y el remitente los ve al recargar.
-10. [x] El Usuario envía un Mensaje o una Respuesta con la tecla Enter o con el botón «Enviar», que está siempre visible junto al campo de escritura de la Conversación y del Hilo. Mientras no haya nada que enviar (2), el botón está inactivo y Enter no hace nada ni muestra ningún aviso.
+1. [ ] Dado que el Usuario escribió un texto en una Conversación, cuando lo envía, entonces el Mensaje aparece al final de la Conversación y el campo de escritura queda vacío.
+2. [ ] Un Mensaje lleva texto, Archivos (HU-10) o una Nota de audio (HU-11), y no se puede enviar uno sin ninguno de ellos. El texto, si lo hay, tiene entre 1 y 4000 caracteres. Un texto con solo espacios o saltos de línea cuenta como vacío.
+3. [ ] El texto de un Mensaje se muestra tal como se escribió, conservando sus saltos de línea, sin formato.
+4. [ ] Un Usuario solo puede enviar Mensajes en Conversaciones de las que es participante.
+5. [ ] Un Mensaje enviado no se puede editar ni eliminar.
+6. [ ] Dado que un Mensaje no se pudo enviar, cuando falla, entonces aparece marcado como No enviado, sin perder su texto, y el remitente puede reintentar el envío. El Mensaje No enviado sigue ahí, con su reintento, si el remitente va a otra Conversación y vuelve; se pierde si recarga la página o cierra Hedwig.
+7. [ ] El destinatario no recibe un Mensaje que no llegó a Hedwig mientras el reintento no tenga éxito. Si llegó aunque el remitente lo vea como No enviado, el reintento no lo duplica, porque desde el navegador no se puede saber si llegó.
+8. [ ] Mientras el Usuario escribe un Mensaje, ve cuántos caracteres lleva y el máximo de 4000, y no puede escribir más de 4000.
+9. [ ] El remitente puede descartar un Mensaje o una Respuesta No enviados (6): desaparecen de su Conversación o de su Hilo y ya no se reintentan. Si llegaron a Hedwig de todos modos (7), antes o después de descartarlos, el destinatario los recibe y el remitente los ve al recargar.
+10. [ ] El Usuario envía un Mensaje o una Respuesta con la tecla Enter o con el botón «Enviar», que está siempre visible junto al campo de escritura de la Conversación y del Hilo. Mientras no haya nada que enviar (2), el botón está inactivo y Enter no hace nada ni muestra ningún aviso.
+11. [ ] Dado que el Usuario está más arriba en la Conversación o en el Hilo, por ejemplo leyendo Mensajes anteriores, cuando envía un Mensaje o una Respuesta con texto, Archivos (HU-10) o una Nota de audio (HU-11), entonces la vista baja hasta el final y lo que envió queda a la vista. Reintentar un Mensaje o una Respuesta No enviados (6) no mueve la vista. Cuando llega un Mensaje o una Respuesta del otro participante, la vista lo sigue solo si el Usuario ya estaba al final; si estaba más arriba, no se mueve.
 
 ### HU-03: Indicador «está escribiendo»
 
@@ -345,6 +346,8 @@ Verificado el 2026-12-04 sobre `f3a1bf2`: `cargo test` (242) y `npm test` (178) 
 HU-04 se enmendó después de esta verificación con el criterio 9, que resuelve el defecto de «Atrás» sospechado abajo. Sus filas describen la versión anterior y queda pendiente de verificar de nuevo. HU-09 se enmendó también: los criterios 5 y 7 cuentan las pestañas de un mismo navegador; sus filas describen la versión anterior.
 
 HU-05 se enmendó en los criterios 3 y 10, sobre abrir sin tener a la vista; sus filas describen la versión anterior y queda pendiente de verificar de nuevo.
+
+HU-02 se enmendó con el criterio 11, que indica dónde queda la vista después de enviar. Sus filas describen la versión anterior y queda pendiente de verificar de nuevo.
 
 | HU | Criterio | Estado | Evidencia u observación |
 |---|---|---|---|

@@ -10,6 +10,10 @@ convenciones:
   - Lo reemplazado no se borra; se marca (reemplazado AAAA-MM-DD: <por qué>).
 ---
 
+## 2026-12-05 · Vista al enviar
+
+- **docs** · Enmienda de dónde queda la vista al enviar y al llegar lo ajeno (mensajes-directos HU-02 (11)) · hecho
+
 ## 2026-12-04 · Completar las historias de usuario
 
 - **messaging** · Leído lo confirma la página que ya muestra la Conversación o el Hilo, así que salir antes de que responda o abrirlos en una pestaña de fondo no marca nada; HU-05 enmendada y verificada de nuevo completa (mensajes-directos HU-05 (1-15); `.scratch/completar-historias/issues/05-atras-repetido-puede-marcar-leido-sin-verse.md`) · hecho
