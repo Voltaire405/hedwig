@@ -28,16 +28,21 @@ let watchingNavigation = false;
 
 const pathOf = (url: string) => url.split('?')[0];
 
+function forgetIfElsewhere(url: string) {
+    if (pathOf(url) !== onScreen?.path) {
+        onScreen = null;
+    }
+}
+
 function holdUntilLeaving(path: string, mark: Mark) {
     onScreen = { path, mark };
     // Subscribed on first use because there is no document to listen on while rendering on the server.
     if (!watchingNavigation) {
         watchingNavigation = true;
-        router.on('navigate', (event) => {
-            if (pathOf(event.detail.page.url) !== onScreen?.path) {
-                onScreen = null;
-            }
-        });
+        // Only `success` tells of a visit that replaces the history entry, and only `navigate` of a
+        // page restored from history.
+        router.on('navigate', (event) => forgetIfElsewhere(event.detail.page.url));
+        router.on('success', (event) => forgetIfElsewhere(event.detail.page.url));
     }
 }
 

@@ -1,0 +1,31 @@
+import { router } from '@inertiajs/react';
+
+const conversationPath = /^\/conversations\/\d+$/;
+
+let pathOnScreen: string | null = null;
+
+export function showConversation(path: string) {
+    pathOnScreen = path;
+
+    return () => {
+        pathOnScreen = null;
+    };
+}
+
+export const isConversationOnScreen = (path: string) => path === pathOnScreen;
+
+// A page vetoes the navigation by preventing `hedwig:popstate`.
+export function interceptPopstate(event: Event) {
+    if (!document.dispatchEvent(new Event('hedwig:popstate', { cancelable: true }))) {
+        event.stopImmediatePropagation();
+        return;
+    }
+
+    // Inertia would restore a Conversación as it was left. Asking for it again is what shows what
+    // arrived since and marks it read.
+    const { pathname, search } = window.location;
+    if (conversationPath.test(pathname) && !isConversationOnScreen(pathname)) {
+        event.stopImmediatePropagation();
+        router.visit(pathname + search, { replace: true });
+    }
+}

@@ -4,17 +4,13 @@ import { echo } from '@inertiajs/react/echo';
 import { configureEcho } from '@laravel/echo-react';
 
 import { liveOptions } from './live';
+import { interceptPopstate } from './popstate';
 import { reverbConnection } from './reverb';
 
 // Registered before createInertiaApp so it runs ahead of Inertia's own popstate listener, which
-// would otherwise swap the page before a guard could keep it. A page vetoes the swap by
-// preventing `hedwig:popstate`.
+// would otherwise swap the page before it could be stopped.
 if (typeof window !== 'undefined') {
-    window.addEventListener('popstate', (event) => {
-        if (!document.dispatchEvent(new Event('hedwig:popstate', { cancelable: true }))) {
-            event.stopImmediatePropagation();
-        }
-    });
+    window.addEventListener('popstate', interceptPopstate);
 }
 
 configureEcho({

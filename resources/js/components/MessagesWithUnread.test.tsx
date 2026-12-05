@@ -22,6 +22,12 @@ const inertia = vi.hoisted(() => {
         navigate(url: string) {
             this.url = url;
             emit('navigate', { page: { url } });
+            emit('success', { page: { url } });
+        },
+        // A visit that replaces the history entry, as going back to a Conversación does, emits no `navigate`.
+        replaceVisit(url: string) {
+            this.url = url;
+            emit('success', { page: { url } });
         },
         arrive: (payload: unknown) => emit('live', { payload }),
     };
@@ -206,6 +212,17 @@ describe('MessagesWithUnread when the browser goes back', () => {
         render(conversation(10)).unmount();
         inertia.navigate('/');
         inertia.navigate('/conversations/2');
+
+        render(conversation(null));
+
+        expect(screen.queryByText('Nuevo')).toBeNull();
+        expect(highlighted(10)).toBe(false);
+    });
+
+    it('HU-04 (7, 9): forgets the mark once going back asks for another page', () => {
+        render(conversation(10)).unmount();
+        inertia.replaceVisit('/conversations/3');
+        inertia.replaceVisit('/conversations/2');
 
         render(conversation(null));
 
