@@ -1,10 +1,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { interceptPopstate, showConversation } from './popstate';
+import { interceptPopstate, trackConversationOnScreen } from './popstate';
 
-const visit = vi.hoisted(() => vi.fn());
+const { cancelAll, visit } = vi.hoisted(() => ({ cancelAll: vi.fn(), visit: vi.fn() }));
 
-vi.mock('@inertiajs/react', () => ({ router: { visit } }));
+vi.mock('@inertiajs/react', () => ({ router: { cancelAll, visit } }));
 
 const inertiaRestore = vi.fn();
 let leave = () => {};
@@ -41,8 +41,15 @@ describe('going back with the browser', () => {
         },
     );
 
+    it('HU-04 (9): drops what the page being left was still waiting for before asking', () => {
+        goBackTo('/conversations/2');
+
+        expect(cancelAll).toHaveBeenCalledExactlyOnceWith({ prefetch: false });
+        expect(cancelAll).toHaveBeenCalledBefore(visit);
+    });
+
     it('HU-04 (9): asks again for a Conversación left for another one', () => {
-        leave = showConversation('/conversations/3');
+        leave = trackConversationOnScreen('/conversations/3');
 
         goBackTo('/conversations/2');
 
@@ -60,7 +67,7 @@ describe('going back with the browser', () => {
     );
 
     it('HU-04 (9): restores the Conversación on screen, as when going back closes a Hilo', () => {
-        leave = showConversation('/conversations/2');
+        leave = trackConversationOnScreen('/conversations/2');
 
         goBackTo('/conversations/2');
 

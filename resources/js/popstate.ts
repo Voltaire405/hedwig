@@ -4,7 +4,7 @@ const conversationPath = /^\/conversations\/\d+$/;
 
 let pathOnScreen: string | null = null;
 
-export function showConversation(path: string) {
+export function trackConversationOnScreen(path: string) {
     pathOnScreen = path;
 
     return () => {
@@ -26,6 +26,9 @@ export function interceptPopstate(event: Event) {
     const { pathname, search } = window.location;
     if (conversationPath.test(pathname) && !isConversationOnScreen(pathname)) {
         event.stopImmediatePropagation();
+        // Stopping Inertia's restore also skips this, and a response still in flight would land on
+        // the history entry of the destination.
+        router.cancelAll({ prefetch: false });
         router.visit(pathname + search, { replace: true });
     }
 }
