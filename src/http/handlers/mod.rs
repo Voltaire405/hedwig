@@ -3,6 +3,7 @@ pub mod attachments;
 pub mod conversations;
 pub mod home;
 pub mod messages;
+pub mod missing_pages;
 pub mod notification_prompt;
 pub mod password;
 pub mod registration;

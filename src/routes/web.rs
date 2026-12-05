@@ -1,13 +1,12 @@
-use laravel::auth::{Auth, Authenticate, RedirectIfAuthenticated};
+use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::Timeout;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    attachment_downloads, attachments, conversations, home, messages, notification_prompt, password, registration,
-    replies, session, users,
+    attachment_downloads, attachments, conversations, home, messages, missing_pages, notification_prompt, password,
+    registration, replies, session, users,
 };
 use crate::http::middleware::{redirect_if_users_exist, redirect_to_registration_without_users};
-use crate::models::User;
 
 pub fn routes(route: &mut Router) {
     route.middleware(redirect_if_users_exist).group(|route| {
@@ -50,6 +49,7 @@ pub fn routes(route: &mut Router) {
 
         // Only forms and scripts use these addresses. Without a GET route, opening one gets the
         // router's own 405, which comes before the session and so offers no way back into Hedwig.
+        // A new route that only accepts actions belongs in this list too.
         for action_only in [
             "/password",
             "/logout",
@@ -58,20 +58,11 @@ pub fn routes(route: &mut Router) {
             "/conversations/{conversation}/messages/{message}/replies",
             "/broadcasting/auth",
         ] {
-            route.get(action_only, missing_page);
+            route.get(action_only, missing_pages::show);
         }
 
-        route.fallback(missing_page);
+        route.fallback(missing_pages::show);
     });
-}
-
-// Not behind `Authenticate`: it would remember the missing address as the page to return to after
-// logging in, so a stray request, such as for an icon, would replace the page the guest asked for.
-async fn missing_page(auth: Auth<User>) -> laravel::Result<Redirect> {
-    match auth.user().await? {
-        Some(_) => Err(laravel::abort(404)),
-        None => Ok(redirect!(session::create)),
-    }
 }
 
 // Sending copies each Archivo in the bucket, and R2 copies 1 GB in up to 35 s. Even one after
