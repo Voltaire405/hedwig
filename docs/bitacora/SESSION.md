@@ -12,9 +12,10 @@ convenciones:
 
 ## 2026-12-04 · Completar las historias de usuario
 
+- **messaging** · Volver con «Atrás» desde otro documento rehace la apertura de la Conversación, y su respuesta prohíbe que el navegador guarde una copia (Chrome la servía de su caché HTTP sin pedirla); HU-04 (9) verificada (mensajes-directos HU-04 (9); `.scratch/completar-historias/issues/04-atras-desde-otro-documento-marca-lo-nuevo.md`) · hecho
 - **messaging** · Un envío que se cancela, como al volver con «Atrás», queda No enviado con reintento en vez de seguir en «Enviando…» (mensajes-directos HU-02 (6, 7); `.scratch/completar-historias/issues/04-atras-desde-otro-documento-marca-lo-nuevo.md`) · hecho
 - **auth** · La página de error con sesión se muestra dentro del layout de Hedwig, y las direcciones que solo aceptan acciones responden como una que no existe en vez de un 405 sin sesión; HU-04 y HU-05 verificadas de nuevo completas (autenticacion HU-04 (1-5), HU-05 (1-9); `.scratch/completar-historias/issues/01-pagina-de-error-dentro-de-hedwig.md`) · hecho
-- **messaging** · «Atrás» a una Conversación dejada la vuelve a pedir en vez de restaurarla y cancela lo que la página dejada aún esperaba; HU-04 (1-8) verificada de nuevo (mensajes-directos HU-04 (9); `.scratch/completar-historias/issues/03-atras-pone-al-dia-la-conversacion.md`) · pendiente: HU-04 (9) al volver desde otro documento (`.scratch/completar-historias/issues/04-atras-desde-otro-documento-marca-lo-nuevo.md`)
+- **messaging** · «Atrás» a una Conversación dejada la vuelve a pedir en vez de restaurarla y cancela lo que la página dejada aún esperaba; HU-04 (1-8) verificada de nuevo (mensajes-directos HU-04 (9); `.scratch/completar-historias/issues/03-atras-pone-al-dia-la-conversacion.md`) · hecho
 - **auth** · Tras iniciar sesión, una página pedida que responde 403 o 404 lleva a Inicio; HU-03 verificada de nuevo completa (autenticacion HU-03 (1-8); `.scratch/completar-historias/issues/02-pagina-pedida-inaccesible-lleva-a-inicio.md`) · hecho
 
 ## 2026-12-04 · Verificación de las HU

@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 
-const conversationPath = /^\/conversations\/\d+$/;
+export const isConversationPath = (path: string) => /^\/conversations\/\d+$/.test(path);
 
 let pathOnScreen: string | null = null;
 
@@ -14,6 +14,12 @@ export function trackConversationOnScreen(path: string) {
 
 export const isConversationOnScreen = (path: string) => path === pathOnScreen;
 
+export function visitAgain() {
+    const { pathname, search } = window.location;
+    router.cancelAll({ prefetch: false });
+    router.visit(pathname + search, { replace: true });
+}
+
 // A page vetoes the navigation by preventing `hedwig:popstate`.
 export function interceptPopstate(event: Event) {
     if (!document.dispatchEvent(new Event('hedwig:popstate', { cancelable: true }))) {
@@ -23,12 +29,11 @@ export function interceptPopstate(event: Event) {
 
     // Inertia would restore a Conversación as it was left. Asking for it again is what shows what
     // arrived since and marks it read.
-    const { pathname, search } = window.location;
-    if (conversationPath.test(pathname) && !isConversationOnScreen(pathname)) {
+    const { pathname } = window.location;
+    if (isConversationPath(pathname) && !isConversationOnScreen(pathname)) {
         event.stopImmediatePropagation();
-        // Stopping Inertia's restore also skips this, and a response still in flight would land on
-        // the history entry of the destination.
-        router.cancelAll({ prefetch: false });
-        router.visit(pathname + search, { replace: true });
+        // Stopping Inertia's restore also skips its cancelling, and a response still in flight would
+        // land on the history entry of the destination.
+        visitAgain();
     }
 }

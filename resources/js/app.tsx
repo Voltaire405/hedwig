@@ -4,13 +4,16 @@ import { echo } from '@inertiajs/react/echo';
 import { configureEcho } from '@laravel/echo-react';
 
 import { liveOptions } from './live';
+import { dropRestoredHistory, reopenOnPageshow } from './otherDocument';
 import { interceptPopstate } from './popstate';
 import { reverbConnection } from './reverb';
 
-// Registered before createInertiaApp so it runs ahead of Inertia's own popstate listener, which
-// would otherwise swap the page before it could be stopped.
+// Before createInertiaApp: the popstate listener has to run ahead of Inertia's own, which would
+// otherwise swap the page before it could be stopped, and Inertia reads history on its first render.
 if (typeof window !== 'undefined') {
     window.addEventListener('popstate', interceptPopstate);
+    window.addEventListener('pageshow', reopenOnPageshow);
+    dropRestoredHistory();
 }
 
 configureEcho({

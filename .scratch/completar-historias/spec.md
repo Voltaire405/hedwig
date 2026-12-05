@@ -49,6 +49,11 @@ There are four independent pieces:
 - **Small module.** The decision ("is this destination a Conversación, and is the guard of another page vetoing the navigation") moves out of the app entry point into a small module, so it can be tested.
 - **Unsaved-changes guard.** The guard of `Users/Create` uses the `hedwig:popstate` veto, and it keeps precedence: a vetoed navigation is not refetched.
 - **Back within the same Conversación.** Closing a Hilo with Back keeps today's behavior: it already refetches the Mensajes of a Conversación that stayed on screen. The interceptor acts only when the page being left is not that same Conversación, that is, when the path differs.
+- **Back from another document.** There is no `popstate` then. Design: `design-atras-desde-otro-documento.md`.
+  - **No stored copy.** A Conversación answers with `Cache-Control: no-store`. Without it the browser serves the document from its HTTP cache on Back, with no request to the server.
+  - **Cancelled send.** The visits made on Back cancel what is in flight; the outbox treats a cancelled send as a failed one.
+  - **Back-forward cache.** On a persisted `pageshow` over a Conversación, the same visit as above is made, even though that Conversación is the one on screen. The held «Nuevo» mark is forgotten before the page mounts again, because leaving by loading another document tells Inertia nothing.
+  - **Document loaded again.** Before Inertia starts, when the navigation type is `back_forward` and the address is a Conversación, Inertia's history entry is discarded, so the page the server sent wins. That document request is the opening one, so no other visit is made.
 
 ### One notice per browser and per Conversación (`mensajes-directos.md` HU-09 (5, 6, 7))
 
@@ -81,6 +86,8 @@ There are four independent pieces:
   - A Conversación URL, with or without a Hilo, triggers a fresh visit that replaces the history entry and stops Inertia's restore.
   - Other URLs and vetoed navigations do not.
   - A browser check with two sessions confirms that Mensajes sent while the Usuario was away appear with the «Nuevo» line and are marked read.
+  - From another document: a persisted `pageshow` on a Conversación, with or without a Hilo, asks for it and forgets the mark; other addresses and a `pageshow` that is not persisted do not. A `back_forward` load of a Conversación discards the history entry; a normal load, a reload and other addresses do not. The browser check covers both paths, with and without new Mensajes.
+  - An HTTP feature test asserts the `Cache-Control` header, with and without a Hilo, and a Vitest test of the outbox asserts that a cancelled send ends up No enviado.
 - **Notices, Vitest tests extending `useMessageNotices.test.ts`.**
   - Two hook instances share Node's real `BroadcastChannel` and a fake Web Locks.
   - Cases: no notice while one instance is in view; exactly one notice when both are hidden; the `tag` and `renotify` options; a repeated `message_id` ignored; the fallback without the APIs.

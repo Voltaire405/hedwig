@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { Fragment, useEffect, useRef, useState, type ComponentProps } from 'react';
 
+import { heldMarkOn, holdUntilLeaving, type Mark } from '@/components/heldMark';
 import { MessageItem, type Message } from '@/components/MessageItem';
 import type { MessageSent } from '@/components/useMessageNotices';
 
@@ -13,38 +14,6 @@ type Props = {
     isCovered?: () => boolean;
     itemProps?: (message: Message) => Pick<ComponentProps<typeof MessageItem>, 'onReply' | 'children'>;
 };
-
-// The opening mark is a range, so it also covers older ids that are loaded later. What arrives
-// afterwards is listed one by one, because what arrived in view in between is read already.
-type Mark = {
-    opening: [first: number, last: number] | null;
-    arrived: number[];
-};
-
-// Going back from a Hilo remounts the Conversación with its mark already dropped from history, so
-// the one on screen is also held here until the Usuario goes to another page.
-let onScreen: { path: string; mark: Mark } | null = null;
-let watchingNavigation = false;
-
-const pathOf = (url: string) => url.split('?')[0];
-
-function forgetIfElsewhere(url: string) {
-    if (pathOf(url) !== onScreen?.path) {
-        onScreen = null;
-    }
-}
-
-function holdUntilLeaving(path: string, mark: Mark) {
-    onScreen = { path, mark };
-    // Subscribed on first use because there is no document to listen on while rendering on the server.
-    if (!watchingNavigation) {
-        watchingNavigation = true;
-        // Only `success` tells of a visit that replaces the history entry, and only `navigate` of a
-        // page restored from history.
-        router.on('navigate', (event) => forgetIfElsewhere(event.detail.page.url));
-        router.on('success', (event) => forgetIfElsewhere(event.detail.page.url));
-    }
-}
 
 function markOnOpening(firstUnreadId: number | null, messages: Message[]): Mark {
     const lastId = messages.at(-1)?.id ?? 0;
@@ -78,14 +47,12 @@ export function MessagesWithUnread({
     isCovered,
     itemProps,
 }: Props) {
-    const path = pathOf(usePage().url);
+    const path = usePage().url.split('?')[0];
     const isConversation = threadId === undefined;
     const [mark, setMark] = useState<Mark>(() => {
-        if (firstUnreadId === null && isConversation && onScreen?.path === path) {
-            return onScreen.mark;
-        }
+        const heldMark = firstUnreadId === null && isConversation ? heldMarkOn(path) : null;
 
-        return markOnOpening(firstUnreadId, messages);
+        return heldMark ?? markOnOpening(firstUnreadId, messages);
     });
     // Arriving in view is not enough: it counts as seen only if it shows up before the list goes
     // out of sight.

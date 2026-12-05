@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { reopenOnPageshow } from '../otherDocument';
 import type { Message } from './MessageItem';
 import { MessagesWithUnread } from './MessagesWithUnread';
 
@@ -36,7 +37,7 @@ const { replaceProp } = inertia;
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({ url: inertia.url }),
-    router: { replaceProp: inertia.replaceProp, on: inertia.on },
+    router: { replaceProp: inertia.replaceProp, on: inertia.on, cancelAll: vi.fn(), visit: vi.fn() },
 }));
 
 afterEach(() => {
@@ -224,6 +225,18 @@ describe('MessagesWithUnread when the browser goes back', () => {
         inertia.replaceVisit('/conversations/3');
         inertia.replaceVisit('/conversations/2');
 
+        render(conversation(null));
+
+        expect(screen.queryByText('Nuevo')).toBeNull();
+        expect(highlighted(10)).toBe(false);
+    });
+
+    it('HU-04 (7, 9): forgets the mark once the Usuario comes back from another document', () => {
+        const left = render(conversation(10));
+        window.history.replaceState(null, '', '/conversations/2');
+
+        reopenOnPageshow(new PageTransitionEvent('pageshow', { persisted: true }));
+        left.unmount();
         render(conversation(null));
 
         expect(screen.queryByText('Nuevo')).toBeNull();

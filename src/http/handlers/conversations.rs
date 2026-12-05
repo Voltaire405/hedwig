@@ -117,7 +117,7 @@ pub async fn show(
     mut conversation: Conversation,
     Query(open): Query<OpenThread>,
     request: Request,
-) -> laravel::Result<Page> {
+) -> laravel::Result<Response> {
     user.authorize(ConversationPolicy::view, &conversation).await?;
     let thread = match open.thread {
         Some(id) => {
@@ -140,7 +140,7 @@ pub async fn show(
     let participant = User::find_or_fail(conversation.other_participant_id(&user)).await?;
     let history = messages::History::ending_before(&conversation, &user, None).await?;
 
-    Ok(inertia::render(
+    let page = inertia::render(
         "Conversations/Show",
         props! {
             conversation => json!({ "id": conversation.id, "viewer_id": user.id }),
@@ -151,5 +151,9 @@ pub async fn show(
             thread => inertia::live(thread, new_message_listeners(&user)?),
             conversations => live_list(&user).await?,
         },
-    ))
+    );
+
+    // Going back loads the document from the browser's HTTP cache without asking, which would show
+    // the Conversación as it was and mark nothing read.
+    Ok(page.with_header("cache-control", "no-store").into_response())
 }
