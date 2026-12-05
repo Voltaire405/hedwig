@@ -13,6 +13,7 @@ convenciones:
 ## 2026-12-05 · Vista al enviar
 
 - **docs** · Enmienda de dónde queda la vista al enviar y al llegar lo ajeno (mensajes-directos HU-02 (11)) · hecho
+- **messaging** · Enviar lleva la Conversación o el Hilo al final, y lo que llega del otro participante solo se sigue desde el final (mensajes-directos HU-02 (11)) · pendiente: verificar en el navegador y volver a verificar HU-02 (1-11)
 
 ## 2026-12-04 · Completar las historias de usuario
 

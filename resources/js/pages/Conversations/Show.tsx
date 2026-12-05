@@ -8,6 +8,7 @@ import { MessagesWithUnread } from '@/components/MessagesWithUnread';
 import { threadHref } from '@/components/threadHref';
 import { type MessageSent } from '@/components/useMessageNotices';
 import { useFileDrop } from '@/components/useFileDrop';
+import { useFollowLatest } from '@/components/useFollowLatest';
 import { useOutbox } from '@/components/useOutbox';
 import { sideBySide, useReadConfirmation } from '@/components/useReadConfirmation';
 import { useTypingIndicator } from '@/components/useTypingIndicator';
@@ -45,7 +46,14 @@ function activityNotice(typing: Typing, name: string) {
 }
 
 // The Conversación and the Hilo each have their own Composer and outbox, wired the same way.
-function useComposerOutbox(conversationId: number, key: string, url: string, typing: Typing, participantName: string) {
+function useComposerOutbox(
+    conversationId: number,
+    key: string,
+    url: string,
+    typing: Typing,
+    participantName: string,
+    beforeSend: () => void,
+) {
     const composer = useRef<ComposerHandle>(null);
     const drop = useFileDrop((files) => composer.current?.addFiles(files));
     const outbox = useOutbox(key, url, {
@@ -58,9 +66,13 @@ function useComposerOutbox(conversationId: number, key: string, url: string, typ
         onRecordingChange: typing.onRecordingChange,
         onSend: (body: string, files: File[]) => {
             typing.onSend();
+            beforeSend();
             outbox.send(body, files);
         },
-        onSendVoiceNote: outbox.sendVoiceNote,
+        onSendVoiceNote: (voiceNote: Parameters<typeof outbox.sendVoiceNote>[0]) => {
+            beforeSend();
+            outbox.sendVoiceNote(voiceNote);
+        },
         above: (
             <p aria-live="polite" className="h-4 text-xs text-zinc-500">
                 {activityNotice(typing, participantName)}
@@ -151,7 +163,9 @@ function ConversationView({
         `/conversations/${conversation.id}/messages`,
         typing,
         participant.name,
+        () => follow.followSend(),
     );
+    const follow = useFollowLatest(list, `${lastMessageId}:${outbox.outgoing.length}`);
 
     useEffect(() => setMessages((current) => mergeById(current, recent)), [recent]);
 
@@ -208,10 +222,6 @@ function ConversationView({
             ),
         );
     }, [openThreadId]);
-
-    useEffect(() => {
-        list.current?.scrollTo({ top: list.current.scrollHeight });
-    }, [lastMessageId, outbox.outgoing.length]);
 
     useLayoutEffect(() => {
         const element = list.current;
@@ -270,6 +280,7 @@ function ConversationView({
                         ref={list}
                         onScroll={(event) => {
                             lastScrollTop.current = event.currentTarget.scrollTop;
+                            follow.onScroll(event.currentTarget);
                             if (event.currentTarget.scrollTop < LOAD_OLDER_THRESHOLD) {
                                 void loadOlder();
                             }
@@ -351,13 +362,19 @@ function ThreadPanel({
         lastIncomingMessageId: thread.replies.findLast((reply) => reply.sender.id === participant.id)?.id,
     });
     const myName = usePage().props.auth.user?.name;
+    const replies = useRef<HTMLOListElement>(null);
     const { drop, outbox, composerProps } = useComposerOutbox(
         conversation.id,
         `${conversation.viewer_id}:${conversation.id}:${thread.parent.id}`,
         `/conversations/${conversation.id}/messages/${thread.parent.id}/replies`,
         typing,
         participant.name,
+        () => follow.followSend(),
     );
+    // A Hilo opens at its first Mensaje, so it starts following only once the Usuario reaches its end.
+    const follow = useFollowLatest(replies, `${thread.replies.at(-1)?.id}:${outbox.outgoing.length}`, {
+        startAtEnd: false,
+    });
 
     return (
         <aside
@@ -377,7 +394,11 @@ function ThreadPanel({
                     <CloseIcon />
                 </Link>
             </header>
-            <ol className="scrollbar-none flex min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto">
+            <ol
+                ref={replies}
+                onScroll={(event) => follow.onScroll(event.currentTarget)}
+                className="scrollbar-none flex min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto"
+            >
                 <MessageItem message={thread.parent} />
                 <li aria-hidden className="border-t border-zinc-200" />
                 <MessagesWithUnread
